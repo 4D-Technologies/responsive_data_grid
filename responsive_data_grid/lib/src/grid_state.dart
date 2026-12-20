@@ -723,16 +723,17 @@ class ResponsiveDataGridState<TItem extends Object>
   ) {
     final applied = <FilterCriteria<dynamic>>[];
     for (final filter in filters) {
-      var typed = filter;
-      for (final column in widget.columns) {
-        if (column.fieldName == filter.fieldName) {
-          typed = column.filterRules.typedCriteria(filter);
-          if (typed.values.isNotEmpty || filter.values.isEmpty) {
-            column.filterRules.criteria = typed;
-          }
-        }
+      final column = widget.columns
+          .where((c) => c.fieldName == filter.fieldName)
+          .firstOrDefault();
+      if (column == null) {
+        applied.add(filter);
+        continue;
       }
-      if (typed.values.isNotEmpty || filter.values.isEmpty) applied.add(typed);
+      final typed = column.filterRules.typedCriteria(filter);
+      if (typed.values.isEmpty && filter.values.isNotEmpty) continue;
+      column.filterRules.criteria = typed;
+      applied.add(typed);
     }
     return applied;
   }

@@ -56,17 +56,61 @@ final _rows = [
   ),
 ];
 
+const _header = ColumnHeader(showFilter: true);
+
 List<GridColumn<_Row, dynamic>> _columns() => [
-  StringColumn<_Row>(fieldName: 'name', value: (row) => row.name),
-  IntColumn<_Row>(fieldName: 'count', value: (row) => row.count),
-  DoubleColumn<_Row>(fieldName: 'price', value: (row) => row.price),
-  NumColumn<_Row>(fieldName: 'score', value: (row) => row.score),
-  BoolColumn<_Row>(fieldName: 'active', value: (row) => row.active),
-  DateTimeColumn<_Row>(fieldName: 'created', value: (row) => row.created),
-  TimeOfDayColumn<_Row>(fieldName: 'opens', value: (row) => row.opens),
-  DurationColumn<_Row>(fieldName: 'length', value: (row) => row.length),
+  StringColumn<_Row>(
+    fieldName: 'name',
+    header: _header,
+    xsCols: 1,
+    value: (row) => row.name,
+  ),
+  IntColumn<_Row>(
+    fieldName: 'count',
+    header: _header,
+    xsCols: 1,
+    value: (row) => row.count,
+  ),
+  DoubleColumn<_Row>(
+    fieldName: 'price',
+    header: _header,
+    xsCols: 1,
+    value: (row) => row.price,
+  ),
+  NumColumn<_Row>(
+    fieldName: 'score',
+    header: _header,
+    xsCols: 1,
+    value: (row) => row.score,
+  ),
+  BoolColumn<_Row>(
+    fieldName: 'active',
+    header: _header,
+    xsCols: 1,
+    value: (row) => row.active,
+  ),
+  DateTimeColumn<_Row>(
+    fieldName: 'created',
+    header: _header,
+    xsCols: 1,
+    value: (row) => row.created,
+  ),
+  TimeOfDayColumn<_Row>(
+    fieldName: 'opens',
+    header: _header,
+    xsCols: 1,
+    value: (row) => row.opens,
+  ),
+  DurationColumn<_Row>(
+    fieldName: 'length',
+    header: _header,
+    xsCols: 1,
+    value: (row) => row.length,
+  ),
   EnumColumn<_Row, _Level>(
     fieldName: 'level',
+    header: _header,
+    xsCols: 1,
     values: _Level.values,
     valueText: (e) => e.name,
     value: (row) => row.level,
@@ -124,26 +168,61 @@ Future<ResponsiveDataGridState<_Row>> _pump(
   return key.currentState!;
 }
 
+/// Text and checkbox values in the open column filter, in order.
+List<Object?> _shownInMenu(WidgetTester tester) => [
+  for (final widget in tester.widgetList(
+    find.descendant(
+      of: find.byWidgetPredicate((w) => w is DataGridColumnFilter),
+      matching: find.byWidgetPredicate(
+        (w) => w is Text || w is EditableText || w is Checkbox,
+      ),
+    ),
+  ))
+    switch (widget) {
+      // intl puts a narrow no-break space before AM and PM.
+      Text(:final data) => data?.replaceAll('\u202f', ' '),
+      EditableText(:final controller) => controller.text,
+      Checkbox(:final value) => value,
+      _ => null,
+    },
+];
+
 void main() {
-  final matchesAda = <FilterCriteria<dynamic>>[
-    _filter<String>('name', ['Ada']),
-    _filter<int>('count', [1]),
-    _filter<double>('price', [1.5]),
-    _filter<num>('score', [10]),
-    _filter<bool>('active', [true]),
-    _filter<DateTime>('created', [
-      DateTime(2025, 12, 31),
-      DateTime(2026, 1, 2),
-    ], Logic.between),
-    _filter<TimeOfDay>('opens', [const TimeOfDay(hour: 8, minute: 0)]),
-    _filter<Duration>('length', [
-      const Duration(hours: -1, minutes: -2, microseconds: -3),
-    ]),
-    _filter<Duration>('length', [], Logic.isNotNull),
-    _filter<_Level>('level', [_Level.low]),
+  final matchesAda = <(FilterCriteria<dynamic>, List<Object>)>[
+    (_filter<String>('name', ['Ada']), ['Ada']),
+    (_filter<int>('count', [1]), ['1']),
+    (_filter<double>('price', [1.5]), ['1.5']),
+    (_filter<num>('score', [10]), ['10']),
+    (_filter<bool>('active', [true]), [true]),
+    (
+      _filter<DateTime>('created', [
+        DateTime(2025, 12, 31),
+        DateTime(2026, 1, 2),
+      ], Logic.between),
+      ['12/31/2025 12:00 AM', '1/2/2026 12:00 AM'],
+    ),
+    (
+      _filter<TimeOfDay>('opens', [const TimeOfDay(hour: 8, minute: 0)]),
+      ['8:00 AM'],
+    ),
+    (
+      _filter<Duration>('length', [
+        const Duration(hours: -1, minutes: -2, microseconds: -3),
+      ]),
+      ['-62'],
+    ),
+    (
+      _filter<Duration>('length', [
+        const Duration(hours: -2),
+        Duration.zero,
+      ], Logic.between),
+      ['-120', '0'],
+    ),
+    (_filter<Duration>('length', [], Logic.isNotNull), ['Is Not Null']),
+    (_filter<_Level>('level', [_Level.low]), [true, false]),
   ];
 
-  for (final filter in matchesAda) {
+  for (final (filter, shown) in matchesAda) {
     testWidgets(
       'restores a ${filter.fieldName} ${filter.logicalOperator.name} filter '
       'from JSON',
@@ -159,15 +238,18 @@ void main() {
         );
         expect(column.filterRules.criteria, filter);
         expect(state.criteria.filterBy, [filter]);
+
+        await tester.tap(
+          find.byKey(ValueKey('rdg-header-menu-${filter.fieldName}')),
+        );
+        await tester.pumpAndSettle();
+        expect(_shownInMenu(tester), containsAllInOrder(shown));
       },
     );
   }
 
   testWidgets('initialState applies a filter from JSON', (tester) async {
-    await _pump(
-      tester,
-      initialState: _throughJson(_filter<int>('count', [1])),
-    );
+    await _pump(tester, initialState: _throughJson(_filter<int>('count', [1])));
     expect(find.text('Ada'), findsOneWidget);
     expect(find.text('Zoe'), findsNothing);
   });
@@ -182,6 +264,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Ada'), findsOneWidget);
     expect(find.text('Zoe'), findsNothing);
+  });
+
+  testWidgets('keeps the enum values that still exist', (tester) async {
+    final state = await _pump(tester);
+    state.restoreState(
+      _throughJson(_filter<String>('level', ['low', 'retired'])),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Ada'), findsOneWidget);
+    expect(find.text('Zoe'), findsNothing);
+    expect(state.criteria.filterBy.single.values, [_Level.low]);
   });
 
   testWidgets('a saved enum value that no longer exists is not restored', (

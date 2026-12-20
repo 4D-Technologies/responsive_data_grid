@@ -117,7 +117,8 @@ class DataGridDurationColumnFilterState<TItem extends Object>
                   op == Logic.notEqual ||
                   op == Logic.lessThan ||
                   op == Logic.lessThanOrEqualTo),
-          child: TextField(
+          child: TextFormField(
+            initialValue: dValue1?.inMinutes.toString(),
             decoration: gridMenuFilterDecoration(
               context,
               hintText: GridLocalizations.of(context).minutes,
@@ -137,7 +138,8 @@ class DataGridDurationColumnFilterState<TItem extends Object>
         ),
         Visibility(
           visible: op != null && (op == Logic.between),
-          child: TextField(
+          child: TextFormField(
+            initialValue: dValue2?.inMinutes.toString(),
             decoration: gridMenuFilterDecoration(
               context,
               hintText: GridLocalizations.of(context).minutes,
