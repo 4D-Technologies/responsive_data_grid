@@ -1,5 +1,9 @@
 # Change Log
 
+## [2.1.0] - December 20th, 2026
+
+- `ColumnHeader(showMenu: false)` hides a column's menu button, so the title gets that width on narrow columns (#149). Everything that is only in the menu is unavailable for that column; use `FilterableMode.row` to keep filtering. The default is unchanged.
+
 ## [2.0.6] - December 20th, 2026
 
 - `filterBy.toOdata()` combines filters the same way as the grid's own filtering (#146). Equals and not-equals filters send every value instead of only the first, and clauses combine left to right with lowercase `and` / `or`. Is-not-empty filters exclude nulls.

@@ -8,6 +8,11 @@ class ColumnHeader {
   final bool showFilter;
   final bool showOrderBy;
   final bool showAggregations;
+
+  /// Whether the header shows the column menu button. When false, everything
+  /// that is only in the menu is unavailable for this column, including menu
+  /// filters; use [FilterableMode.row] to keep filtering.
+  final bool showMenu;
   final TextStyle? textStyle;
   final Color? backgroundColor;
   final Color? foregroundColor;
@@ -23,6 +28,7 @@ class ColumnHeader {
     this.showFilter = false,
     this.showOrderBy = false,
     this.showAggregations = false,
+    this.showMenu = true,
     this.textAlign = TextAlign.start,
     this.backgroundColor,
     this.foregroundColor,
@@ -45,6 +51,7 @@ class ColumnHeader {
         other.showFilter == showFilter &&
         other.showOrderBy == showOrderBy &&
         other.showAggregations == showAggregations &&
+        other.showMenu == showMenu &&
         other.textStyle == textStyle &&
         other.backgroundColor == backgroundColor &&
         other.foregroundColor == foregroundColor &&
@@ -63,6 +70,7 @@ class ColumnHeader {
         showFilter.hashCode ^
         showOrderBy.hashCode ^
         showAggregations.hashCode ^
+        showMenu.hashCode ^
         textStyle.hashCode ^
         backgroundColor.hashCode ^
         foregroundColor.hashCode ^
@@ -74,7 +82,7 @@ class ColumnHeader {
 
   @override
   String toString() {
-    return 'ColumnHeader(empty: $empty, text: $text, alignment: $alignment, textAlign: $textAlign, showFilter: $showFilter, showOrderBy: $showOrderBy, showAggregations: $showAggregations, textStyle: $textStyle, backgroundColor: $backgroundColor, foregroundColor: $foregroundColor, padding: $padding, iconSize: $iconSize, sortColor: $sortColor, menuColor: $menuColor)';
+    return 'ColumnHeader(empty: $empty, text: $text, alignment: $alignment, textAlign: $textAlign, showFilter: $showFilter, showOrderBy: $showOrderBy, showAggregations: $showAggregations, showMenu: $showMenu, textStyle: $textStyle, backgroundColor: $backgroundColor, foregroundColor: $foregroundColor, padding: $padding, iconSize: $iconSize, sortColor: $sortColor, menuColor: $menuColor)';
   }
 
   ColumnHeader copyWith({
@@ -85,6 +93,7 @@ class ColumnHeader {
     bool Function()? showFilter,
     bool Function()? showOrderBy,
     bool Function()? showAggregations,
+    bool Function()? showMenu,
     TextStyle? Function()? textStyle,
     Color? Function()? backgroundColor,
     Color? Function()? foregroundColor,
@@ -103,6 +112,7 @@ class ColumnHeader {
       showAggregations: showAggregations == null
           ? this.showAggregations
           : showAggregations(),
+      showMenu: showMenu == null ? this.showMenu : showMenu(),
       textStyle: textStyle == null ? this.textStyle : textStyle(),
       backgroundColor: backgroundColor == null
           ? this.backgroundColor
