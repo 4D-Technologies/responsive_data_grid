@@ -1091,13 +1091,16 @@ class ResponsiveDataGridState<TItem extends Object>
                     final columns = layoutColumns;
                     final body = ResponsiveDataGridTheme.of(context).body;
                     final detailGutter =
-                        (widget.detailBuilder != null ? body.expandExtent : 0.0) +
+                        (widget.detailBuilder != null
+                            ? body.expandExtent
+                            : 0.0) +
                         (canReorderRows ? body.dragHandleWidth : 0.0);
                     final responsive =
                         widget.layoutMode == GridLayoutMode.responsive;
-                    final viewportWidth = responsive
-                        ? math.max(0.0, constraints.maxWidth - detailGutter)
-                        : constraints.maxWidth;
+                    final viewportWidth = math.max(
+                      0.0,
+                      constraints.maxWidth - detailGutter,
+                    );
                     final metrics = gridTableMetrics<TItem>(
                       columns: columns,
                       viewportWidth: viewportWidth,

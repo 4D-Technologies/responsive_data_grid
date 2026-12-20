@@ -7,7 +7,7 @@
 - A column sized 0 at the current breakpoint is not shown, so `xsCols: 0, mediumCols: 3` hides it on phones. A pixel width does not bring it back.
 - Header cells keep the same height when narrow columns shrink their buttons.
 - Breaking: removed the `bootstrap_grid` dependency, the `getColumns` / `getColumnHeaders` methods on the row, header and footer widgets, and the `totalSegments` / `layoutMode` parameters of `GridTableLayout`.
-- `autoFitColumnsToGrid` leaves room for the detail and reorder gutters, and the gutters take their width from `body.expandExtent` and `body.dragHandleWidth`, so the row controls no longer overflow. The expand button keeps its `expandExtent` width beside the drag handle.
+- In both modes, a grid with row detail or row reorder no longer scrolls sideways by the gutter width when its columns fit, and `autoFitColumnsToGrid` leaves room for the gutter. The gutters take their width from `body.expandExtent` and `body.dragHandleWidth`, so the row controls no longer overflow in either mode. The expand button keeps its `expandExtent` width beside the drag handle.
 
 ## [2.1.0] - December 20th, 2026
 

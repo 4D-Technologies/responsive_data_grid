@@ -340,6 +340,31 @@ void main() {
     expect(_scrollExtent(tester), 0);
   });
 
+  testWidgets('fixed mode does not scroll by the gutter when columns fit', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ResponsiveDataGrid<int>.clientSide(
+            height: 400,
+            pagingMode: PagingMode.pager,
+            allowRowReorder: true,
+            detailBuilder: (context, row) => Text('$row'),
+            items: const [1, 2],
+            columns: [_column('a', xs: 6), _column('b', xs: 6)],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(_scrollExtent(tester), 0);
+  });
+
   testWidgets('right to left mirrors the columns and fills the width', (
     tester,
   ) async {
