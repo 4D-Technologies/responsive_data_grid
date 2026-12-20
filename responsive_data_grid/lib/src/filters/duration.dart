@@ -17,6 +17,35 @@ class DurationFilterRules<TItem extends Object>
        lastDate = lastDate ?? DateTime.parse("3000-01-01");
 
   @override
+  FilterCriteria<Duration> typedCriteria(FilterCriteria<dynamic> filter) =>
+      filter is FilterCriteria<Duration>
+      ? filter
+      : FilterCriteria<Duration>(
+          fieldName: filter.fieldName,
+          op: filter.op,
+          logicalOperator: filter.logicalOperator,
+          values: [
+            for (final value in filter.values) _parseDuration(value.toString()),
+          ],
+        );
+
+  /// Reverses [Duration.toString], for example `-1:02:03.000004`.
+  static Duration _parseDuration(String value) {
+    final [hours, minutes, seconds, microseconds] = value
+        .replaceFirst('-', '')
+        .split(RegExp('[:.]'))
+        .map(int.parse)
+        .toList();
+    final duration = Duration(
+      hours: hours,
+      minutes: minutes,
+      seconds: seconds,
+      microseconds: microseconds,
+    );
+    return value.startsWith('-') ? -duration : duration;
+  }
+
+  @override
   DataGridDurationColumnFilter<TItem> showFilter(
     GridColumn<TItem, Duration> definition,
     ResponsiveDataGridState<TItem> grid,
@@ -88,7 +117,8 @@ class DataGridDurationColumnFilterState<TItem extends Object>
                   op == Logic.notEqual ||
                   op == Logic.lessThan ||
                   op == Logic.lessThanOrEqualTo),
-          child: TextField(
+          child: TextFormField(
+            initialValue: dValue1?.inMinutes.toString(),
             decoration: gridMenuFilterDecoration(
               context,
               hintText: GridLocalizations.of(context).minutes,
@@ -108,7 +138,8 @@ class DataGridDurationColumnFilterState<TItem extends Object>
         ),
         Visibility(
           visible: op != null && (op == Logic.between),
-          child: TextField(
+          child: TextFormField(
+            initialValue: dValue2?.inMinutes.toString(),
             decoration: gridMenuFilterDecoration(
               context,
               hintText: GridLocalizations.of(context).minutes,

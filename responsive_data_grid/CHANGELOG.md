@@ -1,5 +1,11 @@
 # Change Log
 
+## [2.0.4] - December 20th, 2026
+
+- `restoreState`, `initialState`, and `updateFilterCriteria` accept filters parsed from JSON instead of throwing a type error (#141). A saved enum value that no longer exists is dropped from its filter.
+- The Duration column menu shows the minutes of the current filter instead of a blank field (#141).
+- The int, double, num, and time column menus show the current value for less-than filters, and editing it replaces the old value (#141).
+
 ## [2.0.3] - December 20th, 2026
 
 - Require `client_filtering` ^0.0.30. Releases 1.1.0 through 2.0.2 declared ^0.0.29 but use APIs that version does not have, so they do not compile from pub.dev (#120).

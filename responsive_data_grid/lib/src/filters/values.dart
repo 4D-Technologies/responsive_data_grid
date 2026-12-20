@@ -7,6 +7,22 @@ class ValueMapFilterRules<TItem extends Object, TValue extends dynamic>
 
   ValueMapFilterRules({required this.valueMap, super.criteria});
 
+  /// Values that are no longer in [valueMap] are dropped.
+  @override
+  FilterCriteria<TValue> typedCriteria(FilterCriteria<dynamic> filter) {
+    if (filter is FilterCriteria<TValue>) return filter;
+    final saved = filter.values.map((value) => value.toString()).toSet();
+    return FilterCriteria<TValue>(
+      fieldName: filter.fieldName,
+      op: filter.op,
+      logicalOperator: filter.logicalOperator,
+      values: [
+        for (final key in valueMap.keys)
+          if (saved.contains(key is Enum ? key.name : key.toString())) key,
+      ],
+    );
+  }
+
   @override
   DataGridValuesColumnFilter<TItem, TValue> showFilter(
     GridColumn<TItem, TValue> definition,

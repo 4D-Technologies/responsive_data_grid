@@ -9,6 +9,13 @@ abstract class FilterRules<
 
   FilterRules({this.criteria});
 
+  /// Returns [filter] with this column's value type. Filters parsed from JSON
+  /// are `FilterCriteria<dynamic>` with string values.
+  FilterCriteria<TValue> typedCriteria(FilterCriteria<dynamic> filter) =>
+      filter is FilterCriteria<TValue>
+      ? filter
+      : FilterCriteria.fromJson<TValue>(filter.toJson());
+
   void applyEquals(String fieldName, TValue value) {
     criteria = FilterCriteria<TValue>.value(
       fieldName: fieldName,

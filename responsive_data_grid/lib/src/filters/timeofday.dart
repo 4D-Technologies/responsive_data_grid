@@ -73,7 +73,9 @@ class DataGridTimeOfDayColumnFilterState<TItem extends Object>
                   op == Logic.greaterThanOrEqualTo ||
                   op == Logic.between ||
                   op == Logic.equals ||
-                  op == Logic.notEqual),
+                  op == Logic.notEqual ||
+                  op == Logic.lessThan ||
+                  op == Logic.lessThanOrEqualTo),
           child: DateTimeField.time(
             decoration: gridMenuFilterDecoration(
               context,
@@ -93,11 +95,7 @@ class DataGridTimeOfDayColumnFilterState<TItem extends Object>
           ),
         ),
         Visibility(
-          visible:
-              op != null &&
-              (op == Logic.lessThan ||
-                  op == Logic.lessThanOrEqualTo ||
-                  op == Logic.between),
+          visible: op == Logic.between,
           child: DateTimeField.time(
             decoration: gridMenuFilterDecoration(
               context,

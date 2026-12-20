@@ -550,13 +550,8 @@ class ResponsiveDataGridState<TItem extends Object>
       column.filterRules.criteria = null;
     }
     _applyOrderByToColumns(criteria.orderBy);
-    for (final filter in criteria.filterBy) {
-      for (final column in widget.columns) {
-        if (column.fieldName == filter.fieldName) {
-          column.filterRules.criteria = filter;
-        }
-      }
-    }
+    final filters = _applyFiltersToColumns(criteria.filterBy);
+    criteria = criteria.copyWith(filterBy: () => filters);
     if (notify) {
       setState(() {});
       _notifyState();
@@ -717,15 +712,30 @@ class ResponsiveDataGridState<TItem extends Object>
   Future<void> updateFilterCriteria(
     List<FilterCriteria<dynamic>> filterCriteria,
   ) async {
-    for (final filter in filterCriteria) {
-      for (final column in widget.columns) {
-        if (column.fieldName == filter.fieldName) {
-          column.filterRules.criteria = filter;
-        }
-      }
-    }
-
+    _applyFiltersToColumns(filterCriteria);
     await refreshData();
+  }
+
+  /// Sets each column's filter and returns [filters] typed to match. A filter
+  /// is dropped when none of its values exist any more.
+  List<FilterCriteria<dynamic>> _applyFiltersToColumns(
+    List<FilterCriteria<dynamic>> filters,
+  ) {
+    final applied = <FilterCriteria<dynamic>>[];
+    for (final filter in filters) {
+      final column = widget.columns
+          .where((c) => c.fieldName == filter.fieldName)
+          .firstOrDefault();
+      if (column == null) {
+        applied.add(filter);
+        continue;
+      }
+      final typed = column.filterRules.typedCriteria(filter);
+      if (typed.values.isEmpty && filter.values.isNotEmpty) continue;
+      column.filterRules.criteria = typed;
+      applied.add(typed);
+    }
+    return applied;
   }
 
   /// When true, [fetchPage] skips the pageMap short-circuit so filter/sort
