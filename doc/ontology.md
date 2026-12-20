@@ -20,8 +20,8 @@ the bootstrap system to scale all columns to the width available."
   scrolls. A pixel width is kept while there is room, and the other
   columns share the rest. When nothing fits, all columns scale down,
   `minWidth` included.
-- A column with 0 segments at the breakpoint and no pixel width is not
-  shown.
+- A column with 0 segments at the breakpoint is not shown, even when it
+  has a pixel width.
 
 | What | Where |
 | --- | --- |
