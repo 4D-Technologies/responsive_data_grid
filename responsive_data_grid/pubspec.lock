@@ -39,7 +39,7 @@ packages:
       path: "../client_filtering"
       relative: true
     source: path
-    version: "0.0.29"
+    version: "0.0.30"
   clock:
     dependency: transitive
     description:

@@ -1,5 +1,9 @@
 # Change Log
 
+## [2.0.3] - December 20th, 2026
+
+- Require `client_filtering` ^0.0.30. Releases 1.1.0 through 2.0.2 declared ^0.0.29 but use APIs that version does not have, so they do not compile from pub.dev (#120).
+
 ## [2.0.2] - November 4th, 2026
 
 - Filter/sort refresh keeps the previous page painted under the loading scrim until the new page arrives, then drops other cached pages and resets infinite-scroll controllers (#135).
