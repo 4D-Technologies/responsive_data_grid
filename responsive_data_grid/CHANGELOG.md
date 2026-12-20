@@ -1,5 +1,10 @@
 # Change Log
 
+## [2.0.5] - December 20th, 2026
+
+- `filterBy.toOdata()` writes values as OData literals (#143). Quotes inside text are escaped, so a filter value can no longer break or extend the expression. The result is still not URL-encoded: pass it through `Uri` `queryParameters` or percent-encode it. Comparison operators quote strings and enum names, `DateTime` is sent in UTC, and `TimeOfDay` and `Duration` use OData formats. Remove any quoting you add yourself before calling it.
+- Typing in a `DoubleColumn` filter row applies the filter instead of throwing (#144).
+
 ## [2.0.4] - December 20th, 2026
 
 - `restoreState`, `initialState`, and `updateFilterCriteria` accept filters parsed from JSON instead of throwing a type error (#141). A saved enum value that no longer exists is dropped from its filter.

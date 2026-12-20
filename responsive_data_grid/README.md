@@ -21,7 +21,7 @@ Companion backends: `client_filtering` (Dart), the `dotnet/` folder (NuGet), and
 
 ```yaml
 dependencies:
-  responsive_data_grid: ^2.0.4
+  responsive_data_grid: ^2.0.5
   client_filtering: ^0.0.30
 ```
 
@@ -68,7 +68,7 @@ ResponsiveDataGrid<Order>.clientSide(
 
 ### Server-side `LoadCriteria` contract
 
-`loadData` receives a `LoadCriteria` and must return a `ListResponse<T>` (or `null`). Honor `skip` / `take` for paging. Filters, sorts, groups, and aggregates arrive as lists you can send to your API as JSON or OData (`criteria.filterBy.toOdata()`).
+`loadData` receives a `LoadCriteria` and must return a `ListResponse<T>` (or `null`). Honor `skip` / `take` for paging. Filters, sorts, groups, and aggregates arrive as lists you can send to your API as JSON or OData (`criteria.filterBy.toOdata()`). `toOdata()` returns an unencoded expression, so pass it through `Uri` `queryParameters` or percent-encode it. Do not insert it into a URL string as is.
 
 ```dart
 ResponsiveDataGrid<Order>.serverSide(

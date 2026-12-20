@@ -987,6 +987,80 @@ void main() {
     expect(calls.last.filterBy.single.values.single, toOnlyEndOfDay);
   });
 
+  testWidgets('int row editor follows a close value beyond double precision', (
+    tester,
+  ) async {
+    await _pump(tester);
+    final editor = find.byKey(const ValueKey('rdg-filter-row-id'));
+    await tester.enterText(editor, '9007199254740993');
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+
+    final grid = tester.state<ResponsiveDataGridState<_Person>>(
+      find.byType(ResponsiveDataGrid<_Person>),
+    );
+    await grid.updateFilterCriteria([
+      FilterCriteria<int>(
+        fieldName: 'id',
+        op: Operators.and,
+        logicalOperator: Logic.equals,
+        values: [9007199254740992],
+      ),
+    ]);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<TextField>(editor).controller!.text,
+      '9007199254740992',
+    );
+  });
+
+  testWidgets('double row filter apply and clear', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ResponsiveDataGrid<double>.clientSide(
+            height: 500,
+            pagingMode: PagingMode.pager,
+            filterable: FilterableMode.row,
+            items: const [1.5, 2, 3.25],
+            columns: [
+              DoubleColumn<double>(
+                fieldName: 'price',
+                header: const ColumnHeader(text: 'Price', showFilter: true),
+                value: (row) => row,
+                xsCols: 12,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final editor = find.byKey(const ValueKey('rdg-filter-row-price'));
+
+    Future<void> enter(String text) async {
+      await tester.enterText(editor, text);
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+    }
+
+    await enter('1.5');
+    expect(tester.takeException(), isNull);
+    expect(find.text('2'), findsNothing);
+    expect(find.text('3.25'), findsNothing);
+
+    for (final text in ['2', '2.', '2.0']) {
+      await enter(text);
+      expect(tester.widget<TextField>(editor).controller!.text, text);
+      expect(find.text('1.5'), findsNothing);
+      expect(find.text('3.25'), findsNothing);
+    }
+
+    await enter('');
+    expect(find.text('1.5'), findsOneWidget);
+    expect(find.text('2'), findsOneWidget);
+    expect(find.text('3.25'), findsOneWidget);
+  });
 }
 
 enum _Team { red, blue }
