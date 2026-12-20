@@ -135,6 +135,10 @@ void main() {
     );
   });
 
+  test('toOdata isNotEmpty excludes null', () {
+    expect(_odata(Logic.isNotEmpty), "Name ne null and Name ne ''");
+  });
+
   test('toOdata combines clauses left to right', () {
     FilterCriteria<dynamic> clause(String field, [Operators op = Operators.and]) {
       return FilterCriteria<int>(

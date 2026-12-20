@@ -97,7 +97,7 @@ extension FilterCriteriaExtensions on List<FilterCriteria<dynamic>> {
       case Logic.isEmpty:
         return "$field eq ''";
       case Logic.isNotEmpty:
-        return "$field ne ''";
+        return "$field ne null and $field ne ''";
     }
   }
 

@@ -2,9 +2,9 @@
 
 ## [2.0.6] - December 20th, 2026
 
-- `filterBy.toOdata()` combines filters the same way as the grid's own filtering (#146). Equals and not-equals filters send every value instead of only the first, and clauses combine left to right with lowercase `and` / `or`.
+- `filterBy.toOdata()` combines filters the same way as the grid's own filtering (#146). Equals and not-equals filters send every value instead of only the first, and clauses combine left to right with lowercase `and` / `or`. Is-not-empty filters exclude nulls.
 - `toOdata()` on filters and sorts throws a `FormatException` when a field name is not an OData property path, so an edited snapshot cannot add to the query (#146). Paths such as `Customer/Name` still work. `escapeFieldName` is deprecated.
-- The filter row keeps the typed text when an earlier load finishes while the user is still typing (#147).
+- The filter row keeps the typed text when an earlier load finishes while the user is still typing (#147). Clearing or replacing the filter from code in that moment now wins over the typed text.
 
 ## [2.0.5] - December 20th, 2026
 

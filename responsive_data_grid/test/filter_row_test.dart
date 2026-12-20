@@ -1039,6 +1039,54 @@ void main() {
     expect(loads.last.filterBy.single.values, [25]);
   });
 
+  for (final typed in ['-', '25']) {
+    for (final (name, change, text) in [
+      (
+        'clearFilters',
+        (ResponsiveDataGridState<_Person> grid) => grid.clearFilters(),
+        '',
+      ),
+      (
+        'updateFilterCriteria',
+        (ResponsiveDataGridState<_Person> grid) => grid.updateFilterCriteria([
+          FilterCriteria<int>(
+            fieldName: 'id',
+            op: Operators.and,
+            logicalOperator: Logic.equals,
+            values: [3],
+          ),
+        ]),
+        '3',
+      ),
+    ]) {
+      testWidgets('$name replaces "$typed" while its commit is pending', (
+        tester,
+      ) async {
+        await _pump(tester);
+        final editor = find.byKey(const ValueKey('rdg-filter-row-id'));
+        final grid = tester.state<ResponsiveDataGridState<_Person>>(
+          find.byType(ResponsiveDataGrid<_Person>),
+        );
+        await tester.enterText(editor, '1');
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pumpAndSettle();
+
+        await tester.enterText(editor, typed);
+        await tester.pump(const Duration(milliseconds: 50));
+        await change(grid);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pumpAndSettle();
+
+        expect(tester.widget<TextField>(editor).controller!.text, text);
+        expect(
+          grid.criteria.filterBy.expand((f) => f.values).join(),
+          text,
+        );
+      });
+    }
+  }
+
   testWidgets('int row editor follows a close value beyond double precision', (
     tester,
   ) async {

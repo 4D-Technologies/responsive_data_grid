@@ -87,6 +87,7 @@ class _GridFilterRowCellState<TItem extends Object>
     extends State<GridFilterRowCell<TItem>> {
   late final TextEditingController _controller;
   Timer? _debounce;
+  FilterCriteria<dynamic>? _criteriaWhenTyped;
 
   @override
   void initState() {
@@ -97,8 +98,12 @@ class _GridFilterRowCellState<TItem extends Object>
   @override
   void didUpdateWidget(covariant GridFilterRowCell<TItem> oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // Newer text is waiting to be committed, so the criteria is out of date.
-    if (_debounce?.isActive ?? false) return;
+    if (_debounce?.isActive ?? false) {
+      // Keep newer text that is waiting to be committed, unless the filter was
+      // changed from outside. That change replaces the text.
+      if (widget.column.filterRules.criteria == _criteriaWhenTyped) return;
+      _debounce!.cancel();
+    }
     // Typing "2" stores 2.0. Keep the typed text so the user can go on to "25".
     final typed = num.tryParse(_controller.text);
     final values = widget.column.filterRules.criteria?.values;
@@ -648,6 +653,7 @@ class _GridFilterRowCellState<TItem extends Object>
 
   void _scheduleCommit(String raw) {
     _debounce?.cancel();
+    _criteriaWhenTyped = widget.column.filterRules.criteria;
     _debounce = Timer(const Duration(milliseconds: 250), () {
       if (!mounted) return;
       _commitText(raw);
