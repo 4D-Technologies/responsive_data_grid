@@ -140,11 +140,11 @@ void main() {
     test('describes the current slice', () {
       expect(
         pagerRangeLabel(pageNumber: 1, pageSize: 50, totalCount: 1234),
-        '1–50 of 1234',
+        '1–50 of 1,234',
       );
       expect(
         pagerRangeLabel(pageNumber: 25, pageSize: 50, totalCount: 1234),
-        '1201–1234 of 1234',
+        '1,201–1,234 of 1,234',
       );
     });
   });

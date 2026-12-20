@@ -675,7 +675,7 @@ class ResponsiveDataGridState<TItem extends Object>
   }
 
   bool _parentRequiresReload(ResponsiveDataGrid<TItem> oldWidget) {
-    return !identical(oldWidget.items, widget.items) ||
+    return !listEquals(oldWidget.items, widget.items) ||
         oldWidget.loadData != widget.loadData ||
         oldWidget.initialLoadCriteria != widget.initialLoadCriteria ||
         oldWidget.pageSize != widget.pageSize ||
