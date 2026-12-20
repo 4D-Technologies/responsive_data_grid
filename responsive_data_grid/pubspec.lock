@@ -17,14 +17,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.1.2"
-  bootstrap_grid:
-    dependency: "direct main"
-    description:
-      name: bootstrap_grid
-      sha256: "030cbeca83aef77a6d5b47c1c7dff12ff3d34a833441dc4b7275b842ba3a1db4"
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.0.6"
   characters:
     dependency: transitive
     description:

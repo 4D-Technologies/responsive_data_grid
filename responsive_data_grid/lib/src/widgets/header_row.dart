@@ -37,9 +37,7 @@ class ResponsiveDataGridHeaderRowWidget<TItem extends Object>
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (grid.widget.headerGroups != null &&
-                  grid.widget.headerGroups!.isNotEmpty &&
-                  GridTableLayout.maybeOf(context)?.layoutMode ==
-                      GridLayoutMode.table)
+                  grid.widget.headerGroups!.isNotEmpty)
                 _groupHeaderRow(context, gridTheme),
               grid.widget.filterable.usesRow
                   ? Column(
@@ -136,29 +134,14 @@ class ResponsiveDataGridHeaderRowWidget<TItem extends Object>
     BuildContext context,
     ResponsiveDataGridTheme gridTheme,
   ) {
-    final layout = GridTableLayout.maybeOf(context);
-    if (layout != null && layout.layoutMode == GridLayoutMode.table) {
-      return GridTableRow(
-        cells: [
-          for (var i = 0; i < columns.length; i++) _headerCell(i, gridTheme),
-        ],
-        widths: layout.columnWidths,
-        frozenCount: layout.frozenCount,
-        frozenBackground: gridTheme.header.background,
-      );
-    }
-    return BootstrapRow(
-      textDirection: Directionality.of(context),
-      children: getColumnHeaders(context, grid.widget, gridTheme),
-      crossAxisAlignment:
-          grid.widget.headerCrossAxisAlignment == CrossAxisAlignment.start ||
-              grid.widget.headerCrossAxisAlignment ==
-                  CrossAxisAlignment.stretch
-          ? WrapCrossAlignment.start
-          : grid.widget.headerCrossAxisAlignment == CrossAxisAlignment.center
-          ? WrapCrossAlignment.center
-          : WrapCrossAlignment.end,
-      totalSegments: layout?.totalSegments ?? grid.widget.reactiveSegments,
+    final layout = GridTableLayout.of(context);
+    return GridTableRow(
+      cells: [
+        for (var i = 0; i < columns.length; i++) _headerCell(i, gridTheme),
+      ],
+      widths: layout.columnWidths,
+      frozenCount: layout.frozenCount,
+      frozenBackground: gridTheme.header.background,
     );
   }
 
@@ -232,52 +215,5 @@ class ResponsiveDataGridHeaderRowWidget<TItem extends Object>
         );
       },
     );
-  }
-
-  List<BootstrapCol> getColumnHeaders(
-    BuildContext context,
-    ResponsiveDataGrid<TItem> grid,
-    ResponsiveDataGridTheme gridTheme,
-  ) {
-    return [
-      for (var i = 0; i < columns.length; i++)
-        BootstrapCol(
-          child: DecoratedBox(
-            key: ValueKey('rdg-header-cell-${columns[i].fieldName}'),
-            decoration: BoxDecoration(
-              border: Border(
-                right:
-                    i == columns.length - 1 || gridTheme.header.dividerWidth <= 0
-                    ? BorderSide.none
-                    : BorderSide(
-                        color: gridTheme.header.dividerColor,
-                        width: gridTheme.header.dividerWidth,
-                      ),
-              ),
-            ),
-            child: columns[i].getHeader(this.grid),
-          ),
-          lg:
-              columns[i].largeCols ??
-              columns[i].mediumCols ??
-              columns[i].smallCols ??
-              columns[i].xsCols ??
-              12,
-          md:
-              columns[i].mediumCols ??
-              columns[i].smallCols ??
-              columns[i].xsCols ??
-              12,
-          sm: columns[i].smallCols ?? columns[i].xsCols ?? 12,
-          xl:
-              columns[i].xlCols ??
-              columns[i].largeCols ??
-              columns[i].mediumCols ??
-              columns[i].smallCols ??
-              columns[i].xsCols ??
-              12,
-          xs: columns[i].xsCols ?? 12,
-        ),
-    ];
   }
 }

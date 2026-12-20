@@ -44,7 +44,7 @@ Future<ResponsiveDataGridState<_Person>> _pump(
             height: 320,
             pagingMode: PagingMode.pager,
             pageSize: 50,
-            layoutMode: GridLayoutMode.table,
+            layoutMode: GridLayoutMode.fixed,
             rowPin: rowPin,
             isRowSticky: isRowSticky,
             items: _people(),

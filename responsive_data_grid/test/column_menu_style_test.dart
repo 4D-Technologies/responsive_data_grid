@@ -28,7 +28,7 @@ void main() {
             child: ResponsiveDataGrid<_Person>.clientSide(
               height: 500,
               pagingMode: PagingMode.pager,
-              layoutMode: GridLayoutMode.table,
+              layoutMode: GridLayoutMode.fixed,
               filterable: FilterableMode.menu,
               sortable: SortableOptions.single,
               items: const [_Person(1, 'Ada')],
@@ -142,7 +142,7 @@ void main() {
               child: ResponsiveDataGrid<_Person>.clientSide(
                 height: 500,
                 pagingMode: PagingMode.pager,
-                layoutMode: GridLayoutMode.table,
+                layoutMode: GridLayoutMode.fixed,
                 filterable: FilterableMode.menu,
                 sortable: SortableOptions.single,
                 allowAggregations: true,
@@ -192,7 +192,7 @@ void main() {
               child: ResponsiveDataGrid<_Person>.clientSide(
                 height: 500,
                 pagingMode: PagingMode.pager,
-                layoutMode: GridLayoutMode.table,
+                layoutMode: GridLayoutMode.fixed,
                 filterable: FilterableMode.menu,
                 sortable: SortableOptions.single,
                 allowAggregations: true,
@@ -293,7 +293,7 @@ void main() {
                 items: const [_Person(1, 'Ada')],
                 pageSize: 20,
                 pagingMode: PagingMode.pager,
-                layoutMode: GridLayoutMode.table,
+                layoutMode: GridLayoutMode.fixed,
                 filterable: FilterableMode.menu,
                 sortable: SortableOptions.multiColumn,
                 allowAggregations: true,

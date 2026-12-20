@@ -159,18 +159,7 @@ class _ResponsiveGridInfiniteScrollBodyWidgetState<TItem extends Object>
                 fetchNextPage: fetchNextPage,
                 shrinkWrap: false,
                 scrollDirection: Axis.vertical,
-                padding: widget.gridState.widget.layoutMode == GridLayoutMode.table
-                    ? EdgeInsets.zero
-                    : widget.gridState.widget
-                          .paddingOf(
-                            ResponsiveDataGridTheme.of(
-                              widget.gridState.context,
-                            ),
-                          )
-                          .copyWith(
-                            top: 0,
-                            bottom: 0,
-                          ),
+                padding: EdgeInsets.zero,
                 builderDelegate:
                     PagedChildBuilderDelegate<_GroupedInfiniteEntry<TItem>>(
                       firstPageProgressIndicatorBuilder: (_) =>
@@ -217,18 +206,7 @@ class _ResponsiveGridInfiniteScrollBodyWidgetState<TItem extends Object>
               ),
               shrinkWrap: false,
               scrollDirection: Axis.vertical,
-              padding: widget.gridState.widget.layoutMode == GridLayoutMode.table
-                  ? EdgeInsets.zero
-                  : widget.gridState.widget
-                        .paddingOf(
-                          ResponsiveDataGridTheme.of(
-                            widget.gridState.context,
-                          ),
-                        )
-                        .copyWith(
-                          top: 0,
-                          bottom: 0,
-                        ),
+              padding: EdgeInsets.zero,
               builderDelegate: PagedChildBuilderDelegate(
                 firstPageProgressIndicatorBuilder: (_) => const Center(
                   child: CircularProgressIndicator.adaptive(),

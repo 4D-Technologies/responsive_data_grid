@@ -1,5 +1,14 @@
 # Change Log
 
+## [3.0.0] - December 20th, 2026
+
+- `GridLayoutMode.responsive` scales columns to exactly the width available, using the Bootstrap breakpoints (`xsCols` to `xlCols`) for their relative sizes (#151). Columns stay on one line and the grid never scrolls horizontally.
+- `GridLayoutMode.fixed` is the new name for `table`, and is still the default. `table` and `reflow` are deprecated names for `fixed` and `responsive`. `reflow` no longer wraps columns onto extra lines.
+- A column sized 0 at the current breakpoint is not shown, so `xsCols: 0, mediumCols: 3` hides it on phones. A pixel width does not bring it back.
+- Header cells keep the same height when narrow columns shrink their buttons.
+- Breaking: removed the `bootstrap_grid` dependency, the `getColumns` / `getColumnHeaders` methods on the row, header and footer widgets, and the `totalSegments` / `layoutMode` parameters of `GridTableLayout`.
+- In both modes, a grid with row detail or row reorder no longer scrolls sideways by the gutter width when its columns fit, and `autoFitColumnsToGrid` leaves room for the gutter. The gutters take their width from `body.expandExtent` and `body.dragHandleWidth`, so the row controls no longer overflow in either mode. The expand button keeps its `expandExtent` width beside the drag handle.
+
 ## [2.1.0] - December 20th, 2026
 
 - `ColumnHeader(showMenu: false)` hides a column's menu button, so the title gets that width on narrow columns (#149). Everything that is only in the menu is unavailable for that column; use `FilterableMode.row` to keep filtering. The default is unchanged.

@@ -156,7 +156,8 @@ class DataGridRowWidget<TItem extends Object> extends StatelessWidget {
     }
     if (expandable) {
       leadingChildren.add(
-        Align(
+        SizedBox(
+          width: gridTheme.body.expandExtent,
           child: IconButton(
             key: ValueKey('rdg-detail-toggle-$item'),
             tooltip: expanded ? l10n.collapseRow : l10n.expandRow,
@@ -182,75 +183,29 @@ class DataGridRowWidget<TItem extends Object> extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: leadingChildren,
           );
-    final layout = GridTableLayout.maybeOf(context);
-    if (layout != null && layout.layoutMode == GridLayoutMode.table) {
-      return GridTableRow(
-        cellCount: columns.length,
-        cellBuilder: (i) {
-          final span =
-              cellRowspans != null && i < cellRowspans!.length
-              ? cellRowspans![i]
-              : 1;
-          if (span == 0) return const SizedBox.shrink();
-          return DataGridFieldWidget<TItem, dynamic>(
-            columns[i],
-            item,
-            key: ValueKey('rdg-cell-${columns[i].fieldName}-$item'),
-          );
-        },
-        widths: layout.columnWidths,
-        frozenCount: layout.frozenCount,
-        frozenBackground: themeFill,
-        frozenDecoration: custom,
-        leading: leading,
-        cellColspan: columns.any((column) => column.colspan != null)
-            ? (i) => columns[i].colspan?.call(item) ?? 1
-            : null,
-      );
-    }
-    return BootstrapRow(
-      textDirection: Directionality.of(context),
-      alignment: WrapAlignment.start,
-      runSpacing: grid.rowSpacingOf(ResponsiveDataGridTheme.of(context)),
-      crossAxisAlignment:
-          grid.rowCrossAxisAlignment == CrossAxisAlignment.start ||
-              grid.rowCrossAxisAlignment == CrossAxisAlignment.stretch
-          ? WrapCrossAlignment.start
-          : grid.rowCrossAxisAlignment == CrossAxisAlignment.center
-          ? WrapCrossAlignment.center
-          : WrapCrossAlignment.end,
-      children: getColumns(context, grid, item),
-      totalSegments: layout?.totalSegments ?? grid.reactiveSegments,
+    final layout = GridTableLayout.of(context);
+    return GridTableRow(
+      cellCount: columns.length,
+      cellBuilder: (i) {
+        final span =
+            cellRowspans != null && i < cellRowspans!.length
+            ? cellRowspans![i]
+            : 1;
+        if (span == 0) return const SizedBox.shrink();
+        return DataGridFieldWidget<TItem, dynamic>(
+          columns[i],
+          item,
+          key: ValueKey('rdg-cell-${columns[i].fieldName}-$item'),
+        );
+      },
+      widths: layout.columnWidths,
+      frozenCount: layout.frozenCount,
+      frozenBackground: themeFill,
+      frozenDecoration: custom,
+      leading: leading,
+      cellColspan: columns.any((column) => column.colspan != null)
+          ? (i) => columns[i].colspan?.call(item) ?? 1
+          : null,
     );
-  }
-
-  List<BootstrapCol> getColumns(
-    BuildContext context,
-    ResponsiveDataGrid<TItem> grid,
-    TItem item,
-  ) {
-    return columns.map((c) {
-      return BootstrapCol(
-        child: Padding(
-          padding: EdgeInsetsDirectional.only(
-            start: columns.indexOf(c) == 0
-                ? 0
-                : grid.columnSpacingOf(ResponsiveDataGridTheme.of(context)),
-          ),
-          child: DataGridFieldWidget<TItem, dynamic>(c, item),
-        ),
-        lg: c.largeCols ?? c.mediumCols ?? c.smallCols ?? c.xsCols ?? 12,
-        md: c.mediumCols ?? c.smallCols ?? c.xsCols ?? 12,
-        sm: c.smallCols ?? c.xsCols ?? 12,
-        xl:
-            c.xlCols ??
-            c.largeCols ??
-            c.mediumCols ??
-            c.smallCols ??
-            c.xsCols ??
-            12,
-        xs: c.xsCols ?? 12,
-      );
-    }).toList();
   }
 }
