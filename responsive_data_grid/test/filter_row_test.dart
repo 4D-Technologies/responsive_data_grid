@@ -987,6 +987,33 @@ void main() {
     expect(calls.last.filterBy.single.values.single, toOnlyEndOfDay);
   });
 
+  testWidgets('int row editor follows a close value beyond double precision', (
+    tester,
+  ) async {
+    await _pump(tester);
+    final editor = find.byKey(const ValueKey('rdg-filter-row-id'));
+    await tester.enterText(editor, '9007199254740993');
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+
+    final grid = tester.state<ResponsiveDataGridState<_Person>>(
+      find.byType(ResponsiveDataGrid<_Person>),
+    );
+    await grid.updateFilterCriteria([
+      FilterCriteria<int>(
+        fieldName: 'id',
+        op: Operators.and,
+        logicalOperator: Logic.equals,
+        values: [9007199254740992],
+      ),
+    ]);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<TextField>(editor).controller!.text,
+      '9007199254740992',
+    );
+  });
+
   testWidgets('double row filter apply and clear', (tester) async {
     await tester.pumpWidget(
       MaterialApp(

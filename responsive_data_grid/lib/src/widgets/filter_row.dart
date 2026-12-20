@@ -98,7 +98,7 @@ class _GridFilterRowCellState<TItem extends Object>
   void didUpdateWidget(covariant GridFilterRowCell<TItem> oldWidget) {
     super.didUpdateWidget(oldWidget);
     // Typing "2" stores 2.0. Keep the typed text so the user can go on to "25".
-    final typed = double.tryParse(_controller.text);
+    final typed = num.tryParse(_controller.text);
     final values = widget.column.filterRules.criteria?.values;
     if (typed != null && values?.firstOrNull == typed) return;
     final next = _textFromCriteria();
