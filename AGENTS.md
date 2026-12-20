@@ -83,8 +83,9 @@ check. Then publish from `main`. When the grid needs a change in
 `pubspec_overrides.yaml` hides a missing release from CI. For each
 package:
 
-1. In a throwaway clean worktree of `main`, delete
-   `pubspec_overrides.yaml` and run `flutter pub get`.
+1. In a throwaway clean worktree of `main`, run
+   `git rm pubspec_overrides.yaml` (pub warns about a tracked file that
+   is only deleted), then `flutter pub get`.
 2. `flutter pub publish --dry-run`. Stop if a dependency does not resolve
    from pub.dev, `pubspec.yaml` has a path dependency, or the dry run
    warns.
