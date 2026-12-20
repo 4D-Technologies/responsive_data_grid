@@ -77,6 +77,8 @@ void main() {
     '1': "'1'",
     2: '2',
     -1.5: '-1.5',
+    double.infinity: 'INF',
+    double.negativeInfinity: '-INF',
     true: 'true',
     null: 'null',
     _Level.low: "'low'",
@@ -118,6 +120,7 @@ void main() {
         _odata(logic, values: const ["O'Brien"]),
         "$function(Name, 'O''Brien')",
       );
+      expect(_odata(logic, values: [_Level.low]), "$function(Name, 'low')");
     }
   });
 }

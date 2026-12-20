@@ -49,7 +49,7 @@ extension FilterCriteriaExtensions on List<FilterCriteria<dynamic>> {
     final field = escapeFieldName(e.fieldName);
     final first = e.values.isEmpty ? '' : e.values.first;
     final value = _odataLiteral(first);
-    final quoted = _odataLiteral(first.toString());
+    final quoted = _odataLiteral(first is Enum ? first.name : '$first');
 
     switch (e.logicalOperator) {
       case Logic.equals:
@@ -91,6 +91,8 @@ extension FilterCriteriaExtensions on List<FilterCriteria<dynamic>> {
   }
 
   String _odataLiteral(Object? value) => switch (value) {
+    double.infinity => 'INF',
+    double.negativeInfinity => '-INF',
     null || num() || bool() => '$value',
     DateTime() => value.toUtc().toIso8601String(),
     TimeOfDay(:final hour, :final minute) =>
@@ -102,7 +104,10 @@ extension FilterCriteriaExtensions on List<FilterCriteria<dynamic>> {
 
   String _odataDuration(Duration value) {
     final micros = value.abs().inMicroseconds;
-    final fraction = '${micros % Duration.microsecondsPerSecond}'.padLeft(6, '0');
+    final fraction = '${micros % Duration.microsecondsPerSecond}'.padLeft(
+      6,
+      '0',
+    );
     final sign = value.isNegative ? '-' : '';
     return "duration'${sign}PT${value.abs().inSeconds}.${fraction}S'";
   }

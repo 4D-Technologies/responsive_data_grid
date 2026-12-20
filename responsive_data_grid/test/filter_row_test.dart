@@ -1022,9 +1022,12 @@ void main() {
     expect(find.text('2'), findsNothing);
     expect(find.text('3.25'), findsNothing);
 
-    await enter('2');
-    expect(find.text('1.5'), findsNothing);
-    expect(find.text('3.25'), findsNothing);
+    for (final text in ['2', '2.', '2.0']) {
+      await enter(text);
+      expect(tester.widget<TextField>(editor).controller!.text, text);
+      expect(find.text('1.5'), findsNothing);
+      expect(find.text('3.25'), findsNothing);
+    }
 
     await enter('');
     expect(find.text('1.5'), findsOneWidget);
