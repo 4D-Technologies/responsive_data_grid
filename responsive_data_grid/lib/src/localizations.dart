@@ -327,20 +327,21 @@ class GridLocalizations {
 
 String _enFilterTitle(String column) => 'Filter: $column';
 String _esFilterTitle(String column) => 'Filtro: $column';
+
 /// [value] grouped as [intl.Intl.defaultLocale] writes numbers.
-String gridCount(int value) =>
+String _gridCount(int value) =>
     intl.NumberFormat.decimalPattern(intl.Intl.defaultLocale).format(value);
 
 String _enPagerRange({
   required int start,
   required int end,
   required int total,
-}) => '${gridCount(start)}–${gridCount(end)} of ${gridCount(total)}';
+}) => '${_gridCount(start)}–${_gridCount(end)} of ${_gridCount(total)}';
 String _esPagerRange({
   required int start,
   required int end,
   required int total,
-}) => '${gridCount(start)}–${gridCount(end)} de ${gridCount(total)}';
+}) => '${_gridCount(start)}–${_gridCount(end)} de ${_gridCount(total)}';
 String _enPageLabel(int page) => 'Page $page';
 String _esPageLabel(int page) => 'Página $page';
 

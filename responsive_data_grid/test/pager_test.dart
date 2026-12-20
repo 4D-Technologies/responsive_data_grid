@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:responsive_data_grid/responsive_data_grid.dart';
 
@@ -130,6 +131,9 @@ void main() {
   });
 
   group('pagerRangeLabel', () {
+    setUp(() => Intl.defaultLocale = 'en_US');
+    tearDown(() => Intl.defaultLocale = null);
+
     test('describes an empty dataset without using page 0', () {
       expect(
         pagerRangeLabel(pageNumber: 1, pageSize: 50, totalCount: 0),
@@ -212,6 +216,34 @@ void main() {
     expect(find.text('1–25 of 95'), findsOneWidget);
     expect(find.text('Person 1'), findsOneWidget);
     expect(find.text('Person 11'), findsOneWidget);
+  });
+
+  testWidgets('a long grouped range fits a narrow pager', (tester) async {
+    Intl.defaultLocale = 'en_US';
+    addTearDown(() => Intl.defaultLocale = null);
+    tester.view.physicalSize = const Size(360, 200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => PagerWidget(
+              pageNumber: 400,
+              totalCount: 98186,
+              pageSize: 200,
+              setPage: (_) {},
+              setPageSize: (_) {},
+              theme: Theme.of(context),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('79,801–80,000 of 98,186'), findsOneWidget);
   });
 
   testWidgets('narrow width shows fewer page number buttons', (tester) async {

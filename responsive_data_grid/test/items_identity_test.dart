@@ -2,6 +2,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:responsive_data_grid/responsive_data_grid.dart';
 
+/// Equal by id only, as many entity types are.
+class _Entity {
+  final int id;
+  final String name;
+
+  const _Entity(this.id, this.name);
+
+  @override
+  bool operator ==(Object other) => other is _Entity && other.id == id;
+
+  @override
+  int get hashCode => id.hashCode;
+}
+
 void main() {
   late StateSetter rebuild;
   late List<int> rows;
@@ -55,6 +69,47 @@ void main() {
 
     expect(find.byKey(const ValueKey('field-0')), findsNothing);
     expect(find.text('typed'), findsOneWidget);
+  });
+
+  testWidgets('a row that compares equal but is a new object reloads', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    late StateSetter setRows;
+    var rows = [const _Entity(1, 'old')];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (context, setState) {
+              setRows = setState;
+              return ResponsiveDataGrid<_Entity>.clientSide(
+                items: List.of(rows),
+                height: 400,
+                pagingMode: PagingMode.pager,
+                columns: [
+                  StringColumn<_Entity>(
+                    fieldName: 'name',
+                    header: const ColumnHeader(text: 'Name'),
+                    value: (row) => row.name,
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('old'), findsOneWidget);
+
+    setRows(() => rows = [const _Entity(1, 'new')]);
+    await tester.pumpAndSettle();
+
+    expect(find.text('new'), findsOneWidget);
+    expect(find.text('old'), findsNothing);
   });
 
   testWidgets('changed rows still reload from page 1', (tester) async {
