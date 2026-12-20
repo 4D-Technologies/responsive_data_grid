@@ -10,7 +10,7 @@ Do not commit the ledger.
 
 ```text
 S<id> [blocker|should|nit] <path>:<line> <claim>. Fix: <suggestion>
-outcome: open | fixed | disagree: <evidence> | declined: <reason> | still open: <reason>
+outcome: open | fixed | disagree: <evidence> | deferred by James: <his words> | still open: <reason>
 reviewer: security | quality
 ```
 
@@ -55,4 +55,4 @@ passcodes, PII, keys, or other secret *values* into the ledger, the
    ids (`S1 fixed`, `S2 still open: …`).
 
 Self-approval of `APPROVE` is forbidden; this loop posts `COMMENT` only.
-James approves the PR in the GitHub UI when the loop reports Agreed.
+Merging: `AGENTS.md`, Merge and release.

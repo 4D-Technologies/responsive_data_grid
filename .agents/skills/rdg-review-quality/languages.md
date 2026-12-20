@@ -10,7 +10,7 @@ are should. Coverage: `dart-collect-coverage` on changed production
 Dart when tests exist. Example app lives under
 `responsive_data_grid/example`.
 
-## C#
+## C# (.NET)
 
 cwd `dotnet`. Microsoft C# naming. Types/methods/properties = PascalCase.
 Locals = camelCase. Private instance fields = `_camelCase`. Tests via

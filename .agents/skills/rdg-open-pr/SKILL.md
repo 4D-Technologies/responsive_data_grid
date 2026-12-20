@@ -42,4 +42,4 @@ omit `--draft`). If it still opens as a draft, `gh pr ready <number>`.
 `request_copilot_review`. After the PR exists, run `rdg-pr-review-loop`.
 
 **Babysit.** Opening a PR does not start a babysit. Post the URL, then
-the review loop. Merge only when James asked to merge.
+the review loop. Merging and publishing: `AGENTS.md`, Merge and release.
