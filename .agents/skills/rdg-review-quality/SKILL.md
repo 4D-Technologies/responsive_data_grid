@@ -39,6 +39,10 @@ open ledger ids. Missing spec → stop.
   (weak asserts, missing negatives).
 - Layout/visual diffs: a `getRect`/`getSize` expect that names the
   spec relationship (gap, pager, chrome).
+- **Column layout** ([doc/ontology.md](../../../doc/ontology.md)): a
+  column on a second line, a horizontal scroll in `responsive` mode, or
+  rows whose column edges differ is a **blocker**. A layout diff without
+  tests in both modes at phone and desktop width is a should.
 
 ## Emit
 

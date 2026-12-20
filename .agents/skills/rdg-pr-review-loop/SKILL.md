@@ -13,9 +13,6 @@ are the folder experts that wrote the code. James Hancock is the court.
 
 Spec: GitHub issue named by the PR. Missing spec → stop and ask.
 
-Lifted from ProjectFulcrum `fulcrum-pr-review-loop` (ADR 0044): unique
-isolated subagents, ledger, COMMENT reviews, no Copilot reviewer corps.
-
 ## Decision tree (every round)
 
 1. **No PR** → stop; need a PR number/URL.
@@ -47,13 +44,15 @@ isolated subagents, ledger, COMMENT reviews, no Copilot reviewer corps.
    - **should** — callers will hit it; AGENTS/skill/analyzer/**new
      warning**; James-shape slop. Linter warnings and slop are should.
    - **nit** — taste, rare path, extra compat, small perf,
-     comment/format-only. Decline. No extra round.
+     comment/format-only. Fix it with the others. A round with only nit
+     fixes left is a short confirm round and does not count against the
+     budget.
 7. **Coverage** — changed production executable lines **90%+** unless
    implementers evidence why more is not required. Docs/skills-only: N/A
    with one-line evidence.
 8. **Budget** — 3 rounds. Extend to 5 only while a **security**
-   blocker/should stays open with evidence, or James asks. Stop early on
-   nits-only. Budget end is not approval.
+   blocker/should stays open with evidence, or James asks. Budget end
+   is not approval.
 9. **Copilot code review** starts when `@copilot` /
    `copilot-pull-request-reviewer[bot]` is a requested reviewer. Do not
    assign it (`gh pr edit --add-reviewer "@copilot"`,
@@ -74,11 +73,11 @@ flowchart TD
   build -->|green| spawn
   mech -->|docs/skills only| spawn[Spawn security + quality + path table]
   spawn --> post[Ledger on screen + GitHub COMMENT]
-  post --> impl[Implementers agree / disagree / decline]
+  post --> impl[Implementers fix / disagree]
   impl --> more{Budget left and blocker/should open?}
   more -->|yes| next[Next round: open ids + changed code]
   next --> spawn
-  more -->|nits only or agreed| done[Agreed. James approves in GitHub UI]
+  more -->|no finding open| done[Agreed. Merge per AGENTS.md]
   more -->|budget end still open| court[James decides. Budget end is not approval]
 ```
 
@@ -106,6 +105,8 @@ Intent + out of scope: 1–2 sentences. One diff command all rounds:
 `git -c color.ui=false -c color.diff=false diff <BASE>...HEAD`.
 
 ### 2. Spawn reviewers
+
+Models: `AGENTS.md`, Speed and tokens.
 
 `spawn_subagent`, `background: true`, then wait. First prompt line is the
 persona (`You are rdg-review-security` / `You are rdg-review-quality`).
@@ -140,28 +141,31 @@ For each id the implementer:
 
 - **Agree** — smallest fix. Prefer delete. One focused test if the spec
   needs it.
-- **Disagree** — why, with file:line / test / output.
-- **Nit / out of scope** — decline one line; follow-up list.
+- **Disagree** — why, with file:line / test / output. It stays open
+  until the reviewer accepts it or James rules.
+- **Nit** — fix it too. Only James defers a finding.
 
 Do not agree just to end the loop. Re-run the mechanical gate. If the
 diff grew, cut first.
 
 ### 5. Next round or stop
 
-Start another round only if budget remains **and** a blocker/should is
-open **and** behavior code changed or approval does not cover the current
-diff. Reviewer rebuttal: once per still-open blocker/should.
+Start another round while any finding is open, or the reviewers'
+approval does not name the current head SHA, and either budget remains
+or only a confirm round is left. Reviewer rebuttal: once per still-open
+blocker/should.
 
 **Stuck** (James decides): item disputed after two replies, or “is this
 slop?”, or budget ends. Show both sides in 2–3 lines each.
 
-**Agreed:** reviewers APPROVE the current behavior diff, no
-blocker/should open, no concern of your own.
+**Agreed:** both reviewers give `VERDICT: APPROVE` on the head SHA, no
+finding is open, and you have no concern of your own. The orchestrator
+merges.
 
-Do not push during the loop. Push after agreement only if James asked to
-push or update the PR. Merge only when James asked to merge.
+Push the fixes of a round together. Merge and publish as `AGENTS.md`
+(Merge and release) says.
 
 ## Report
 
-Rounds, who spun, diff size before/after, fixed / declined / disputed
+Rounds, who spun, diff size before/after, fixed / disputed
 ids with reasons, GitHub review ids, pushed or not.

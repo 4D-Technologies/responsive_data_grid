@@ -1,0 +1,51 @@
+# How the grid behaves
+
+What must stay true, and where the code is. Terms are in
+[CONTEXT.md](../CONTEXT.md). Usage is in the
+[package README](../responsive_data_grid/README.md).
+
+## Column layout
+
+Columns never stack. `fixed` scrolls horizontally; `responsive` scales
+every column to the width available, by the Bootstrap breakpoints. Spec:
+[#151](https://github.com/4D-Technologies/responsive_data_grid/issues/151).
+
+- Columns are on one line in both modes, at every width.
+- Header, filter row, body, group footers and footer use one list of
+  column widths, so their edges line up.
+- The breakpoint follows the screen width. The widths follow the grid's
+  own width.
+- `fixed`: the content may be wider than the grid, and then it scrolls.
+- `responsive`: the widths add up to the grid's width, so nothing
+  scrolls. A pixel width is kept while there is room, and the other
+  columns share the rest. The segment columns get at least half their
+  share; past that, every column scales down. Filling the width wins over
+  `minWidth` and `maxWidth`.
+- The row detail and drag handle gutters come off the width first, in
+  both modes.
+- A column with 0 segments at the breakpoint is not shown, even when it
+  has a pixel width.
+
+| What | Where |
+| --- | --- |
+| The modes | `GridLayoutMode` in `lib/responsive_data_grid.dart` |
+| Which columns show, in order | `layoutColumns` in `lib/src/grid_state.dart` |
+| Segments at a screen width | `gridColumnSegments` in `lib/src/grid_layout.dart` |
+| Widths | `gridColumnPixelWidths` in `lib/src/grid_layout.dart` |
+| Drawing one line of cells | `GridTableRow` in `lib/src/grid_layout.dart` |
+| Tests | `test/responsive_layout_test.dart`, `test/table_layout_test.dart` |
+
+Paths are in `responsive_data_grid/`.
+
+## Filters
+
+- The grid, the .NET library and `toOdata()` must select the same rows
+  for the same criteria. Clauses combine left to right.
+- A filter restored from JSON works the same as one set by the user.
+
+| What | Where |
+| --- | --- |
+| Filtering in Dart | `LoadCriteria.filterItems` in `client_filtering/` |
+| Filtering in .NET | `ApplyFilterPredicates` in `dotnet/` |
+| OData | `toOdata` in `responsive_data_grid/lib/src/extensions.dart` |
+| Filter row editors | `responsive_data_grid/lib/src/widgets/filter_row.dart` |
