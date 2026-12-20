@@ -21,7 +21,7 @@ Companion backends: `client_filtering` (Dart), the `dotnet/` folder (NuGet), and
 
 ```yaml
 dependencies:
-  responsive_data_grid: ^2.2.0
+  responsive_data_grid: ^3.0.0
   client_filtering: ^0.0.30
 ```
 
@@ -119,7 +119,7 @@ ResponsiveDataGrid<Order>.clientSide(
 );
 ```
 
-A pixel `width` is kept when there is room for it, and the other columns share the rest.
+A pixel `width` is kept when there is room for it, and the other columns share the rest. Dragging a column edge gives it a pixel width. Columns sized by segments never shrink below half their share; past that, every column scales down. Filling the width wins over `minWidth` and `maxWidth`.
 
 ## Paging
 

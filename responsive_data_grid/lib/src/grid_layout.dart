@@ -418,7 +418,8 @@ List<double> gridColumnPixelWidths<TItem extends Object>({
 
 /// Widths that always sum to [viewport]. Columns with a pixel width keep it
 /// and the others share the rest by segments. Those never drop below half
-/// their Bootstrap share; past that, every column scales down.
+/// their Bootstrap share; past that, every column scales down. Filling the
+/// width wins over `minWidth` and `maxWidth`.
 List<double> _responsiveWidths<TItem extends Object>({
   required List<GridColumn<TItem, dynamic>> columns,
   required double viewport,
@@ -434,23 +435,28 @@ List<double> _responsiveWidths<TItem extends Object>({
       used += gridColumnSegments(column, screenWidth);
     }
   }
-  final share = viewport * used / math.max(totalSegments, used);
+  final share = used == 0
+      ? 0.0
+      : viewport * used / math.max(totalSegments, used);
   final rest = math.max(viewport - pixels, share / 2);
   final fitted = fitWidthsToViewport(
-    widths: _scaleDown([
+    widths: _scaleTo([
       for (final column in columns)
-        column.width ?? rest * gridColumnSegments(column, screenWidth) / used,
+        column.width ??
+            (used == 0
+                ? 0.0
+                : rest * gridColumnSegments(column, screenWidth) / used),
     ], viewport),
     minWidths: [for (final column in columns) column.minWidth ?? 0],
     maxWidths: [for (final column in columns) column.maxWidth],
     viewport: viewport,
   );
-  return _scaleDown(fitted, viewport);
+  return _scaleTo(fitted, viewport);
 }
 
-List<double> _scaleDown(List<double> widths, double viewport) {
+List<double> _scaleTo(List<double> widths, double viewport) {
   final sum = widths.fold<double>(0, (a, b) => a + b);
-  if (sum <= viewport) return widths;
+  if (sum <= 0 || sum == viewport) return widths;
   return [for (final width in widths) width * viewport / sum];
 }
 

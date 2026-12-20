@@ -1,12 +1,13 @@
 # Change Log
 
-## [2.2.0] - December 20th, 2026
+## [3.0.0] - December 20th, 2026
 
 - `GridLayoutMode.responsive` scales columns to exactly the width available, using the Bootstrap breakpoints (`xsCols` to `xlCols`) for their relative sizes (#151). Columns stay on one line and the grid never scrolls horizontally.
 - `GridLayoutMode.fixed` is the new name for `table`, and is still the default. `table` and `reflow` are deprecated names for `fixed` and `responsive`. `reflow` no longer wraps columns onto extra lines.
-- A column sized 0 at the current breakpoint is not shown, so `xsCols: 0, mediumCols: 3` hides it on phones.
+- A column sized 0 at the current breakpoint is not shown, so `xsCols: 0, mediumCols: 3` hides it on phones. A pixel width does not bring it back.
 - Header cells keep the same height when narrow columns shrink their buttons.
-- Removed the `bootstrap_grid` dependency, and with it the `getColumns` / `getColumnHeaders` methods on the row, header and footer widgets.
+- Breaking: removed the `bootstrap_grid` dependency, the `getColumns` / `getColumnHeaders` methods on the row, header and footer widgets, and the `totalSegments` / `layoutMode` parameters of `GridTableLayout`.
+- `autoFitColumnsToGrid` leaves room for the detail and reorder gutters, and the gutters take their width from `body.expandExtent` and `body.dragHandleWidth`, so the row controls no longer overflow. The expand button keeps its `expandExtent` width beside the drag handle.
 
 ## [2.1.0] - December 20th, 2026
 

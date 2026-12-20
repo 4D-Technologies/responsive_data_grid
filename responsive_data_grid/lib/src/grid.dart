@@ -40,6 +40,8 @@ class ResponsiveDataGrid<TItem extends Object> extends StatefulWidget {
 
   final CrossAxisAlignment rowCrossAxisAlignment;
   final CrossAxisAlignment headerCrossAxisAlignment;
+  /// Segments in a full row, as Bootstrap's 12. In [GridLayoutMode.fixed],
+  /// columns that add up to more scroll.
   final int reactiveSegments;
   final GridLayoutMode layoutMode;
   final FilterableMode filterable;

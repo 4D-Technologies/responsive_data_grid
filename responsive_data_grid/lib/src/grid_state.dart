@@ -57,8 +57,7 @@ class ResponsiveDataGridState<TItem extends Object>
       for (final name in _columnOrder)
         if (byName[name] case final column?
             when column.visible &&
-                (column.width != null ||
-                    gridColumnSegments(column, screenWidth) > 0))
+                gridColumnSegments(column, screenWidth) > 0)
           column,
     ];
     final frozen = ordered.where((c) => c.frozen).toList();
@@ -1090,16 +1089,18 @@ class ResponsiveDataGridState<TItem extends Object>
 
                     final screenWidth = MediaQuery.sizeOf(context).width;
                     final columns = layoutColumns;
+                    final body = ResponsiveDataGridTheme.of(context).body;
                     final detailGutter =
-                        (widget.detailBuilder != null ? 32.0 : 0.0) +
-                        (canReorderRows ? 28.0 : 0.0);
+                        (widget.detailBuilder != null ? body.expandExtent : 0.0) +
+                        (canReorderRows ? body.dragHandleWidth : 0.0);
                     final responsive =
                         widget.layoutMode == GridLayoutMode.responsive;
+                    final viewportWidth = responsive
+                        ? math.max(0.0, constraints.maxWidth - detailGutter)
+                        : constraints.maxWidth;
                     final metrics = gridTableMetrics<TItem>(
                       columns: columns,
-                      viewportWidth: responsive
-                          ? constraints.maxWidth - detailGutter
-                          : constraints.maxWidth,
+                      viewportWidth: viewportWidth,
                       reactiveSegments: widget.reactiveSegments,
                       screenWidth: screenWidth,
                       layoutMode: widget.layoutMode,
@@ -1111,7 +1112,7 @@ class ResponsiveDataGridState<TItem extends Object>
                       screenWidth: screenWidth,
                       layoutMode: widget.layoutMode,
                     );
-                    _tableViewportWidth = constraints.maxWidth;
+                    _tableViewportWidth = viewportWidth;
                     if (!_didInitialAutoSize &&
                         _dataCache.pageMap.isNotEmpty) {
                       final needsAutoSize =

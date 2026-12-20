@@ -156,7 +156,8 @@ class DataGridRowWidget<TItem extends Object> extends StatelessWidget {
     }
     if (expandable) {
       leadingChildren.add(
-        Align(
+        SizedBox(
+          width: gridTheme.body.expandExtent,
           child: IconButton(
             key: ValueKey('rdg-detail-toggle-$item'),
             tooltip: expanded ? l10n.collapseRow : l10n.expandRow,

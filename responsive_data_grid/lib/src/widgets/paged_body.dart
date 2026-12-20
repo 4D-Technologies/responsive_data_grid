@@ -240,9 +240,7 @@ class ResponsiveDataGridPagedBodyWidget<TItem extends Object>
     bool allowReorder = true,
   }) {
     const scrollKey = ValueKey('rdg-body-scroll');
-    final reorder =
-        allowReorder &&
-        gridState.canReorderRows;
+    final reorder = allowReorder && gridState.canReorderRows;
     final useSticky = !reorder && items.any(gridState.isRowSticky);
 
     Widget listWith(ScrollPhysics? physics) {

@@ -119,7 +119,7 @@ void main() {
     await _pump(tester, layoutMode: GridLayoutMode.responsive);
     double width(String key) => tester.getSize(find.byKey(ValueKey(key))).width;
     expect(
-      width('rdg-header-group-Address'),
+      width('rdg-header-group-Address-street'),
       closeTo(
         width('rdg-header-cell-street') + width('rdg-header-cell-city'),
         2,

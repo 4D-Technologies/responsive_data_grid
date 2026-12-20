@@ -58,6 +58,9 @@ Future<ResponsiveDataGridState<int>> _pump(
   PagingMode pagingMode = PagingMode.pager,
   bool grouped = false,
   bool detail = false,
+  bool reorder = false,
+  TextDirection direction = TextDirection.ltr,
+  List<GridHeaderGroup>? headerGroups,
 }) async {
   tester.view.physicalSize = Size(width, 900);
   tester.view.devicePixelRatio = 1;
@@ -65,34 +68,39 @@ Future<ResponsiveDataGridState<int>> _pump(
   final key = GlobalKey<ResponsiveDataGridState<int>>();
   await tester.pumpWidget(
     MaterialApp(
-      home: Scaffold(
-        body: Align(
-          alignment: Alignment.topLeft,
-          child: SizedBox(
-            width: gridWidth ?? width,
-            child: ResponsiveDataGrid<int>.clientSide(
-              key: key,
-              height: 800,
-              layoutMode: GridLayoutMode.responsive,
-              filterable: FilterableMode.row,
-              pagingMode: pagingMode,
-              allowAggregations: true,
-              allowGrouping: grouped,
-              detailBuilder: detail ? (context, row) => Text('$row') : null,
-              initialLoadCriteria: LoadCriteria(
-                aggregates: const [_sum],
-                groupBy: grouped
-                    ? [
-                        GroupCriteria(
-                          fieldName: 'type',
-                          aggregates: const [_sum],
-                          direction: OrderDirections.ascending,
-                        ),
-                      ]
-                    : null,
+      home: Directionality(
+        textDirection: direction,
+        child: Scaffold(
+          body: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: gridWidth ?? width,
+              child: ResponsiveDataGrid<int>.clientSide(
+                key: key,
+                height: 800,
+                layoutMode: GridLayoutMode.responsive,
+                filterable: FilterableMode.row,
+                pagingMode: pagingMode,
+                allowAggregations: true,
+                allowGrouping: grouped,
+                detailBuilder: detail ? (context, row) => Text('$row') : null,
+                initialLoadCriteria: LoadCriteria(
+                  aggregates: const [_sum],
+                  groupBy: grouped
+                      ? [
+                          GroupCriteria(
+                            fieldName: 'type',
+                            aggregates: const [_sum],
+                            direction: OrderDirections.ascending,
+                          ),
+                        ]
+                      : null,
+                ),
+                allowRowReorder: reorder,
+                headerGroups: headerGroups,
+                items: const [1, 2, 3],
+                columns: columns,
               ),
-              items: const [1, 2, 3],
-              columns: columns,
             ),
           ),
         ),
@@ -218,9 +226,9 @@ void main() {
   testWidgets('a column sized 0 at a breakpoint is only shown at the others', (
     tester,
   ) async {
-    List<GridColumn<int, dynamic>> columns() => [
+    List<GridColumn<int, dynamic>> columns({double? width}) => [
       _column('a', xs: 6),
-      _column('b', xs: 0, md: 6),
+      _column('b', xs: 0, md: 6, width: width),
     ];
     await _pump(tester, 400, columns: columns());
     expect(_header('b'), findsNothing);
@@ -230,6 +238,9 @@ void main() {
     expect(_header('b'), findsOneWidget);
     expect(_width(tester, 'a'), closeTo(_width(tester, 'b'), 0.01));
     expect(full, greaterThan(350));
+
+    await _pump(tester, 400, columns: columns(width: 80));
+    expect(_header('b'), findsNothing);
   });
 
   testWidgets('a pixel width is kept and the others take the rest', (
@@ -303,7 +314,7 @@ void main() {
     }
     await gesture.up();
     await tester.pumpAndSettle();
-    expect(_width(tester, 'a'), inInclusiveRange(before + 75, before + 100));
+    expect(_width(tester, 'a'), closeTo(before + 100, 0.01));
     expect(_width(tester, 'b'), closeTo(_width(tester, 'c'), 0.01));
     expect(_scrollExtent(tester), 0);
   });
@@ -311,6 +322,128 @@ void main() {
   testWidgets('the detail gutter comes out of the width', (tester) async {
     await _pump(tester, 400, columns: _catalogColumns(), detail: true);
     expect(_scrollExtent(tester), 0);
+  });
+
+  testWidgets('detail and reorder gutters together still fit', (tester) async {
+    final state = await _pump(
+      tester,
+      400,
+      columns: _catalogColumns(),
+      detail: true,
+      reorder: true,
+    );
+    expect(state.canReorderRows, isTrue);
+    expect(_scrollExtent(tester), 0);
+
+    state.autoFitColumnsToGrid();
+    await tester.pumpAndSettle();
+    expect(_scrollExtent(tester), 0);
+  });
+
+  testWidgets('right to left mirrors the columns and fills the width', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      800,
+      columns: _catalogColumns(),
+      direction: TextDirection.rtl,
+    );
+    final pad = 800 - tester.getRect(_header('article')).right;
+    expect(tester.getRect(_header('amount')).left, closeTo(pad, 0.01));
+    expect(
+      tester.getRect(_header('type')).right,
+      closeTo(tester.getRect(_header('article')).left, 0.01),
+    );
+    expect(_scrollExtent(tester), 0);
+  });
+
+  testWidgets('frozen and sticky columns do not make it scroll', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      400,
+      columns: [
+        StringColumn<int>(
+          fieldName: 'a',
+          header: const ColumnHeader(text: 'a'),
+          value: (row) => '$row',
+          xsCols: 4,
+          frozen: true,
+        ),
+        _column('b', xs: 4),
+        StringColumn<int>(
+          fieldName: 'c',
+          header: const ColumnHeader(text: 'c'),
+          value: (row) => '$row',
+          xsCols: 4,
+          sticky: true,
+        ),
+      ],
+    );
+    expect(
+      tester.getSize(_header('a').first).width,
+      closeTo(tester.getSize(_header('c').first).width, 0.01),
+    );
+    expect(_scrollExtent(tester), 0);
+  });
+
+  testWidgets('a header group spans only its shown columns', (tester) async {
+    await _pump(
+      tester,
+      400,
+      columns: [
+        _column('a', xs: 4),
+        _column('b', xs: 4),
+        _column('c', xs: 0, md: 4),
+      ],
+      headerGroups: const [
+        GridHeaderGroup(title: 'Group', fieldNames: ['b', 'c']),
+      ],
+    );
+    expect(_header('c'), findsNothing);
+    expect(
+      tester
+          .getSize(find.byKey(const ValueKey('rdg-header-group-Group-b')))
+          .width,
+      closeTo(_width(tester, 'b'), 0.01),
+    );
+    expect(_scrollExtent(tester), 0);
+  });
+
+  test('widths always fill, even when maxWidth or segments say less', () {
+    List<double> widths(List<GridColumn<int, dynamic>> columns) =>
+        gridColumnPixelWidths<int>(
+          columns: columns,
+          contentWidth: 1000,
+          totalSegments: 12,
+          screenWidth: 400,
+          layoutMode: GridLayoutMode.responsive,
+        );
+    expect(
+      widths([
+        _column('a', xs: 6, maxWidth: 100),
+        _column('b', xs: 6, maxWidth: 100),
+      ]),
+      [500, 500],
+    );
+    expect(widths([_column('a', xs: 0), _column('b', xs: 0)]), [500, 500]);
+    expect(widths([_column('a', width: 100), _column('b', width: 300)]), [
+      250,
+      750,
+    ]);
+  });
+
+  test('widths are never negative', () {
+    final widths = gridColumnPixelWidths<int>(
+      columns: _catalogColumns(),
+      contentWidth: 0,
+      totalSegments: 12,
+      screenWidth: 400,
+      layoutMode: GridLayoutMode.responsive,
+    );
+    expect(widths, everyElement(0));
   });
 
   test('the old mode names still work', () {
