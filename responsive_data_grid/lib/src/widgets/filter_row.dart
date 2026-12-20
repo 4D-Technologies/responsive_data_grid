@@ -737,7 +737,16 @@ class _GridFilterRowCellState<TItem extends Object>
         logicalOperator: Logic.equals,
         values: [parsed],
       );
-    } else if (column is DoubleColumn<TItem> || column is NumColumn<TItem>) {
+    } else if (column is DoubleColumn<TItem>) {
+      final parsed = double.tryParse(raw);
+      if (parsed == null) return;
+      column.filterRules.criteria = FilterCriteria<double>(
+        fieldName: column.fieldName,
+        op: Operators.and,
+        logicalOperator: Logic.equals,
+        values: [parsed],
+      );
+    } else if (column is NumColumn<TItem>) {
       final parsed = num.tryParse(raw);
       if (parsed == null) return;
       column.filterRules.criteria = FilterCriteria<num>(

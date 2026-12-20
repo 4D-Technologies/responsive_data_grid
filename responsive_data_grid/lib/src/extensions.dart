@@ -47,8 +47,9 @@ extension FilterCriteriaExtensions on List<FilterCriteria<dynamic>> {
 
   String _odataClause(FilterCriteria<dynamic> e) {
     final field = escapeFieldName(e.fieldName);
-    final value = e.values.isEmpty ? '' : e.values.first;
-    final quoted = "'$value'";
+    final first = e.values.isEmpty ? '' : e.values.first;
+    final value = _odataLiteral(first);
+    final quoted = _odataLiteral(first.toString());
 
     switch (e.logicalOperator) {
       case Logic.equals:
@@ -76,7 +77,7 @@ extension FilterCriteriaExtensions on List<FilterCriteria<dynamic>> {
       case Logic.notEndsWith:
         return 'not endswith($field, $quoted)';
       case Logic.between:
-        final last = e.values.length > 1 ? e.values.last : value;
+        final last = e.values.length > 1 ? _odataLiteral(e.values.last) : value;
         return '$field ge $value and $field le $last';
       case Logic.isNull:
         return '$field eq null';
@@ -87,6 +88,23 @@ extension FilterCriteriaExtensions on List<FilterCriteria<dynamic>> {
       case Logic.isNotEmpty:
         return "$field ne ''";
     }
+  }
+
+  String _odataLiteral(Object? value) => switch (value) {
+    null || num() || bool() => '$value',
+    DateTime() => value.toUtc().toIso8601String(),
+    TimeOfDay(:final hour, :final minute) =>
+      '${'$hour'.padLeft(2, '0')}:${'$minute'.padLeft(2, '0')}:00',
+    Duration() => _odataDuration(value),
+    Enum(:final name) => "'$name'",
+    _ => "'${'$value'.replaceAll("'", "''")}'",
+  };
+
+  String _odataDuration(Duration value) {
+    final micros = value.abs().inMicroseconds;
+    final fraction = '${micros % Duration.microsecondsPerSecond}'.padLeft(6, '0');
+    final sign = value.isNegative ? '-' : '';
+    return "duration'${sign}PT${value.abs().inSeconds}.${fraction}S'";
   }
 
   String escapeFieldName(String fieldName) => fieldName.replaceAll("'", "''");
