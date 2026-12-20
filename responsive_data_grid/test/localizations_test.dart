@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart' as intl;
 import 'package:material_ui/material_ui.dart';
 import 'package:responsive_data_grid/responsive_data_grid.dart';
 
@@ -22,6 +23,22 @@ void main() {
     expect(
       GridLocalizations.es.pagerRange(start: 1, end: 10, total: 95),
       '1–10 de 95',
+    );
+  });
+
+  test('the pager range groups numbers by Intl.defaultLocale', () {
+    final previous = intl.Intl.defaultLocale;
+    addTearDown(() => intl.Intl.defaultLocale = previous);
+
+    intl.Intl.defaultLocale = 'en_US';
+    expect(
+      GridLocalizations.en.pagerRange(start: 1, end: 200, total: 98186),
+      '1–200 of 98,186',
+    );
+    intl.Intl.defaultLocale = 'es';
+    expect(
+      GridLocalizations.es.pagerRange(start: 1001, end: 1200, total: 98186),
+      '1.001–1.200 de 98.186',
     );
   });
 

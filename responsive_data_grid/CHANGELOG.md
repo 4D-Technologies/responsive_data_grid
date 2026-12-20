@@ -8,6 +8,8 @@
 - Header cells keep the same height when narrow columns shrink their buttons.
 - Breaking: removed the `bootstrap_grid` dependency, the `getColumns` / `getColumnHeaders` methods on the row, header and footer widgets, and the `totalSegments` / `layoutMode` parameters of `GridTableLayout`.
 - In both modes, a grid with row detail or row reorder no longer scrolls sideways by the gutter width when its columns fit, and `autoFitColumnsToGrid` leaves room for the gutter. The gutters take their width from `body.expandExtent` and `body.dragHandleWidth`, so the row controls no longer overflow in either mode. The expand button keeps its `expandExtent` width beside the drag handle.
+- A client-side grid keeps its page when `items` is a new list holding the same row objects in the same order (#155). A new or replaced row object still reloads from page 1, even if it compares equal.
+- The pager range groups numbers as `Intl.defaultLocale` writes them, like number columns: `1–200 of 98,186` (#155).
 
 ## [2.1.0] - December 20th, 2026
 

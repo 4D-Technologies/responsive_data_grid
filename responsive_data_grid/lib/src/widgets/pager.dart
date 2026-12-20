@@ -81,7 +81,11 @@ String pagerRangeLabel({
   if (totalCount <= 0 || pageSize <= 0) return '0–0 of 0';
   final start = (pageNumber - 1) * pageSize + 1;
   final end = math.min(pageNumber * pageSize, totalCount);
-  return '$start–$end of $totalCount';
+  return GridLocalizations.en.pagerRange(
+    start: start,
+    end: end,
+    total: totalCount,
+  );
 }
 
 int pagerPageCount({required int totalCount, required int pageSize}) {

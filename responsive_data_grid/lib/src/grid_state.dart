@@ -675,13 +675,24 @@ class ResponsiveDataGridState<TItem extends Object>
   }
 
   bool _parentRequiresReload(ResponsiveDataGrid<TItem> oldWidget) {
-    return !identical(oldWidget.items, widget.items) ||
+    return !_sameRows(oldWidget.items, widget.items) ||
         oldWidget.loadData != widget.loadData ||
         oldWidget.initialLoadCriteria != widget.initialLoadCriteria ||
         oldWidget.pageSize != widget.pageSize ||
         oldWidget.pagingMode != widget.pagingMode ||
         oldWidget.maximumRows != widget.maximumRows ||
         _columnsChanged(oldWidget.columns, widget.columns);
+  }
+
+  /// The same row objects in the same order. Uses identity, not `==`, so a
+  /// new row that only compares equal to the old one still reloads.
+  static bool _sameRows(List<Object>? a, List<Object>? b) {
+    if (identical(a, b)) return true;
+    if (a == null || b == null || a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (!identical(a[i], b[i])) return false;
+    }
+    return true;
   }
 
   bool _columnsChanged(
