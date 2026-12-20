@@ -6,9 +6,9 @@ What must stay true, and where the code is. Terms are in
 
 ## Column layout
 
-James, 2026-12-20: "It shouldn't be stacking columns vertically ever. It
-either scrolls horizontally because it's in fixed mode, or scaling using
-the bootstrap system to scale all columns to the width available."
+Columns never stack. `fixed` scrolls horizontally; `responsive` scales
+every column to the width available, by the Bootstrap breakpoints. Spec:
+[#151](https://github.com/4D-Technologies/responsive_data_grid/issues/151).
 
 - Columns are on one line in both modes, at every width.
 - Header, filter row, body, group footers and footer use one list of
@@ -18,8 +18,11 @@ the bootstrap system to scale all columns to the width available."
 - `fixed`: the content may be wider than the grid, and then it scrolls.
 - `responsive`: the widths add up to the grid's width, so nothing
   scrolls. A pixel width is kept while there is room, and the other
-  columns share the rest. When nothing fits, all columns scale down,
-  `minWidth` included.
+  columns share the rest. The segment columns always get at least half
+  their share, so pixel widths scale down first. Filling the width wins
+  over `minWidth` and `maxWidth`.
+- The row detail and drag handle gutters come off the width first, in
+  both modes.
 - A column with 0 segments at the breakpoint is not shown, even when it
   has a pixel width.
 

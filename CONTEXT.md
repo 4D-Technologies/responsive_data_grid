@@ -18,8 +18,9 @@ Columns are scaled to exactly the width available and never scroll.
 _Avoid_: reflow, wrap, stack
 
 **Breakpoint**:
-The Bootstrap size class of the screen: xs, sm (576), md (768), lg (992),
-xl (1200).
+The Bootstrap size class of the screen: xs (`xsCols`), sm from 576
+(`smallCols`), md from 768 (`mediumCols`), lg from 992 (`largeCols`), xl
+from 1200 (`xlCols`).
 
 **Segments**:
 A column's relative size at a breakpoint (`xsCols` to `xlCols`). A size

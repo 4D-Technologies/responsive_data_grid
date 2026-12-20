@@ -36,13 +36,15 @@ on slop disputes.
 5. **Findings are fixed, not parked** — every finding, nits and analyzer
    infos included, is fixed in the PR that found it. An issue records a
    finding; it does not defer one. Only James defers.
-6. **Evidence first** — prove with `dart analyze` / `flutter test` in the
-   package that changed (`responsive_data_grid/`, `client_filtering/`,
-   `dotnet/`, `javascript/`).
+6. **Evidence first** — in the package that changed
+   (`responsive_data_grid/`, `client_filtering/`, `dotnet/`,
+   `javascript/`), `dart analyze` the package and `flutter test` the test
+   files you touched. CI runs the full suite before a merge.
 7. **Dart naming** — types UpperCamelCase, members lowerCamelCase, files
    snake_case.
 8. **Docs move with behavior** — a user-visible change updates the README,
-   CHANGELOG and `doc/ontology.md` in the same PR.
+   CHANGELOG and `doc/ontology.md` in the same PR. A docs-only PR is
+   exempt.
 
 ## Speed and tokens
 
@@ -50,28 +52,38 @@ on slop disputes.
   the PRs that are ready together. A bug that blocks an app ships alone.
 - **Do it yourself** when it fits in one context. Delegate independent
   work that can run in parallel, and reviews.
-- **Smallest model that can do the job**, with the effort set explicitly:
+- **Smallest model that can do the job**, with the effort set explicitly.
+  Use the first choice when the host offers it, otherwise the Claude
+  column:
 
-  | Work | First choice | Claude only |
+  | Work | First choice | Claude |
   | --- | --- | --- |
-  | Mechanical: runs, formatting, lookups | `gemini-helium`, low | Haiku, low |
-  | Code and tests | `gemini-4-neon`, medium | Sonnet, medium |
-  | Quality review | `gemini-4-neon`, medium | Sonnet, medium |
+  | Mechanical: runs, formatting, lookups | small Gemini tier, low | Haiku, low |
+  | Code and tests | mid Gemini tier, medium | Sonnet, medium |
+  | Quality review | mid Gemini tier, medium | Sonnet, medium |
   | Security review | Opus, medium | Opus, medium |
 
-  Go one step up only after a failed gate. The two reviews of a PR use
-  different models. Haiku and Helium never review.
-- **Tests:** run the test files you touched. CI runs the full suite.
+  Go one step up only after a failed gate, and never above Opus. The two
+  reviews of a PR use different models. The small tiers never review.
 - **Briefs:** give a child the goal, the limits and what done looks like,
   not your transcript.
 
 ## Merge and release
 
-Merge without asking when both reviewers approve the head commit, no
-finding is open and CI is green. Squash, then publish from `main`:
+The orchestrator merges without asking when all of these hold:
 
-1. `flutter pub publish` from a clean worktree of `main`.
-2. Publish `client_filtering` first when the grid needs a change in it.
+- the ledger has `VERDICT: APPROVE` from both reviewers for the PR's
+  current `headRefOid`;
+- no ledger row is `open`, `still open` or `disagree`;
+- `gh pr checks <n>` shows every check passed.
+
+Squash-merge with the head SHA pinned. Never use `--admin` or bypass a
+check. Then publish from `main`:
+
+1. Publish `client_filtering` first when the grid needs a change in it.
    `pubspec_overrides.yaml` hides a missing release from CI.
-3. Run the tests in a new app that gets the package from pub.dev.
-4. Tell the apps that asked, with the version.
+2. In a clean worktree of `main`, run `flutter pub publish --dry-run`.
+   Stop on any warning, path dependency or `pubspec_overrides.yaml`.
+3. `flutter pub publish`.
+4. Run the tests in a new app that gets the package from pub.dev.
+5. Tell the apps that asked, with the version.

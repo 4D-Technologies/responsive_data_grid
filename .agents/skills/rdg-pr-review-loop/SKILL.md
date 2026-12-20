@@ -13,9 +13,6 @@ are the folder experts that wrote the code. James Hancock is the court.
 
 Spec: GitHub issue named by the PR. Missing spec → stop and ask.
 
-Lifted from ProjectFulcrum `fulcrum-pr-review-loop` (ADR 0044): unique
-isolated subagents, ledger, COMMENT reviews, no Copilot reviewer corps.
-
 ## Decision tree (every round)
 
 1. **No PR** → stop; need a PR number/URL.
@@ -47,7 +44,9 @@ isolated subagents, ledger, COMMENT reviews, no Copilot reviewer corps.
    - **should** — callers will hit it; AGENTS/skill/analyzer/**new
      warning**; James-shape slop. Linter warnings and slop are should.
    - **nit** — taste, rare path, extra compat, small perf,
-     comment/format-only. Fix it with the others. No round of its own.
+     comment/format-only. Fix it with the others. A round with only nit
+     fixes left is a short confirm round and does not count against the
+     budget.
 7. **Coverage** — changed production executable lines **90%+** unless
    implementers evidence why more is not required. Docs/skills-only: N/A
    with one-line evidence.
@@ -108,6 +107,7 @@ Intent + out of scope: 1–2 sentences. One diff command all rounds:
 ### 2. Spawn reviewers
 
 Models: `AGENTS.md`, Speed and tokens.
+
 `spawn_subagent`, `background: true`, then wait. First prompt line is the
 persona (`You are rdg-review-security` / `You are rdg-review-quality`).
 CWD from the table. Brief is **only**:
@@ -141,7 +141,8 @@ For each id the implementer:
 
 - **Agree** — smallest fix. Prefer delete. One focused test if the spec
   needs it.
-- **Disagree** — why, with file:line / test / output.
+- **Disagree** — why, with file:line / test / output. It stays open
+  until the reviewer accepts it or James rules.
 - **Nit** — fix it too. Only James defers a finding.
 
 Do not agree just to end the loop. Re-run the mechanical gate. If the
@@ -149,15 +150,15 @@ diff grew, cut first.
 
 ### 5. Next round or stop
 
-Start another round only if budget remains **and** a blocker/should is
-open **and** behavior code changed or approval does not cover the current
-diff. Reviewer rebuttal: once per still-open blocker/should.
+Start another round while budget remains and any finding is open, or the
+reviewers' approval does not name the current head SHA. Reviewer rebuttal: once per still-open blocker/should.
 
 **Stuck** (James decides): item disputed after two replies, or “is this
 slop?”, or budget ends. Show both sides in 2–3 lines each.
 
-**Agreed:** reviewers APPROVE the current behavior diff, no finding
-open, no concern of your own.
+**Agreed:** both reviewers give `VERDICT: APPROVE` on the head SHA, no
+finding is open, and you have no concern of your own. The orchestrator
+merges.
 
 Push the fixes of a round together. Merge and publish as `AGENTS.md`
 (Merge and release) says.
