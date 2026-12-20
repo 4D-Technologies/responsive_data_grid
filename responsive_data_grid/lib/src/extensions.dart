@@ -18,44 +18,55 @@ bool gridMatchesGroupValue(dynamic fieldValue, String? groupValue) {
   return fieldValue.toString() == groupValue;
 }
 
+final _odataPath = RegExp(
+  r'^[$@]?[\p{L}_][\p{L}\p{M}\p{N}_]*([./][$@]?[\p{L}_][\p{L}\p{M}\p{N}_]*)*$',
+  unicode: true,
+);
+
+/// Field names can come from a restored snapshot, so reject anything that
+/// could add to the query.
+String _odataField(String fieldName) => _odataPath.hasMatch(fieldName)
+    ? fieldName
+    : throw FormatException('Not an OData property path', fieldName);
+
 extension OrderCriteriaExtensions on List<OrderCriteria> {
   String toOdata() {
     if (isEmpty) return "";
     return map((e) {
-      if (e.direction == OrderDirections.descending) {
-        return "${e.fieldName} desc";
-      } else {
-        return e.fieldName;
-      }
+      final field = _odataField(e.fieldName);
+      return e.direction == OrderDirections.descending ? "$field desc" : field;
     }).join(", ");
   }
 }
 
 extension FilterCriteriaExtensions on List<FilterCriteria<dynamic>> {
+  /// Clauses combine left to right, as in [LoadCriteria.filterItems]. OData
+  /// binds `and` tighter than `or`, so an `or` before an `and` needs parentheses.
   String toOdata() {
     if (isEmpty) return "";
 
-    final buffer = StringBuffer();
-    for (final e in this) {
-      if (buffer.isNotEmpty) {
-        buffer.write(e.op == Operators.or ? ' OR ' : ' AND ');
-      }
-      buffer.write(_odataClause(e));
+    var result = _odataClause(first);
+    var endsInOr = false;
+    for (final e in skip(1)) {
+      final isOr = e.op == Operators.or;
+      if (endsInOr && !isOr) result = '($result)';
+      result = '$result ${isOr ? 'or' : 'and'} ${_odataClause(e)}';
+      endsInOr = isOr;
     }
-    return buffer.toString();
+    return result;
   }
 
   String _odataClause(FilterCriteria<dynamic> e) {
-    final field = escapeFieldName(e.fieldName);
+    final field = _odataField(e.fieldName);
     final first = e.values.isEmpty ? '' : e.values.first;
     final value = _odataLiteral(first);
     final quoted = _odataLiteral(first is Enum ? first.name : '$first');
 
     switch (e.logicalOperator) {
       case Logic.equals:
-        return '$field eq $value';
+        return _odataEach(field, 'eq', 'or', e.values);
       case Logic.notEqual:
-        return '$field ne $value';
+        return _odataEach(field, 'ne', 'and', e.values);
       case Logic.greaterThan:
         return '$field gt $value';
       case Logic.greaterThanOrEqualTo:
@@ -86,8 +97,21 @@ extension FilterCriteriaExtensions on List<FilterCriteria<dynamic>> {
       case Logic.isEmpty:
         return "$field eq ''";
       case Logic.isNotEmpty:
-        return "$field ne ''";
+        return "$field ne null and $field ne ''";
     }
+  }
+
+  String _odataEach(
+    String field,
+    String op,
+    String join,
+    List<dynamic> values,
+  ) {
+    if (values.isEmpty) return "$field $op ''";
+    final clauses = values
+        .map((value) => '$field $op ${_odataLiteral(value)}')
+        .join(' $join ');
+    return values.length > 1 ? '($clauses)' : clauses;
   }
 
   String _odataLiteral(Object? value) => switch (value) {
@@ -112,6 +136,7 @@ extension FilterCriteriaExtensions on List<FilterCriteria<dynamic>> {
     return "duration'${sign}PT${value.abs().inSeconds}.${fraction}S'";
   }
 
+  @Deprecated('toOdata now checks field names itself')
   String escapeFieldName(String fieldName) => fieldName.replaceAll("'", "''");
 }
 
