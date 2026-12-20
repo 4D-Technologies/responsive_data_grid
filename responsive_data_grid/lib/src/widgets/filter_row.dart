@@ -97,6 +97,8 @@ class _GridFilterRowCellState<TItem extends Object>
   @override
   void didUpdateWidget(covariant GridFilterRowCell<TItem> oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // Newer text is waiting to be committed, so the criteria is out of date.
+    if (_debounce?.isActive ?? false) return;
     // Typing "2" stores 2.0. Keep the typed text so the user can go on to "25".
     final typed = num.tryParse(_controller.text);
     final values = widget.column.filterRules.criteria?.values;

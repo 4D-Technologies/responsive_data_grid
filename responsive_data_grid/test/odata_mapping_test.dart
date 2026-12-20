@@ -123,4 +123,100 @@ void main() {
       expect(_odata(logic, values: [_Level.low]), "$function(Name, 'low')");
     }
   });
+
+  test('toOdata sends every value of equals and notEqual', () {
+    expect(
+      _odata(Logic.equals, values: const ['Ada', "O'Brien", null]),
+      "(Name eq 'Ada' or Name eq 'O''Brien' or Name eq null)",
+    );
+    expect(
+      _odata(Logic.notEqual, values: const [1, 2]),
+      '(Name ne 1 and Name ne 2)',
+    );
+  });
+
+  test('toOdata combines clauses left to right', () {
+    FilterCriteria<dynamic> clause(String field, [Operators op = Operators.and]) {
+      return FilterCriteria<int>(
+        fieldName: field,
+        op: op,
+        logicalOperator: Logic.equals,
+        values: [1],
+      );
+    }
+
+    const and = Operators.and;
+    const or = Operators.or;
+    expect([clause('a'), clause('b')].toOdata(), 'a eq 1 and b eq 1');
+    expect([clause('a', or), clause('b', or)].toOdata(), 'a eq 1 or b eq 1');
+    expect(
+      [clause('a'), clause('b', or), clause('c', and)].toOdata(),
+      '(a eq 1 or b eq 1) and c eq 1',
+    );
+    expect(
+      [clause('a'), clause('b', and), clause('c', or)].toOdata(),
+      'a eq 1 and b eq 1 or c eq 1',
+    );
+    expect(
+      [
+        clause('a'),
+        clause('b', or),
+        clause('c', and),
+        clause('d', and),
+        clause('e', or),
+        clause('f', and),
+      ].toOdata(),
+      '((a eq 1 or b eq 1) and c eq 1 and d eq 1 or e eq 1) and f eq 1',
+    );
+  });
+
+  test('toOdata accepts property paths as field names', () {
+    for (final field in [
+      'Name',
+      '_id',
+      'Customer/Address/City',
+      r'Items/$count',
+      'Straße2',
+    ]) {
+      expect(_odata(Logic.isNull, field: field), '$field eq null');
+      expect(
+        [
+          OrderCriteria(
+            fieldName: field,
+            direction: OrderDirections.descending,
+          ),
+        ].toOdata(),
+        '$field desc',
+      );
+    }
+  });
+
+  test('toOdata rejects field names that are not property paths', () {
+    for (final field in [
+      '',
+      '1 eq 1 or Name',
+      "Name'",
+      'Name,Other',
+      'contains(Name',
+      'Name/',
+      'Name\n',
+      '2nd',
+    ]) {
+      expect(
+        () => _odata(Logic.equals, field: field),
+        throwsFormatException,
+        reason: field,
+      );
+      expect(
+        () => [
+          OrderCriteria(
+            fieldName: field,
+            direction: OrderDirections.ascending,
+          ),
+        ].toOdata(),
+        throwsFormatException,
+        reason: field,
+      );
+    }
+  });
 }

@@ -987,6 +987,58 @@ void main() {
     expect(calls.last.filterBy.single.values.single, toOnlyEndOfDay);
   });
 
+  testWidgets('row editor keeps typed text when a load finishes mid-typing', (
+    tester,
+  ) async {
+    final loads = <LoadCriteria>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ResponsiveDataGrid<int>.serverSide(
+            height: 500,
+            pagingMode: PagingMode.pager,
+            filterable: FilterableMode.row,
+            loadData: (criteria) async {
+              loads.add(criteria);
+              await Future<void>.delayed(const Duration(milliseconds: 200));
+              return ListResponse<int>(
+                totalCount: 1,
+                items: [25],
+                groups: [],
+                aggregates: [],
+              );
+            },
+            columns: [
+              IntColumn<int>(
+                fieldName: 'id',
+                header: const ColumnHeader(text: 'Id', showFilter: true),
+                value: (row) => row,
+                xsCols: 12,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final editor = find.byKey(const ValueKey('rdg-filter-row-id'));
+    String text() => tester.widget<TextField>(editor).controller!.text;
+
+    await tester.enterText(editor, '2');
+    await tester.pump(const Duration(milliseconds: 260));
+    expect(loads.last.filterBy.single.values, [2]);
+
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.enterText(editor, '25');
+    await tester.pump(const Duration(milliseconds: 120));
+    await tester.pump();
+    expect(text(), '25');
+
+    await tester.pumpAndSettle();
+    expect(text(), '25');
+    expect(loads.last.filterBy.single.values, [25]);
+  });
+
   testWidgets('int row editor follows a close value beyond double precision', (
     tester,
   ) async {
