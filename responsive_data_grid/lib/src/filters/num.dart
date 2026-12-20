@@ -51,9 +51,9 @@ class DataGridNumColumnFilterState<TItem extends Object>
     final criteria = filterRules.criteria;
     if (criteria != null) {
       nValue = criteria.values.isNotEmpty ? criteria.values.first : null;
-      tecValue1 = TextEditingController(text: nValue.toString());
+      tecValue1 = TextEditingController(text: nValue?.toString());
       nValue2 = criteria.values.length > 1 ? criteria.values.last : null;
-      tecValue2 = TextEditingController(text: nValue2.toString());
+      tecValue2 = TextEditingController(text: nValue2?.toString());
       op = criteria.logicalOperator;
     } else {
       tecValue1 = TextEditingController();
@@ -97,7 +97,9 @@ class DataGridNumColumnFilterState<TItem extends Object>
                   op == Logic.greaterThanOrEqualTo ||
                   op == Logic.between ||
                   op == Logic.equals ||
-                  op == Logic.notEqual),
+                  op == Logic.notEqual ||
+                  op == Logic.lessThan ||
+                  op == Logic.lessThanOrEqualTo),
           child: TextField(
             decoration: gridMenuFilterDecoration(
               context,
@@ -122,11 +124,7 @@ class DataGridNumColumnFilterState<TItem extends Object>
           ),
         ),
         Visibility(
-          visible:
-              op != null &&
-              (op == Logic.lessThan ||
-                  op == Logic.lessThanOrEqualTo ||
-                  op == Logic.between),
+          visible: op == Logic.between,
           child: TextField(
             decoration: gridMenuFilterDecoration(
               context,

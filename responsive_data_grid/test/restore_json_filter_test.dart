@@ -218,6 +218,15 @@ void main() {
       ], Logic.between),
       ['-120', '0'],
     ),
+    (_filter<int>('count', [2], Logic.lessThan), ['2']),
+    (_filter<double>('price', [2.5], Logic.lessThan), ['2.5']),
+    (_filter<num>('score', [15], Logic.lessThanOrEqualTo), ['15']),
+    (
+      _filter<TimeOfDay>('opens', [
+        const TimeOfDay(hour: 9, minute: 0),
+      ], Logic.lessThan),
+      ['9:00 AM'],
+    ),
     (_filter<Duration>('length', [], Logic.isNotNull), ['Is Not Null']),
     (_filter<_Level>('level', [_Level.low]), [true, false]),
   ];
@@ -244,6 +253,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(_shownInMenu(tester), containsAllInOrder(shown));
+        expect(_shownInMenu(tester), isNot(contains('null')));
       },
     );
   }
