@@ -149,6 +149,12 @@ void main() {
                 widget: (row) => const SizedBox(),
                 width: 90,
               ),
+              CommandColumn<_Person>(
+                fieldName: 'edit',
+                header: CommandColumnHeader(text: 'Edit', showMenu: showMenu),
+                builder: (context, row) => const SizedBox(),
+                width: 90,
+              ),
             ],
           ),
         );
@@ -162,15 +168,18 @@ void main() {
         .didExceedMaxLines;
     final menu = find.byKey(const ValueKey('rdg-header-menu-name'));
     final badgeMenu = find.byKey(const ValueKey('rdg-header-menu-badge'));
+    final editMenu = find.byKey(const ValueKey('rdg-header-menu-edit'));
 
     await pump(showMenu: true);
     expect(menu, findsOneWidget);
     expect(badgeMenu, findsOneWidget);
+    expect(editMenu, findsOneWidget);
     expect(truncated(), isTrue);
 
     await pump(showMenu: false);
     expect(menu, findsNothing);
     expect(badgeMenu, findsNothing);
+    expect(editMenu, findsNothing);
     expect(truncated(), isFalse);
 
     await pump(showMenu: false, showOrderBy: true);
