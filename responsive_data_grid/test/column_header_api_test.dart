@@ -32,6 +32,17 @@ void main() {
     expect(text, contains('showFilter: true'));
     expect(text, contains('showOrderBy: true'));
     expect(text, contains('showAggregations: true'));
-    expect(text, isNot(contains('showMenu')));
+    expect(text, contains('showMenu: true'));
+  });
+
+  test('showMenu defaults to true and takes part in equality and copyWith', () {
+    const header = ColumnHeader(text: 'Id');
+    final hidden = header.copyWith(showMenu: () => false);
+
+    expect(header.showMenu, isTrue);
+    expect(hidden.showMenu, isFalse);
+    expect(hidden.copyWith().showMenu, isFalse);
+    expect(hidden == header, isFalse);
+    expect(hidden, const ColumnHeader(text: 'Id', showMenu: false));
   });
 }

@@ -176,7 +176,9 @@ class ResponsiveDataGridState<TItem extends Object>
       column.header.padding ?? theme.header.cellPadding,
     );
     var chrome = padding.horizontal;
-    if (!column.header.empty) chrome += theme.header.actionExtent;
+    if (!column.header.empty && column.header.showMenu) {
+      chrome += theme.header.actionExtent;
+    }
     if (column.header.showOrderBy &&
         widget.sortable != SortableOptions.none) {
       chrome += theme.header.actionExtent;

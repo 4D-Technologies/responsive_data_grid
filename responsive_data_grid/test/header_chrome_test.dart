@@ -1,4 +1,5 @@
 import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:responsive_data_grid/responsive_data_grid.dart';
@@ -117,6 +118,102 @@ void main() {
       expect(menu.left, greaterThan(nameSort.right - 1));
     },
   );
+
+  testWidgets('showMenu false drops the menu and gives the title its width', (
+    tester,
+  ) async {
+    Future<void> pump({required bool showMenu, bool showOrderBy = false}) =>
+        _pumpMaterial(
+          tester,
+          theme: ThemeData(),
+          grid: ResponsiveDataGrid<_Person>.clientSide(
+            key: GlobalKey<ResponsiveDataGridState<_Person>>(),
+            items: const [_Person('Ada', 36)],
+            pageSize: 10,
+            pagingMode: PagingMode.pager,
+            height: 500,
+            columns: [
+              StringColumn<_Person>(
+                fieldName: 'name',
+                header: ColumnHeader(
+                  text: 'Name',
+                  showMenu: showMenu,
+                  showOrderBy: showOrderBy,
+                ),
+                value: (row) => row.name,
+                width: 90,
+              ),
+              WidgetColumn<_Person>(
+                fieldName: 'badge',
+                header: WidgetColumnHeader(text: 'Badge', showMenu: showMenu),
+                widget: (row) => const SizedBox(),
+                width: 90,
+              ),
+            ],
+          ),
+        );
+    bool truncated() => tester
+        .renderObject<RenderParagraph>(
+          find.descendant(
+            of: find.byKey(const ValueKey('rdg-header-cell-name')),
+            matching: find.text('Name', findRichText: true),
+          ),
+        )
+        .didExceedMaxLines;
+    final menu = find.byKey(const ValueKey('rdg-header-menu-name'));
+    final badgeMenu = find.byKey(const ValueKey('rdg-header-menu-badge'));
+
+    await pump(showMenu: true);
+    expect(menu, findsOneWidget);
+    expect(badgeMenu, findsOneWidget);
+    expect(truncated(), isTrue);
+
+    await pump(showMenu: false);
+    expect(menu, findsNothing);
+    expect(badgeMenu, findsNothing);
+    expect(truncated(), isFalse);
+
+    await pump(showMenu: false, showOrderBy: true);
+    expect(menu, findsNothing);
+    expect(
+      find.byKey(const ValueKey('rdg-header-sort-name')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('auto-size reserves no menu width when showMenu is false', (
+    tester,
+  ) async {
+    Future<double> width({required bool showMenu}) async {
+      final column = StringColumn<_Person>(
+        fieldName: 'name',
+        header: ColumnHeader(text: 'Name', showMenu: showMenu),
+        value: (row) => row.name,
+        autoSize: true,
+      );
+      await _pumpMaterial(
+        tester,
+        theme: ThemeData(),
+        grid: ResponsiveDataGrid<_Person>.clientSide(
+          key: GlobalKey<ResponsiveDataGridState<_Person>>(),
+          items: const [_Person('Ada', 36)],
+          pageSize: 10,
+          pagingMode: PagingMode.pager,
+          height: 500,
+          columns: [column],
+        ),
+      );
+      await tester.pumpAndSettle();
+      return column.width!;
+    }
+
+    final withMenu = await width(showMenu: true);
+    final withoutMenu = await width(showMenu: false);
+    final extent = ResponsiveDataGridTheme.fromTheme(
+      ThemeData(),
+    ).header.actionExtent;
+    expect(withMenu - withoutMenu, extent);
+  });
 
   testWidgets('header divider color is overridable', (tester) async {
     const divider = Color(0xFF123456);

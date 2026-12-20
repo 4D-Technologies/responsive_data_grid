@@ -62,7 +62,7 @@ class ColumnHeaderState<TItem extends Object, TValue extends dynamic>
     final showSort =
         widget.definition.header.showOrderBy &&
         grid.widget.sortable != SortableOptions.none;
-    final showMenu = !header.empty;
+    final showMenu = !header.empty && header.showMenu;
 
     IconData sortIcon;
     switch (widget.definition.sortDirection) {

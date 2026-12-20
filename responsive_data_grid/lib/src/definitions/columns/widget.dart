@@ -51,6 +51,7 @@ class WidgetColumnHeader extends ColumnHeader {
     super.text,
     super.alignment,
     super.textAlign,
+    super.showMenu,
     super.textStyle,
     super.backgroundColor,
     super.foregroundColor,
