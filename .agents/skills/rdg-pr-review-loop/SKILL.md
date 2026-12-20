@@ -150,8 +150,10 @@ diff grew, cut first.
 
 ### 5. Next round or stop
 
-Start another round while budget remains and any finding is open, or the
-reviewers' approval does not name the current head SHA. Reviewer rebuttal: once per still-open blocker/should.
+Start another round while any finding is open, or the reviewers'
+approval does not name the current head SHA, and either budget remains
+or only a confirm round is left. Reviewer rebuttal: once per still-open
+blocker/should.
 
 **Stuck** (James decides): item disputed after two replies, or “is this
 slop?”, or budget ends. Show both sides in 2–3 lines each.

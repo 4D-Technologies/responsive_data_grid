@@ -10,7 +10,7 @@ Do not commit the ledger.
 
 ```text
 S<id> [blocker|should|nit] <path>:<line> <claim>. Fix: <suggestion>
-outcome: open | fixed | disagree: <evidence> | deferred by James: <link to his comment> <quote> | still open: <reason>
+outcome: open | fixed | disagree: <evidence> | deferred by James: <link to the comment> <quote> | still open: <reason>
 reviewer: security | quality
 ```
 

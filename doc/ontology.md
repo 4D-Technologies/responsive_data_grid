@@ -18,9 +18,9 @@ every column to the width available, by the Bootstrap breakpoints. Spec:
 - `fixed`: the content may be wider than the grid, and then it scrolls.
 - `responsive`: the widths add up to the grid's width, so nothing
   scrolls. A pixel width is kept while there is room, and the other
-  columns share the rest. The segment columns always get at least half
-  their share, so pixel widths scale down first. Filling the width wins
-  over `minWidth` and `maxWidth`.
+  columns share the rest. The segment columns get at least half their
+  share; past that, every column scales down. Filling the width wins over
+  `minWidth` and `maxWidth`.
 - The row detail and drag handle gutters come off the width first, in
   both modes.
 - A column with 0 segments at the breakpoint is not shown, even when it

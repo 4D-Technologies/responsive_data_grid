@@ -78,12 +78,17 @@ The orchestrator merges without asking when all of these hold:
 - `gh pr checks <n>` shows every check passed.
 
 Squash-merge with the head SHA pinned. Never use `--admin` or bypass a
-check. Then publish from `main`:
+check. Then publish from `main`. When the grid needs a change in
+`client_filtering`, release `client_filtering` first: the committed
+`pubspec_overrides.yaml` hides a missing release from CI. For each
+package:
 
-1. Publish `client_filtering` first when the grid needs a change in it.
-   `pubspec_overrides.yaml` hides a missing release from CI.
-2. In a clean worktree of `main`, run `flutter pub publish --dry-run`.
-   Stop on any warning, path dependency or `pubspec_overrides.yaml`.
+1. In a throwaway clean worktree of `main`, delete
+   `pubspec_overrides.yaml` and run `flutter pub get`.
+2. `flutter pub publish --dry-run`. Stop if a dependency does not resolve
+   from pub.dev, `pubspec.yaml` has a path dependency, or the dry run
+   warns.
 3. `flutter pub publish`.
-4. Run the tests in a new app that gets the package from pub.dev.
-5. Tell the apps that asked, with the version.
+
+Then run the tests in a new app that gets the package from pub.dev, and
+tell the apps that asked, with the version.
