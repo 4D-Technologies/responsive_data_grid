@@ -21,8 +21,8 @@ Companion backends: `client_filtering` (Dart), the `dotnet/` folder (NuGet), and
 
 ```yaml
 dependencies:
-  responsive_data_grid: ^2.0.1
-  client_filtering: ^0.0.29
+  responsive_data_grid: ^2.0.3
+  client_filtering: ^0.0.30
 ```
 
 Add `GridLocalizations.delegate` next to the Flutter delegates.

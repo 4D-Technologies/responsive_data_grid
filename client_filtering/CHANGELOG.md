@@ -1,8 +1,13 @@
 # Change Log
 
-## Unreleased
+## [0.0.30] - December 20th, 2026
 
-- `Logic` adds `isNull`, `isNotNull`, `isEmpty`, and `isNotEmpty`.
+- `Logic` adds `isNull`, `isNotNull`, `isEmpty`, and `isNotEmpty`, with matching `ClientFilteringLocalizedMessages`. Exhaustive `switch`es over `Logic` need the new cases.
+- `Logic.endsWidth` is renamed `Logic.endsWith`. The old name stays as a deprecated alias.
+- `AggregateResult.formatResult` takes an optional `format`.
+- `filterItems` evaluates `Operators.or` instead of throwing, and `Logic.between` works on `DateTime` and `TimeOfDay`.
+- `ListResponse` pages whole groups when `groupBy` is set, so `skip`, `take`, and `totalCount` count groups, not rows.
+- `LoadCriteria` JSON includes `groupBy` and `aggregates`, and parsing accepts the .NET and JavaScript casing and enum names.
 
 ## [0.0.29] - September 3rd, 2026
 

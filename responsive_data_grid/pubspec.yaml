@@ -1,6 +1,6 @@
 name: responsive_data_grid
 description: Responsive Data Grid for Flutter inspired by Kendo UI's Grid functionality with full filtering, sorting, and paging that also responds dynamically to screen size using the same metaphor as bootstrap grid.
-version: 2.0.2
+version: 2.0.3
 homepage: https://github.com/4D-Technologies/responsive_data_grid/tree/main/responsive_data_grid
 repository: https://github.com/4D-Technologies/responsive_data_grid
 screenshots:
@@ -25,7 +25,7 @@ dependencies:
   material_ui: ">=1.1.0 <2.0.0"
   cupertino_ui: ">=1.0.0 <2.0.0"
 
-  client_filtering: ^0.0.29
+  client_filtering: ^0.0.30
 
 dev_dependencies:
   flutter_lints: ^6.0.0
