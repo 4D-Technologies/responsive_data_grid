@@ -49,11 +49,17 @@ class ResponsiveDataGridState<TItem extends Object>
     });
   }
 
+  /// Columns shown at the current breakpoint, in display order.
   List<GridColumn<TItem, dynamic>> get layoutColumns {
+    final screenWidth = MediaQuery.sizeOf(context).width;
     final byName = {for (final c in widget.columns) c.fieldName: c};
     final ordered = <GridColumn<TItem, dynamic>>[
       for (final name in _columnOrder)
-        if (byName.containsKey(name) && byName[name]!.visible) byName[name]!,
+        if (byName[name] case final column?
+            when column.visible &&
+                (column.width != null ||
+                    gridColumnSegments(column, screenWidth) > 0))
+          column,
     ];
     final frozen = ordered.where((c) => c.frozen).toList();
     final rest = ordered.where((c) => !c.frozen).toList();
@@ -128,6 +134,7 @@ class ResponsiveDataGridState<TItem extends Object>
       contentWidth: metrics.contentWidth,
       totalSegments: metrics.totalSegments,
       screenWidth: screenWidth,
+      layoutMode: widget.layoutMode,
     );
     final fitted = fitWidthsToViewport(
       widths: current,
@@ -370,7 +377,6 @@ class ResponsiveDataGridState<TItem extends Object>
       return false;
     }
     if (_activePagingMode == PagingMode.infiniteScroll) return false;
-    if (widget.layoutMode != GridLayoutMode.table) return false;
     return true;
   }
 
@@ -1084,9 +1090,16 @@ class ResponsiveDataGridState<TItem extends Object>
 
                     final screenWidth = MediaQuery.sizeOf(context).width;
                     final columns = layoutColumns;
+                    final detailGutter =
+                        (widget.detailBuilder != null ? 32.0 : 0.0) +
+                        (canReorderRows ? 28.0 : 0.0);
+                    final responsive =
+                        widget.layoutMode == GridLayoutMode.responsive;
                     final metrics = gridTableMetrics<TItem>(
                       columns: columns,
-                      viewportWidth: constraints.maxWidth,
+                      viewportWidth: responsive
+                          ? constraints.maxWidth - detailGutter
+                          : constraints.maxWidth,
                       reactiveSegments: widget.reactiveSegments,
                       screenWidth: screenWidth,
                       layoutMode: widget.layoutMode,
@@ -1096,6 +1109,7 @@ class ResponsiveDataGridState<TItem extends Object>
                       contentWidth: metrics.contentWidth,
                       totalSegments: metrics.totalSegments,
                       screenWidth: screenWidth,
+                      layoutMode: widget.layoutMode,
                     );
                     _tableViewportWidth = constraints.maxWidth;
                     if (!_didInitialAutoSize &&
@@ -1115,12 +1129,10 @@ class ResponsiveDataGridState<TItem extends Object>
                       0,
                       (sum, width) => sum + width,
                     );
-                    final detailGutter =
-                        (widget.detailBuilder != null ? 32.0 : 0.0) +
-                        (canReorderRows ? 28.0 : 0.0);
-                    final contentWidth =
-                        math.max(metrics.contentWidth, widthSum) +
-                        detailGutter;
+                    final contentWidth = responsive
+                        ? constraints.maxWidth
+                        : math.max(metrics.contentWidth, widthSum) +
+                              detailGutter;
                     final frozenCount = columns
                         .takeWhile((column) => column.frozen)
                         .length;
@@ -1185,11 +1197,9 @@ class ResponsiveDataGridState<TItem extends Object>
 
                     final table = GridTableLayout(
                       contentWidth: contentWidth,
-                      totalSegments: metrics.totalSegments,
                       columnWidths: columnWidths,
                       frozenCount: frozenCount,
                       stickyIndexes: stickyIndexes,
-                      layoutMode: widget.layoutMode,
                       detailGutter: detailGutter,
                       child: Semantics(
                         container: true,

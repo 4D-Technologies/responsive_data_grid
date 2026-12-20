@@ -60,7 +60,7 @@ Future<void> _pump(WidgetTester tester, {bool stickyName = false}) async {
           child: ResponsiveDataGrid<_Person>.clientSide(
             height: 600,
             pagingMode: PagingMode.pager,
-            layoutMode: GridLayoutMode.table,
+            layoutMode: GridLayoutMode.fixed,
             items: const [_Person(1, 'Ada', 'Yes', 'More')],
             columns: _columns(stickyName: stickyName),
           ),
@@ -142,7 +142,7 @@ void main() {
             child: ResponsiveDataGrid<_Person>.clientSide(
               height: 600,
               pagingMode: PagingMode.pager,
-              layoutMode: GridLayoutMode.table,
+              layoutMode: GridLayoutMode.fixed,
               items: const [_Person(1, 'Ada', 'Yes', 'More')],
               columns: [
                 IntColumn<_Person>(

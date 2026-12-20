@@ -47,7 +47,6 @@ List<GridColumn<_Person, dynamic>> _columns({
 Future<ResponsiveDataGridState<_Person>> _pump(
   WidgetTester tester, {
   List<GridColumn<_Person, dynamic>>? columns,
-  GridLayoutMode layoutMode = GridLayoutMode.table,
 }) async {
   tester.view.physicalSize = const Size(400, 700);
   tester.view.devicePixelRatio = 1.0;
@@ -65,7 +64,6 @@ Future<ResponsiveDataGridState<_Person>> _pump(
             key: key,
             height: 600,
             pagingMode: PagingMode.pager,
-            layoutMode: layoutMode,
             items: const [_Person(1, 'Ada', 'Yes')],
             columns: columns ?? _columns(),
           ),
@@ -247,15 +245,5 @@ void main() {
       tester.getTopLeft(find.text('Name').first).dx,
       lessThan(tester.getTopLeft(find.text('Id').first).dx),
     );
-  });
-
-  testWidgets('reflow mode still wraps when columns exceed 12 segments', (
-    tester,
-  ) async {
-    await _pump(tester, layoutMode: GridLayoutMode.reflow);
-
-    final id = tester.getTopLeft(find.text('Id').first);
-    final enumHeader = tester.getTopLeft(find.text('Enum').first);
-    expect(enumHeader.dy, isNot(closeTo(id.dy, 2)));
   });
 }

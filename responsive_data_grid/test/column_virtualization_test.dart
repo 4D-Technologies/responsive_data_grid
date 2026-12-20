@@ -34,7 +34,7 @@ void main() {
             child: ResponsiveDataGrid<_Person>.clientSide(
               height: 400,
               pagingMode: PagingMode.pager,
-              layoutMode: GridLayoutMode.table,
+              layoutMode: GridLayoutMode.fixed,
               items: [
                 _Person({for (var i = 0; i < 20; i++) 'c$i': 'v$i'}),
               ],

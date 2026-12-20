@@ -21,7 +21,7 @@ Companion backends: `client_filtering` (Dart), the `dotnet/` folder (NuGet), and
 
 ```yaml
 dependencies:
-  responsive_data_grid: ^2.1.0
+  responsive_data_grid: ^2.2.0
   client_filtering: ^0.0.30
 ```
 
@@ -95,6 +95,31 @@ ResponsiveDataGrid<Order>.serverSide(
 ```
 
 `PagingMode.none` sends `take: maximumRows` (default 99999) and omits the pager. On failure, the grid keeps its height, shows a retry overlay, and calls `onLoadError`.
+
+## Column layout
+
+`layoutMode` decides how columns share the width. Columns stay on one line in both modes; they never stack.
+
+| Mode | Behavior |
+| --- | --- |
+| `GridLayoutMode.fixed` (default) | Like Kendo. Columns that need more than the width scroll horizontally |
+| `GridLayoutMode.responsive` | Like a Bootstrap row. Columns always fill exactly the width available and never scroll |
+
+`xsCols`, `smallCols` (576), `mediumCols` (768), `largeCols` (992) and `xlCols` (1200) set a column's size from each screen width up. A size you leave out comes from the next smaller one. In `responsive` mode the sizes are relative, so they do not have to add up to 12. Use 0 to leave a column out at a breakpoint:
+
+```dart
+ResponsiveDataGrid<Order>.clientSide(
+  layoutMode: GridLayoutMode.responsive,
+  items: orders,
+  columns: [
+    StringColumn(fieldName: 'customer', xsCols: 8, mediumCols: 5, /* ... */),
+    StringColumn(fieldName: 'notes', xsCols: 0, mediumCols: 5, /* ... */),
+    IntColumn(fieldName: 'total', xsCols: 4, mediumCols: 2, /* ... */),
+  ],
+);
+```
+
+A pixel `width` is kept when there is room for it, and the other columns share the rest.
 
 ## Paging
 

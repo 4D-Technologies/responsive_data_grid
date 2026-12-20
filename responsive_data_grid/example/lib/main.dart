@@ -321,7 +321,7 @@ class _MyHomePageState extends State<MyHomePage> {
       itemTapped: (row) {},
       pageSize: 20,
       pagingMode: PagingMode.pager,
-      layoutMode: GridLayoutMode.table,
+      layoutMode: GridLayoutMode.fixed,
       filterable: FilterableMode.menu,
       sortable: SortableOptions.multiColumn,
       allowAggregations: true,

@@ -56,7 +56,6 @@ Future<void> _pumpGrid(
   WidgetTester tester, {
   required Size size,
   required List<_Person> items,
-  GridLayoutMode layoutMode = GridLayoutMode.table,
   double? height,
   bool aggregates = false,
 }) async {
@@ -75,7 +74,6 @@ Future<void> _pumpGrid(
             height: height ?? size.height - 24,
             pagingMode: PagingMode.pager,
             pageSize: 50,
-            layoutMode: layoutMode,
             allowAggregations: aggregates,
             initialLoadCriteria: aggregates
                 ? LoadCriteria(
@@ -195,51 +193,31 @@ void main() {
     },
   );
 
-  testWidgets('reflow mode wraps columns that exceed 12 segments', (
-    tester,
-  ) async {
-    await _pumpGrid(
-      tester,
-      size: const Size(390, 844),
-      items: const [_Person(1, 'Ada', 'Yes')],
-      layoutMode: GridLayoutMode.reflow,
-    );
-
-    final id = tester.getTopLeft(find.text('Id').first);
-    final enumHeader = tester.getTopLeft(find.text('Enum').first);
-
-    expect(
-      enumHeader.dy,
-      isNot(closeTo(id.dy, 2)),
-      reason: 'reflow should wrap Enum onto a second header row',
-    );
-  });
-
   test(
-    'gridTableMetrics uses viewport width in reflow and expands in table',
+    'gridTableMetrics uses viewport width in responsive and expands in fixed',
     () {
       final columns = _wideColumns();
       const viewport = 400.0;
 
-      final table = gridTableMetrics<_Person>(
+      final fixed = gridTableMetrics<_Person>(
         columns: columns,
         viewportWidth: viewport,
         reactiveSegments: 12,
         screenWidth: viewport,
-        layoutMode: GridLayoutMode.table,
+        layoutMode: GridLayoutMode.fixed,
       );
-      expect(table.totalSegments, 18);
-      expect(table.contentWidth, closeTo(viewport * 18 / 12, 0.001));
+      expect(fixed.totalSegments, 18);
+      expect(fixed.contentWidth, closeTo(viewport * 18 / 12, 0.001));
 
-      final reflow = gridTableMetrics<_Person>(
+      final responsive = gridTableMetrics<_Person>(
         columns: columns,
         viewportWidth: viewport,
         reactiveSegments: 12,
         screenWidth: viewport,
-        layoutMode: GridLayoutMode.reflow,
+        layoutMode: GridLayoutMode.responsive,
       );
-      expect(reflow.totalSegments, 12);
-      expect(reflow.contentWidth, viewport);
+      expect(responsive.totalSegments, 12);
+      expect(responsive.contentWidth, viewport);
     },
   );
 }

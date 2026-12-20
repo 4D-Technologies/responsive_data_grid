@@ -9,7 +9,7 @@ class GridFilterRow<TItem extends Object> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final gridTheme = ResponsiveDataGridTheme.of(context);
-    final layout = GridTableLayout.maybeOf(context);
+    final layout = GridTableLayout.of(context);
     final cells = [
       for (final column in columns)
         GridFilterRowCell<TItem>(
@@ -18,31 +18,12 @@ class GridFilterRow<TItem extends Object> extends StatelessWidget {
           grid: grid,
         ),
     ];
-    final row = layout != null && layout.layoutMode == GridLayoutMode.table
-        ? GridTableRow(
-            cells: cells,
-            widths: layout.columnWidths,
-            frozenCount: layout.frozenCount,
-            frozenBackground: gridTheme.filterRow.background,
-          )
-        : BootstrapRow(
-            textDirection: Directionality.of(context),
-            children: [
-              for (final column in columns)
-                BootstrapCol(
-                  xs: column.xsCols ?? 12,
-                  sm: column.smallCols ?? column.xsCols ?? 12,
-                  md:
-                      column.mediumCols ??
-                      column.smallCols ??
-                      column.xsCols ??
-                      12,
-                  child: GridFilterRowCell<TItem>(column: column, grid: grid),
-                ),
-            ],
-            totalSegments:
-                layout?.totalSegments ?? grid.widget.reactiveSegments,
-          );
+    final row = GridTableRow(
+      cells: cells,
+      widths: layout.columnWidths,
+      frozenCount: layout.frozenCount,
+      frozenBackground: gridTheme.filterRow.background,
+    );
 
     return DecoratedBox(
       key: const ValueKey('rdg-filter-row'),

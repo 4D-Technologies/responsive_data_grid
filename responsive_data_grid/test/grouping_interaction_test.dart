@@ -25,7 +25,7 @@ Future<void> _pump(WidgetTester tester) async {
           child: ResponsiveDataGrid<_Person>.clientSide(
             height: 500,
             pagingMode: PagingMode.pager,
-            layoutMode: GridLayoutMode.table,
+            layoutMode: GridLayoutMode.fixed,
             allowGrouping: true,
             allowAggregations: true,
             items: const [

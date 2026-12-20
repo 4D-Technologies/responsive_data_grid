@@ -13,7 +13,7 @@ class _Person {
 Future<void> _pump(
   WidgetTester tester, {
   void Function(_Person item)? onAction,
-  GridLayoutMode layoutMode = GridLayoutMode.table,
+  GridLayoutMode layoutMode = GridLayoutMode.fixed,
 }) async {
   tester.view.physicalSize = const Size(900, 700);
   tester.view.devicePixelRatio = 1.0;
@@ -113,11 +113,17 @@ void main() {
     expect(tapped?.street, 'Main');
   });
 
-  testWidgets('reflow layout shows leaf headers without the group row', (
+  testWidgets('responsive layout keeps the group row over its columns', (
     tester,
   ) async {
-    await _pump(tester, layoutMode: GridLayoutMode.reflow);
-    expect(find.byKey(const ValueKey('rdg-header-group-Address')), findsNothing);
-    expect(find.text('Street'), findsOneWidget);
+    await _pump(tester, layoutMode: GridLayoutMode.responsive);
+    double width(String key) => tester.getSize(find.byKey(ValueKey(key))).width;
+    expect(
+      width('rdg-header-group-Address'),
+      closeTo(
+        width('rdg-header-cell-street') + width('rdg-header-cell-city'),
+        2,
+      ),
+    );
   });
 }

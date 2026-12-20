@@ -119,11 +119,7 @@ Widget gridGroupedRows<TItem extends Object>({
         gridRowSeparator(context, gridState.widget.separatorThickness),
     shrinkWrap: true,
     physics: const NeverScrollableScrollPhysics(),
-    padding: gridState.widget.layoutMode == GridLayoutMode.table
-        ? EdgeInsets.zero
-        : gridState.widget
-              .paddingOf(ResponsiveDataGridTheme.of(gridState.context))
-              .copyWith(top: 0, bottom: 0),
+    padding: EdgeInsets.zero,
     itemCount: items.length,
     itemBuilder: (context, index) {
       final item = items[index];

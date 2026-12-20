@@ -152,11 +152,6 @@ class ResponsiveDataGridPagedBodyWidget<TItem extends Object>
       return gridNoRecordsBody(gridState);
     }
     final wrap = nested || shrinkWrap;
-    final padding = gridState.widget.layoutMode == GridLayoutMode.table
-        ? EdgeInsets.zero
-        : gridState.widget
-              .paddingOf(ResponsiveDataGridTheme.of(gridState.context))
-              .copyWith(top: 0, bottom: 0);
 
     final top = <TItem>[];
     final bottom = <TItem>[];
@@ -216,7 +211,6 @@ class ResponsiveDataGridPagedBodyWidget<TItem extends Object>
     Widget scroll = _scrollingRows(
       rest,
       wrap: wrap,
-      padding: padding,
       rowFor: rowFor,
       allowReorder: top.isEmpty && bottom.isEmpty,
     );
@@ -242,15 +236,13 @@ class ResponsiveDataGridPagedBodyWidget<TItem extends Object>
   Widget _scrollingRows(
     List<TItem> items, {
     required bool wrap,
-    required EdgeInsets padding,
     required DataGridRowWidget<TItem> Function(TItem item, {int? index}) rowFor,
     bool allowReorder = true,
   }) {
     const scrollKey = ValueKey('rdg-body-scroll');
     final reorder =
         allowReorder &&
-        gridState.canReorderRows &&
-        gridState.widget.layoutMode == GridLayoutMode.table;
+        gridState.canReorderRows;
     final useSticky = !reorder && items.any(gridState.isRowSticky);
 
     Widget listWith(ScrollPhysics? physics) {
@@ -259,7 +251,7 @@ class ResponsiveDataGridPagedBodyWidget<TItem extends Object>
           key: scrollKey,
           shrinkWrap: wrap,
           physics: physics,
-          padding: padding,
+          padding: EdgeInsets.zero,
           buildDefaultDragHandles: false,
           itemCount: items.length,
           onReorderItem: (from, to) {
@@ -304,7 +296,7 @@ class ResponsiveDataGridPagedBodyWidget<TItem extends Object>
         shrinkWrap: wrap,
         scrollDirection: Axis.vertical,
         physics: physics,
-        padding: padding,
+        padding: EdgeInsets.zero,
         itemCount: items.length,
         itemBuilder: (context, index) => rowFor(items[index], index: index),
       );

@@ -196,6 +196,7 @@ class ColumnHeaderState<TItem extends Object, TValue extends dynamic>
                 Expanded(child: title),
                 SizedBox(
                   width: actionsWidth,
+                  height: gridTheme.header.actionExtent,
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerRight,

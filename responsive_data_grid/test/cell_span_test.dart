@@ -33,7 +33,7 @@ Future<void> _pump(
           child: ResponsiveDataGrid<_Person>.clientSide(
             height: 400,
             pagingMode: PagingMode.pager,
-            layoutMode: GridLayoutMode.table,
+            layoutMode: GridLayoutMode.fixed,
             items: const [
               _Person(1, 'Boston', 'A'),
               _Person(2, 'Boston', 'B'),

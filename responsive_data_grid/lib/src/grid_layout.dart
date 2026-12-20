@@ -1,25 +1,20 @@
 part of '../responsive_data_grid.dart';
 
 /// Layout numbers for one grid table so header, body, and footer share a
-/// single non-wrapping row. When column segments exceed [totalSegments], the
-/// table is wider than the viewport and scrolls horizontally.
+/// single non-wrapping row.
 class GridTableLayout extends InheritedWidget {
   final double contentWidth;
-  final int totalSegments;
   final List<double> columnWidths;
   final int frozenCount;
   final List<int> stickyIndexes;
-  final GridLayoutMode layoutMode;
   final double detailGutter;
 
   const GridTableLayout({
     super.key,
     required this.contentWidth,
-    required this.totalSegments,
     this.columnWidths = const [],
     this.frozenCount = 0,
     this.stickyIndexes = const [],
-    this.layoutMode = GridLayoutMode.table,
     this.detailGutter = 0,
     required super.child,
   });
@@ -37,9 +32,7 @@ class GridTableLayout extends InheritedWidget {
   @override
   bool updateShouldNotify(GridTableLayout oldWidget) {
     return contentWidth != oldWidget.contentWidth ||
-        totalSegments != oldWidget.totalSegments ||
         frozenCount != oldWidget.frozenCount ||
-        layoutMode != oldWidget.layoutMode ||
         !_sameInts(stickyIndexes, oldWidget.stickyIndexes) ||
         detailGutter != oldWidget.detailGutter ||
         !_sameWidths(columnWidths, oldWidget.columnWidths);
@@ -397,8 +390,17 @@ List<double> gridColumnPixelWidths<TItem extends Object>({
   required double contentWidth,
   required int totalSegments,
   required double screenWidth,
+  GridLayoutMode layoutMode = GridLayoutMode.fixed,
 }) {
   if (columns.isEmpty) return const [];
+  if (layoutMode == GridLayoutMode.responsive) {
+    return _responsiveWidths(
+      columns: columns,
+      viewport: contentWidth,
+      totalSegments: totalSegments,
+      screenWidth: screenWidth,
+    );
+  }
   final segments = [
     for (final column in columns) gridColumnSegments(column, screenWidth),
   ];
@@ -412,6 +414,44 @@ List<double> gridColumnPixelWidths<TItem extends Object>({
         columns[i].maxWidth,
       ),
   ];
+}
+
+/// Widths that always sum to [viewport]. Columns with a pixel width keep it
+/// and the others share the rest by segments. Those never drop below half
+/// their Bootstrap share; past that, every column scales down.
+List<double> _responsiveWidths<TItem extends Object>({
+  required List<GridColumn<TItem, dynamic>> columns,
+  required double viewport,
+  required int totalSegments,
+  required double screenWidth,
+}) {
+  var pixels = 0.0;
+  var used = 0;
+  for (final column in columns) {
+    if (column.width != null) {
+      pixels += column.width!;
+    } else {
+      used += gridColumnSegments(column, screenWidth);
+    }
+  }
+  final share = viewport * used / math.max(totalSegments, used);
+  final rest = math.max(viewport - pixels, share / 2);
+  final fitted = fitWidthsToViewport(
+    widths: _scaleDown([
+      for (final column in columns)
+        column.width ?? rest * gridColumnSegments(column, screenWidth) / used,
+    ], viewport),
+    minWidths: [for (final column in columns) column.minWidth ?? 0],
+    maxWidths: [for (final column in columns) column.maxWidth],
+    viewport: viewport,
+  );
+  return _scaleDown(fitted, viewport);
+}
+
+List<double> _scaleDown(List<double> widths, double viewport) {
+  final sum = widths.fold<double>(0, (a, b) => a + b);
+  if (sum <= viewport) return widths;
+  return [for (final width in widths) width * viewport / sum];
 }
 
 class GridTableRow extends StatelessWidget {
@@ -729,9 +769,9 @@ gridTableMetrics<TItem extends Object>({
   required double viewportWidth,
   required int reactiveSegments,
   required double screenWidth,
-  GridLayoutMode layoutMode = GridLayoutMode.table,
+  GridLayoutMode layoutMode = GridLayoutMode.fixed,
 }) {
-  if (layoutMode == GridLayoutMode.reflow) {
+  if (layoutMode == GridLayoutMode.responsive) {
     return (contentWidth: viewportWidth, totalSegments: reactiveSegments);
   }
   var used = 0;

@@ -2,7 +2,6 @@ library;
 
 import 'dart:async';
 import 'dart:math' as math;
-import 'package:bootstrap_grid/bootstrap_grid.dart';
 import 'package:client_filtering/client_filtering.dart';
 import 'package:darq/darq.dart';
 import 'package:date_field/date_field.dart';
@@ -164,15 +163,20 @@ enum GroupPanelDisplay {
   hidden,
 }
 
-/// How columns are laid out across the grid width.
+/// How columns share the grid width. Columns stay on one line in both modes.
 enum GridLayoutMode {
-  /// One non-wrapping row of columns. Extra columns scroll horizontally.
-  /// Header, body, and footer share the same column geometry.
-  table,
+  /// Columns that need more than the available width scroll horizontally.
+  fixed,
 
-  /// Bootstrap-style wrapping when column segments exceed 12. Use this for
-  /// card/form layouts; [table] is the default spreadsheet mode.
-  reflow,
+  /// Columns always fill exactly the available width and never scroll. The
+  /// Bootstrap breakpoint (`xsCols` to `xlCols`) gives their relative sizes.
+  responsive;
+
+  @Deprecated('Use fixed')
+  static const table = fixed;
+
+  @Deprecated('Use responsive. Columns no longer wrap.')
+  static const reflow = responsive;
 }
 
 /// Where column filters are shown.

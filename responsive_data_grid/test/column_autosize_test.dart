@@ -35,7 +35,7 @@ Future<ResponsiveDataGridState<_Person>> _pump(
             key: key,
             height: 600,
             pagingMode: PagingMode.pager,
-            layoutMode: GridLayoutMode.table,
+            layoutMode: GridLayoutMode.fixed,
             autoSize: autoSize,
             items: items,
             columns:
