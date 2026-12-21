@@ -173,15 +173,31 @@ void main() {
     return errors;
   }
 
-  testWidgets('a parent too short for the scrollbar gets no negative height', (
+  testWidgets('a parent too short for the scrollbar gains no layout error', (
     tester,
   ) async {
-    // Header and pager fit; less than the scrollbar's room is left over.
-    final errors = await layoutErrors(
-      () => _pump(tester, columnWidth: 300, parentHeight: 56, minHeight: 20),
-    );
-    // The chrome already overflows here; the height must still be legal.
-    expect(errors.join(), isNot(contains('BoxConstraints')));
+    // Shorter than the header and pager: the grid already overflows here with
+    // columns that fit, and the scrollbar must add nothing to that.
+    Future<List<String>> errorsWith(double columnWidth) async {
+      await tester.pumpWidget(const SizedBox());
+      return layoutErrors(
+        () => _pump(
+          tester,
+          columnWidth: columnWidth,
+          parentHeight: 56,
+          minHeight: 20,
+        ),
+      );
+    }
+
+    final fitting = await errorsWith(100);
+    final overflowing = await errorsWith(300);
+
+    String headline(String error) => error.split('\n').first;
+    expect(fitting.map(headline), [
+      'A RenderFlex overflowed by 42 pixels on the bottom.',
+    ]);
+    expect(overflowing.map(headline), fitting.map(headline));
   });
 
   testWidgets('a short parent overflows no more with the scrollbar', (
