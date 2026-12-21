@@ -146,8 +146,11 @@ void main() {
     final errors = <String>[];
     final old = FlutterError.onError;
     FlutterError.onError = (details) => errors.add(details.exceptionAsString());
-    await pump();
-    FlutterError.onError = old;
+    try {
+      await pump();
+    } finally {
+      FlutterError.onError = old;
+    }
     return errors;
   }
 
