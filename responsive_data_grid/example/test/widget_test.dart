@@ -106,7 +106,8 @@ void main() {
   ) async {
     await pumpDemo(tester, const PagedFillGroupsScreen());
     expect(tester.takeException(), isNull);
-    expect(find.byKey(const ValueKey('rdg-pager')), findsOneWidget);
+    // A grouped grid pages by group, and three groups fit one page.
+    expect(find.byKey(const ValueKey('rdg-pager')), findsNothing);
     expect(
       find.byKey(const ValueKey('rdg-group-toggle-team-Admin')),
       findsWidgets,

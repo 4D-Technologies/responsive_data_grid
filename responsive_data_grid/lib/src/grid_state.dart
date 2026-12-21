@@ -938,7 +938,10 @@ class ResponsiveDataGridState<TItem extends Object>
     if (pageSize <= 0 || pageSize == _pageSize) return;
     _pageSize = pageSize;
     pageNumber = 1;
+    // Keep the total: the pager must not vanish while the new size loads.
+    final total = _dataCache.totalCount;
     _dataCache.clear();
+    _dataCache.totalCount = total;
     _loadId++;
     await refreshData();
   }

@@ -127,8 +127,11 @@ class PagerWidget extends StatelessWidget {
             totalCount <= pageSizeOptions.reduce(math.min))) {
       return const SizedBox.shrink();
     }
-    final atStart = pageCount <= 0 || pageNumber <= 1;
+    // No pages at all still leaves page 1 to go back to.
+    final atStart = pageNumber <= 1;
     final atEnd = pageCount <= 0 || pageNumber >= pageCount;
+    // Past the count, one page back is the last page.
+    final previous = math.max(1, math.min(pageCount, pageNumber - 1));
     final gridTheme = ResponsiveDataGridTheme.of(context);
     final l10n = GridLocalizations.of(context);
     final sizes = {...pageSizeOptions, pageSize}.toList()..sort();
@@ -137,11 +140,12 @@ class PagerWidget extends StatelessWidget {
     return Focus(
       key: const ValueKey('rdg-pager'),
       autofocus: false,
-      canRequestFocus: true,
+      // With one page there is nothing for the keys to do.
+      canRequestFocus: !onePage,
       onKeyEvent: (node, event) {
         if (event is! KeyDownEvent) return KeyEventResult.ignored;
         if (event.logicalKey == LogicalKeyboardKey.arrowLeft) {
-          if (!atStart) setPage(pageNumber - 1);
+          if (!atStart) setPage(previous);
           return KeyEventResult.handled;
         }
         if (event.logicalKey == LogicalKeyboardKey.arrowRight) {
@@ -218,7 +222,7 @@ class PagerWidget extends StatelessWidget {
                         tooltip: l10n.previousPage,
                         onPressed: atStart
                             ? null
-                            : () => setPage(math.max(1, pageNumber - 1)),
+                            : () => setPage(previous),
                         icon: Icon(gridTheme.pager.previousIcon),
                         color: gridTheme.pager.iconColor,
                         disabledColor: gridTheme.pager.disabledIconColor,

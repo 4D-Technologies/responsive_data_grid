@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:client_filtering/client_filtering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
@@ -282,6 +285,99 @@ void main() {
       }
     });
   }
+
+  for (final total in [0, 5]) {
+    testWidgets('page 3 of $total rows keeps the way back', (tester) async {
+      final asked = <int>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => PagerWidget(
+                pageNumber: 3,
+                totalCount: total,
+                pageSize: 10,
+                pageSizeOptions: const [2, 10],
+                setPage: asked.add,
+                theme: Theme.of(context),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.byTooltip(GridLocalizations.en.nextPage));
+      await tester.tap(find.byTooltip(GridLocalizations.en.lastPage));
+      expect(asked, isEmpty);
+      await tester.tap(find.byTooltip(GridLocalizations.en.firstPage));
+      await tester.tap(find.byTooltip(GridLocalizations.en.previousPage));
+      expect(asked, [1, 1]);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('no size options and one page shows no pager', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => PagerWidget(
+              pageNumber: 1,
+              totalCount: 60,
+              pageSize: 100,
+              pageSizeOptions: const [],
+              setPage: (_) {},
+              theme: Theme.of(context),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.byKey(const ValueKey('rdg-pager')), findsNothing);
+  });
+
+  testWidgets('the pager stays while a new page size loads', (tester) async {
+    final held = <Completer<ListResponse<_Person>?>>[];
+    final people = _people(60);
+    ListResponse<_Person> page() => ListResponse<_Person>(
+      totalCount: 60,
+      items: people.take(10).toList(),
+      groups: const [],
+      aggregates: const [],
+    );
+    var hold = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ResponsiveDataGrid<_Person>.serverSide(
+            height: 500,
+            pagingMode: PagingMode.pager,
+            pageSize: 10,
+            pageSizeOptions: const [10, 100],
+            loadData: (criteria) async {
+              if (!hold) return page();
+              held.add(Completer());
+              return held.last.future;
+            },
+            columns: _columns(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    hold = true;
+    await tester.tap(find.byKey(const ValueKey('rdg-pager-page-size')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('100').last);
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(held, hasLength(1));
+    expect(find.byKey(const ValueKey('rdg-pager')), findsOneWidget);
+    held.single.complete(page());
+    await tester.pumpAndSettle();
+  });
 
   testWidgets('narrow width shows fewer page number buttons', (tester) async {
     await _pumpPagerGrid(
