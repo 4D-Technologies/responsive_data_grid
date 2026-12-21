@@ -49,6 +49,40 @@ class ResponsiveDataGridState<TItem extends Object>
     });
   }
 
+  /// What the parent declared on each column object, read before the grid
+  /// writes to it.
+  final _declaredBy = Expando<_ColumnChoices<TItem>>();
+
+  /// The column object in use for each field.
+  final _inUse = <String, _ColumnChoices<TItem>>{};
+
+  /// The column menu, resizing and filtering write to the column objects. A
+  /// parent that passes other ones keeps those choices, except for a value the
+  /// parent itself changed.
+  void _carryColumnChoices() {
+    var parentSorted = false;
+    for (final column in widget.columns) {
+      final previous = _inUse[column.fieldName];
+      if (identical(previous?.column, column)) continue;
+      final declared = _declaredBy[column] ??= _ColumnChoices<TItem>(column);
+      _inUse[column.fieldName] = declared;
+      if (previous == null ||
+          previous.column.runtimeType != column.runtimeType) {
+        continue;
+      }
+      previous.carryTo(declared);
+      parentSorted |=
+          declared.sortDirection != previous.sortDirection &&
+          declared.sortDirection != OrderDirections.notSet;
+    }
+    // One sort at a time: a sort the parent sets replaces the user's.
+    if (parentSorted && widget.sortable == SortableOptions.single) {
+      for (final column in widget.columns) {
+        column.sortDirection = _inUse[column.fieldName]!.sortDirection;
+      }
+    }
+  }
+
   /// Columns shown at the current breakpoint, in display order.
   List<GridColumn<TItem, dynamic>> get layoutColumns {
     final screenWidth = MediaQuery.sizeOf(context).width;
@@ -81,8 +115,14 @@ class ResponsiveDataGridState<TItem extends Object>
     OrderDirections direction,
   ) {
     if (widget.sortable == SortableOptions.none) return;
-    column.sortDirection = direction;
-    _updateOrderByCriteria(column);
+    // The caller can hold a column from before the parent rebuilt.
+    final current =
+        widget.columns
+            .where((c) => c.fieldName == column.fieldName)
+            .firstOrDefault() ??
+        column;
+    current.sortDirection = direction;
+    _updateOrderByCriteria(current);
   }
 
   void autosizeColumn(String fieldName, {TextStyle? style}) {
@@ -618,6 +658,8 @@ class ResponsiveDataGridState<TItem extends Object>
     _height = widget.height;
     widget.controller?._attach(this);
     _columnOrder = [for (final c in widget.columns) c.fieldName];
+    // Before anything writes to the columns.
+    _carryColumnChoices();
     criteria = _criteriaFromInitial();
     _applyOrderByToColumns(criteria.orderBy);
     if (widget.initialState != null) {
@@ -648,6 +690,7 @@ class ResponsiveDataGridState<TItem extends Object>
       widget.controller?._attach(this);
     }
 
+    _carryColumnChoices();
     if (oldWidget.pageSize != widget.pageSize) {
       _pageSize = widget.pageSize;
     }
@@ -1443,5 +1486,51 @@ class ResponsiveDataGridState<TItem extends Object>
 
   void reload() {
     _rebuildAllChildren();
+  }
+}
+
+class _ColumnChoices<TItem extends Object> {
+  _ColumnChoices(this.column)
+    : visible = column.visible,
+      frozen = column.frozen,
+      sticky = column.sticky,
+      width = column.width,
+      maxWidth = column.maxWidth,
+      sortDirection = column.sortDirection,
+      criteria = column.filterRules.criteria,
+      aggregations = List.of(column.aggregations);
+
+  final GridColumn<TItem, dynamic> column;
+  final bool visible;
+  final bool frozen;
+  final bool sticky;
+  final double? width;
+  final double? maxWidth;
+  final OrderDirections sortDirection;
+  final FilterCriteria<dynamic>? criteria;
+  final List<AggregateCriteria> aggregations;
+
+  /// Sets the column of [next] to the values in use here, and to what [next]
+  /// declares wherever the parent changed it.
+  void carryTo(_ColumnChoices<TItem> next) {
+    final target = next.column;
+    target.visible = next.visible == visible ? column.visible : next.visible;
+    target.frozen = next.frozen == frozen ? column.frozen : next.frozen;
+    target.sticky = next.sticky == sticky ? column.sticky : next.sticky;
+    target.width = next.width == width ? column.width : next.width;
+    target.maxWidth = next.maxWidth == maxWidth
+        ? column.maxWidth
+        : next.maxWidth;
+    target.sortDirection = next.sortDirection == sortDirection
+        ? column.sortDirection
+        : next.sortDirection;
+    target.filterRules.criteria = next.criteria == criteria
+        ? column.filterRules.criteria
+        : next.criteria;
+    target.aggregations = List.of(
+      listEquals(next.aggregations, aggregations)
+          ? column.aggregations
+          : next.aggregations,
+    );
   }
 }
