@@ -134,6 +134,10 @@ have the same field names. A value you change on a column wins.
 | `none` | Loads up to `maximumRows` in one request |
 | `auto` | Infinite scroll when the host height is bounded (including an explicit `height`); pager when the parent is a scroll view. `GridSizing.fill` and `shrinkWrap` force pager |
 
+With one page or none the pager has no arrows or page numbers. It keeps the
+range and the page-size picker while there are more rows than the smallest
+option in `pageSizeOptions`, and is otherwise not shown.
+
 ## Height and scrolling
 
 - `GridSizing.auto` (default): `height` if set, otherwise fill a bounded parent or shrink-wrap in a scroll view

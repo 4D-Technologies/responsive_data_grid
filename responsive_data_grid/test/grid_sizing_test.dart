@@ -101,13 +101,15 @@ ResponsiveDataGrid<_Person> _grid({
   GridSizing sizing = GridSizing.auto,
   bool grouping = false,
   EdgeInsets padding = const EdgeInsets.all(5),
+  // Smaller than every row count used here, so one page still has a pager.
+  List<int> pageSizeOptions = const [1, 5, 10, 25, 50],
 }) {
   return ResponsiveDataGrid<_Person>.clientSide(
     key: key,
     items: items ?? _people(40),
     columns: _columns(),
     pageSize: pageSize,
-    pageSizeOptions: const [5, 10, 25, 50],
+    pageSizeOptions: pageSizeOptions,
     pagingMode: pagingMode,
     height: height,
     minHeight: minHeight,

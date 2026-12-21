@@ -14,6 +14,7 @@ class _Person {
 Future<void> _pump(
   WidgetTester tester, {
   void Function(_Person)? onTap,
+  int pageSize = 10,
 }) async {
   tester.view.physicalSize = const Size(900, 700);
   tester.view.devicePixelRatio = 1.0;
@@ -29,7 +30,7 @@ Future<void> _pump(
           child: ResponsiveDataGrid<_Person>.clientSide(
             height: 500,
             pagingMode: PagingMode.pager,
-            pageSize: 10,
+            pageSize: pageSize,
             sortable: SortableOptions.single,
             itemTapped: onTap,
             items: const [_Person(1, 'Ada'), _Person(2, 'Grace')],
@@ -58,7 +59,8 @@ Future<void> _pump(
 
 void main() {
   testWidgets('pager buttons expose semantic labels', (tester) async {
-    await _pump(tester);
+    // Two rows, so two pages: one page has no buttons.
+    await _pump(tester, pageSize: 1);
     expect(find.bySemanticsLabel('Next page'), findsOneWidget);
   });
 
