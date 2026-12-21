@@ -16,6 +16,8 @@ every column to the width available, by the Bootstrap breakpoints. Spec:
 - The breakpoint follows the screen width. The widths follow the grid's
   own width.
 - `fixed`: the content may be wider than the grid, and then it scrolls.
+  Rows build only the cells in view, and redraw when the view changes
+  size.
 - `responsive`: the widths add up to the grid's width, so nothing
   scrolls. A pixel width is kept while there is room, and the other
   columns share the rest. The segment columns get at least half their
@@ -33,7 +35,7 @@ every column to the width available, by the Bootstrap breakpoints. Spec:
 | Segments at a screen width | `gridColumnSegments` in `lib/src/grid_layout.dart` |
 | Widths | `gridColumnPixelWidths` in `lib/src/grid_layout.dart` |
 | Drawing one line of cells | `GridTableRow` in `lib/src/grid_layout.dart` |
-| Tests | `test/responsive_layout_test.dart`, `test/table_layout_test.dart` |
+| Tests | `test/responsive_layout_test.dart`, `test/table_layout_test.dart`, `test/column_resize_window_test.dart` |
 
 Paths are in `responsive_data_grid/`.
 

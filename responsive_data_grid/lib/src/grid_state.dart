@@ -22,6 +22,9 @@ class ResponsiveDataGridState<TItem extends Object>
   late List<String> _columnOrder;
   double? _height;
   double? _tableViewportWidth;
+
+  /// Bumped after layout when the horizontal viewport changes size.
+  final _viewportChanges = ValueNotifier(0);
   var _didInitialAutoSize = false;
   var _restoredColumnLayout = false;
   PagingMode _activePagingMode = PagingMode.pager;
@@ -678,6 +681,7 @@ class ResponsiveDataGridState<TItem extends Object>
     widget.controller?._detach(this);
     _searchDebounce?.cancel();
     _dataCache.dispose();
+    _viewportChanges.dispose();
     super.dispose();
   }
 
@@ -1289,6 +1293,7 @@ class ResponsiveDataGridState<TItem extends Object>
                       frozenCount: frozenCount,
                       stickyIndexes: stickyIndexes,
                       detailGutter: detailGutter,
+                      viewportChanges: _viewportChanges,
                       child: Semantics(
                         container: true,
                         label:
@@ -1314,34 +1319,34 @@ class ResponsiveDataGridState<TItem extends Object>
                       ),
                     );
 
-                    if (expandVertically) {
-                      parts.add(
-                        Expanded(
-                          child: LayoutBuilder(
-                            builder: (context, inner) {
-                              return SingleChildScrollView(
-                                scrollDirection: Axis.horizontal,
-                                child: SizedBox(
-                                  width: contentWidth,
-                                  height: inner.maxHeight,
-                                  child: table,
-                                ),
-                              );
-                            },
+                    Widget scroller(double? height) =>
+                        NotificationListener<ScrollMetricsNotification>(
+                          onNotification: (notification) {
+                            // Depth 0 is this scroller, not one in a cell.
+                            if (notification.depth == 0) {
+                              _viewportChanges.value++;
+                            }
+                            return false;
+                          },
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: SizedBox(
+                              width: contentWidth,
+                              height: height,
+                              child: table,
+                            ),
                           ),
-                        ),
-                      );
-                    } else {
-                      parts.add(
-                        SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: SizedBox(
-                            width: contentWidth,
-                            child: table,
-                          ),
-                        ),
-                      );
-                    }
+                        );
+                    parts.add(
+                      expandVertically
+                          ? Expanded(
+                              child: LayoutBuilder(
+                                builder: (context, inner) =>
+                                    scroller(inner.maxHeight),
+                              ),
+                            )
+                          : scroller(null),
+                    );
 
                     if (pagingMode == PagingMode.pager) {
                       parts.add(
