@@ -19,6 +19,12 @@ Widget _infiniteError(BuildContext context, VoidCallback retry) {
   );
 }
 
+/// An [Exception], so the paging controller keeps the page for Retry instead
+/// of rethrowing. The load error itself went to `onLoadError`.
+class _PageLoadFailed implements Exception {
+  const _PageLoadFailed();
+}
+
 class _GroupedInfiniteEntry<TItem extends Object> {
   final GroupResult group;
   final ListResponse<TItem> page;
@@ -87,6 +93,9 @@ class _ResponsiveGridInfiniteScrollBodyWidgetState<TItem extends Object>
   @override
   void dispose() {
     _onClearedSub.cancel();
+    // A load still running must not write to a disposed controller.
+    _rowController.cancel();
+    _groupController.cancel();
     _rowController.dispose();
     _groupController.dispose();
     super.dispose();
@@ -101,50 +110,36 @@ class _ResponsiveGridInfiniteScrollBodyWidgetState<TItem extends Object>
 
   Future<List<TItem>> _fetchRows(int page) async {
     try {
-      _rowController.value = _rowController.value.copyWith(
-        error: null,
-        isLoading: true,
-      );
+      final loadId = widget.gridState._loadId;
       final response = await widget.gridState.fetchPage(page, false);
-      _rowController.value = _rowController.value.copyWith(
-        error: null,
-        hasNextPage: page < _pageCount(),
-        isLoading: false,
-      );
+      // A refresh since then owns the controller.
+      if (mounted && loadId == widget.gridState._loadId) {
+        _rowController.value = _rowController.value.copyWith(
+          hasNextPage: page < _pageCount(),
+        );
+      }
       return response.items;
-    } catch (error) {
-      _rowController.value = _rowController.value.copyWith(
-        error: error,
-        isLoading: false,
-        hasNextPage: false,
-      );
-      return [];
+    } catch (_) {
+      throw const _PageLoadFailed();
     }
   }
 
   Future<List<_GroupedInfiniteEntry<TItem>>> _fetchGroups(int page) async {
     try {
-      _groupController.value = _groupController.value.copyWith(
-        error: null,
-        isLoading: true,
-      );
+      final loadId = widget.gridState._loadId;
       final response = await widget.gridState.fetchPage(page, false);
-      _groupController.value = _groupController.value.copyWith(
-        error: null,
-        hasNextPage: page < _pageCount(),
-        isLoading: false,
-      );
+      // A refresh since then owns the controller.
+      if (mounted && loadId == widget.gridState._loadId) {
+        _groupController.value = _groupController.value.copyWith(
+          hasNextPage: page < _pageCount(),
+        );
+      }
       return [
         for (final group in response.groups)
           _GroupedInfiniteEntry<TItem>(group: group, page: response),
       ];
-    } catch (error) {
-      _groupController.value = _groupController.value.copyWith(
-        error: error,
-        isLoading: false,
-        hasNextPage: false,
-      );
-      return [];
+    } catch (_) {
+      throw const _PageLoadFailed();
     }
   }
 

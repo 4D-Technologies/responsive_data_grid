@@ -37,6 +37,17 @@ every column to the width available, by the Bootstrap breakpoints. Spec:
 
 Paths are in `responsive_data_grid/`.
 
+## Loading
+
+- A load that ends after the grid is gone does nothing.
+- Retry repeats the load that failed.
+
+| What | Where |
+| --- | --- |
+| Page, refresh and restore loads | `lib/src/grid_state.dart` |
+| Infinite scroll loads | `lib/src/widgets/infinite_scroll_body.dart` |
+| Tests | `test/load_lifecycle_test.dart` |
+
 ## Filters
 
 - The grid, the .NET library and `toOdata()` must select the same rows

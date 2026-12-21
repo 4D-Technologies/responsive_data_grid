@@ -94,7 +94,7 @@ ResponsiveDataGrid<Order>.serverSide(
 );
 ```
 
-`PagingMode.none` sends `take: maximumRows` (default 99999) and omits the pager. On failure, the grid keeps its height, shows a retry overlay, and calls `onLoadError`.
+`PagingMode.none` sends `take: maximumRows` (default 99999) and omits the pager. On failure, the grid keeps its height, shows a retry overlay, and calls `onLoadError`. Retry repeats the load that failed.
 
 ## Column layout
 
