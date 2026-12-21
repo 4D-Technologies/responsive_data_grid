@@ -25,6 +25,15 @@ class ResponsiveDataGridState<TItem extends Object>
 
   /// Bumped after layout when the horizontal viewport changes size.
   final _viewportChanges = ValueNotifier(0);
+
+  final _horizontalScroll = ScrollController();
+
+  /// Room under the table so the horizontal scrollbar covers no row.
+  static const _scrollbarGutter = 12.0;
+
+  /// [_scrollbarGutter] while the columns overflow, and part of the height
+  /// floor.
+  var _scrollbarRoom = 0.0;
   var _didInitialAutoSize = false;
   var _restoredColumnLayout = false;
   PagingMode _activePagingMode = PagingMode.pager;
@@ -272,6 +281,51 @@ class ResponsiveDataGridState<TItem extends Object>
         : PagingMode.pager;
   }
 
+  ({
+    double detailGutter,
+    double viewportWidth,
+    List<double> columnWidths,
+    double contentWidth,
+  })
+  _tableWidths(double maxWidth) {
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final columns = layoutColumns;
+    final body = ResponsiveDataGridTheme.of(context).body;
+    final detailGutter =
+        (widget.detailBuilder != null ? body.expandExtent : 0.0) +
+        (canReorderRows ? body.dragHandleWidth : 0.0);
+    final viewportWidth = math.max(0.0, maxWidth - detailGutter);
+    final metrics = gridTableMetrics<TItem>(
+      columns: columns,
+      viewportWidth: viewportWidth,
+      reactiveSegments: widget.reactiveSegments,
+      screenWidth: screenWidth,
+      layoutMode: widget.layoutMode,
+    );
+    final columnWidths = gridColumnPixelWidths<TItem>(
+      columns: columns,
+      contentWidth: metrics.contentWidth,
+      totalSegments: metrics.totalSegments,
+      screenWidth: screenWidth,
+      layoutMode: widget.layoutMode,
+    );
+    final widthSum = columnWidths.fold<double>(0, (sum, width) => sum + width);
+    return (
+      detailGutter: detailGutter,
+      viewportWidth: viewportWidth,
+      columnWidths: columnWidths,
+      // Fixed scrolls to the last column, not to what the segments would
+      // have taken.
+      contentWidth: widget.layoutMode == GridLayoutMode.responsive
+          ? maxWidth
+          : math.max(viewportWidth, widthSum) + detailGutter,
+    );
+  }
+
+  /// Segment widths can add up to a hair more than the grid.
+  bool _overflows(double contentWidth, double maxWidth) =>
+      contentWidth > maxWidth + precisionErrorTolerance;
+
   double _minContentHeight(BuildContext context) {
     final theme = ResponsiveDataGridTheme.of(context);
     final page = _dataCache.pageMap[pageNumber];
@@ -299,7 +353,7 @@ class ResponsiveDataGridState<TItem extends Object>
       groupHeaderCount: groupCount,
       groupFooterCount: groupCount,
       separatorExtent: widget.separatorThicknessOf(theme),
-    );
+    ) + _scrollbarRoom;
   }
 
   void setGridHeight(double height) {
@@ -682,6 +736,7 @@ class ResponsiveDataGridState<TItem extends Object>
     _searchDebounce?.cancel();
     _dataCache.dispose();
     _viewportChanges.dispose();
+    _horizontalScroll.dispose();
     super.dispose();
   }
 
@@ -1106,6 +1161,13 @@ class ResponsiveDataGridState<TItem extends Object>
                 builder: (context, outer) {
                   final pagingMode = _resolvePagingMode(outer);
                   _activePagingMode = pagingMode;
+                  _scrollbarRoom =
+                      _overflows(
+                        _tableWidths(outer.maxWidth).contentWidth,
+                        outer.maxWidth,
+                      )
+                      ? _scrollbarGutter
+                      : 0;
                   final minContent = _minContentHeight(context);
                   final parentMax =
                       outer.hasBoundedHeight && outer.maxHeight.isFinite
@@ -1175,34 +1237,13 @@ class ResponsiveDataGridState<TItem extends Object>
                       );
                     }
 
-                    final screenWidth = MediaQuery.sizeOf(context).width;
                     final columns = layoutColumns;
-                    final body = ResponsiveDataGridTheme.of(context).body;
-                    final detailGutter =
-                        (widget.detailBuilder != null
-                            ? body.expandExtent
-                            : 0.0) +
-                        (canReorderRows ? body.dragHandleWidth : 0.0);
-                    final responsive =
-                        widget.layoutMode == GridLayoutMode.responsive;
-                    final viewportWidth = math.max(
-                      0.0,
-                      constraints.maxWidth - detailGutter,
-                    );
-                    final metrics = gridTableMetrics<TItem>(
-                      columns: columns,
-                      viewportWidth: viewportWidth,
-                      reactiveSegments: widget.reactiveSegments,
-                      screenWidth: screenWidth,
-                      layoutMode: widget.layoutMode,
-                    );
-                    final columnWidths = gridColumnPixelWidths<TItem>(
-                      columns: columns,
-                      contentWidth: metrics.contentWidth,
-                      totalSegments: metrics.totalSegments,
-                      screenWidth: screenWidth,
-                      layoutMode: widget.layoutMode,
-                    );
+                    final (
+                      :detailGutter,
+                      :viewportWidth,
+                      :columnWidths,
+                      :contentWidth,
+                    ) = _tableWidths(constraints.maxWidth);
                     _tableViewportWidth = viewportWidth;
                     if (!_didInitialAutoSize &&
                         _dataCache.pageMap.isNotEmpty) {
@@ -1217,15 +1258,6 @@ class ResponsiveDataGridState<TItem extends Object>
                         });
                       }
                     }
-                    final widthSum = columnWidths.fold<double>(
-                      0,
-                      (sum, width) => sum + width,
-                    );
-                    // Fixed scrolls to the last column, not to what the
-                    // segments would have taken.
-                    final contentWidth = responsive
-                        ? constraints.maxWidth
-                        : math.max(viewportWidth, widthSum) + detailGutter;
                     final frozenCount = columns
                         .takeWhile((column) => column.frozen)
                         .length;
@@ -1320,8 +1352,35 @@ class ResponsiveDataGridState<TItem extends Object>
                       ),
                     );
 
-                    Widget scroller(double? height) =>
-                        NotificationListener<ScrollMetricsNotification>(
+                    final overflows = _overflows(
+                      contentWidth,
+                      constraints.maxWidth,
+                    );
+                    // The rows scroll, so they give up the room. A table too
+                    // short for its header and footer has none to give: the
+                    // scrollbar then lies over it.
+                    final gridTheme = ResponsiveDataGridTheme.of(context);
+                    final fixedExtent =
+                        gridHeaderExtent(
+                          theme: gridTheme,
+                          stacked: widget.headerGroups?.isNotEmpty ?? false,
+                        ) +
+                        (widget.filterable.usesRow
+                            ? gridFilterRowExtent(gridTheme)
+                            : 0) +
+                        (_dataCache.aggregates.isNotEmpty
+                            ? gridAggregatesFooterExtent(gridTheme)
+                            : 0);
+                    double gutterIn(double? height) =>
+                        overflows &&
+                            (height == null ||
+                                height >= fixedExtent + _scrollbarGutter)
+                        ? _scrollbarGutter
+                        : 0.0;
+                    final media = MediaQuery.of(context);
+                    Widget scroller(double? height) {
+                      final gutter = gutterIn(height);
+                      return NotificationListener<ScrollMetricsNotification>(
                           onNotification: (notification) {
                             // Depth 0 is this scroller, not one in a cell.
                             if (notification.depth == 0) {
@@ -1329,15 +1388,35 @@ class ResponsiveDataGridState<TItem extends Object>
                             }
                             return false;
                           },
-                          child: SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: SizedBox(
-                              width: contentWidth,
-                              height: height,
-                              child: table,
+                          // A home indicator's inset would lift the bar off its
+                          // room and over the rows.
+                          child: MediaQuery.removePadding(
+                            context: context,
+                            removeBottom: true,
+                            child: Scrollbar(
+                              key: const ValueKey('rdg-horizontal-scrollbar'),
+                              controller: _horizontalScroll,
+                              thumbVisibility: overflows,
+                              child: MediaQuery(
+                                data: media,
+                                child: SingleChildScrollView(
+                                  controller: _horizontalScroll,
+                                  scrollDirection: Axis.horizontal,
+                                  padding: EdgeInsets.only(bottom: gutter),
+                                  child: SizedBox(
+                                    width: contentWidth,
+                                    height: height == null
+                                        ? null
+                                        : height - gutter,
+                                    child: table,
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                         );
+                    }
+
                     parts.add(
                       expandVertically
                           ? Expanded(

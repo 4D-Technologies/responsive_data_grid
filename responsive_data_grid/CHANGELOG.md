@@ -3,6 +3,7 @@
 ## [3.0.3] - December 21st, 2026
 
 - `GridLayoutMode.fixed` no longer scrolls into empty space past columns that end up narrower than their segments, from a pixel width or `maxWidth` (#165).
+- `GridLayoutMode.fixed` shows a horizontal scrollbar while the columns overflow; on desktop it can be dragged (#167).
 
 ## [3.0.2] - December 21st, 2026
 
