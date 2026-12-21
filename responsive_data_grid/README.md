@@ -102,7 +102,7 @@ ResponsiveDataGrid<Order>.serverSide(
 
 | Mode | Behavior |
 | --- | --- |
-| `GridLayoutMode.fixed` (default) | Like Kendo. Columns that need more than the width scroll horizontally |
+| `GridLayoutMode.fixed` (default) | Like Kendo. Columns that need more than the width scroll horizontally, with a scrollbar |
 | `GridLayoutMode.responsive` | Like a Bootstrap row. Columns always fill exactly the width available and never scroll |
 
 `xsCols`, `smallCols` (576), `mediumCols` (768), `largeCols` (992) and `xlCols` (1200) set a column's size from each screen width up. A size you leave out comes from the next smaller one. In `responsive` mode the sizes are relative, so they do not have to add up to 12. Use 0 to leave a column out at a breakpoint:

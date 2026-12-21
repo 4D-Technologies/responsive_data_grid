@@ -25,6 +25,11 @@ class ResponsiveDataGridState<TItem extends Object>
 
   /// Bumped after layout when the horizontal viewport changes size.
   final _viewportChanges = ValueNotifier(0);
+
+  final _horizontalScroll = ScrollController();
+
+  /// Room under the table so the horizontal scrollbar covers no row.
+  static const _scrollbarGutter = 12.0;
   var _didInitialAutoSize = false;
   var _restoredColumnLayout = false;
   PagingMode _activePagingMode = PagingMode.pager;
@@ -682,6 +687,7 @@ class ResponsiveDataGridState<TItem extends Object>
     _searchDebounce?.cancel();
     _dataCache.dispose();
     _viewportChanges.dispose();
+    _horizontalScroll.dispose();
     super.dispose();
   }
 
@@ -1320,6 +1326,8 @@ class ResponsiveDataGridState<TItem extends Object>
                       ),
                     );
 
+                    final overflows = contentWidth > constraints.maxWidth;
+                    final gutter = overflows ? _scrollbarGutter : 0.0;
                     Widget scroller(double? height) =>
                         NotificationListener<ScrollMetricsNotification>(
                           onNotification: (notification) {
@@ -1329,12 +1337,19 @@ class ResponsiveDataGridState<TItem extends Object>
                             }
                             return false;
                           },
-                          child: SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: SizedBox(
-                              width: contentWidth,
-                              height: height,
-                              child: table,
+                          child: Scrollbar(
+                            key: const ValueKey('rdg-horizontal-scrollbar'),
+                            controller: _horizontalScroll,
+                            thumbVisibility: overflows,
+                            child: SingleChildScrollView(
+                              controller: _horizontalScroll,
+                              scrollDirection: Axis.horizontal,
+                              padding: EdgeInsets.only(bottom: gutter),
+                              child: SizedBox(
+                                width: contentWidth,
+                                height: height == null ? null : height - gutter,
+                                child: table,
+                              ),
                             ),
                           ),
                         );
