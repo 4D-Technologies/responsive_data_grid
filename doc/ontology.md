@@ -15,7 +15,8 @@ every column to the width available, by the Bootstrap breakpoints. Spec:
   column widths, so their edges line up.
 - The breakpoint follows the screen width. The widths follow the grid's
   own width.
-- `fixed`: the content may be wider than the grid, and then it scrolls.
+- `fixed`: the content may be wider than the grid, and then it scrolls,
+  as far as the last column.
   Rows build only the cells in view, and redraw when the view changes
   size.
 - `responsive`: the widths add up to the grid's width, so nothing

@@ -1221,10 +1221,11 @@ class ResponsiveDataGridState<TItem extends Object>
                       0,
                       (sum, width) => sum + width,
                     );
+                    // Fixed scrolls to the last column, not to what the
+                    // segments would have taken.
                     final contentWidth = responsive
                         ? constraints.maxWidth
-                        : math.max(metrics.contentWidth, widthSum) +
-                              detailGutter;
+                        : math.max(viewportWidth, widthSum) + detailGutter;
                     final frozenCount = columns
                         .takeWhile((column) => column.frozen)
                         .length;
