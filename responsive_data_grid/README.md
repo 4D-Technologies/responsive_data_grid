@@ -138,6 +138,8 @@ With one page or none the pager has no arrows or page numbers. It keeps the
 range and the page-size picker while there are more rows than the smallest
 option in `pageSizeOptions`, and is otherwise not shown.
 
+When the full pager does not fit, as on a phone, it keeps previous, next, the range label and the page size.
+
 ## Height and scrolling
 
 - `GridSizing.auto` (default): `height` if set, otherwise fill a bounded parent or shrink-wrap in a scroll view

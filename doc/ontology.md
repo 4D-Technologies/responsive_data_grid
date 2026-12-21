@@ -68,6 +68,8 @@ Paths are in `responsive_data_grid/`.
 
 - One page or none: no arrows and no page numbers. The range and page size
   stay only while a smaller size would page the rows; otherwise no pager.
+- When the arrows, a page number, the range label and the page size do
+  not fit, only previous, next, the range and the page size stay.
 
 | What | Where |
 | --- | --- |
