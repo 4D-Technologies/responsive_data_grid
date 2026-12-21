@@ -13,6 +13,8 @@ every column to the width available, by the Bootstrap breakpoints. Spec:
 - Columns are on one line in both modes, at every width.
 - Header, filter row, body, group footers and footer use one list of
   column widths, so their edges line up.
+- A header title is centred in the room its sort and menu buttons
+  leave; `ColumnHeader.alignment` moves it to the start or the end.
 - The breakpoint follows the screen width. The widths follow the grid's
   own width.
 - `fixed`: the content may be wider than the grid, and then it scrolls,

@@ -74,7 +74,8 @@ void main() {
   testWidgets('RTL pins frozen columns to the visual start', (tester) async {
     await _pump(tester, direction: TextDirection.rtl, freezeName: true);
 
-    final nameBefore = tester.getRect(find.text('Name').first);
+    const nameHeader = ValueKey('rdg-header-cell-name');
+    final nameBefore = tester.getRect(find.byKey(nameHeader));
     expect(nameBefore.right, closeTo(800, 40));
 
     await tester.drag(
@@ -87,7 +88,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final nameAfter = tester.getRect(find.text('Name').first);
+    final nameAfter = tester.getRect(find.byKey(nameHeader));
     expect(nameAfter.right, closeTo(nameBefore.right, 4));
   });
 

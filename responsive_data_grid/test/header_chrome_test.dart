@@ -184,10 +184,7 @@ void main() {
 
     await pump(showMenu: false, showOrderBy: true);
     expect(menu, findsNothing);
-    expect(
-      find.byKey(const ValueKey('rdg-header-sort-name')),
-      findsOneWidget,
-    );
+    expect(find.byKey(const ValueKey('rdg-header-sort-name')), findsOneWidget);
   });
 
   testWidgets('auto-size reserves no menu width when showMenu is false', (
@@ -235,10 +232,9 @@ void main() {
       theme: base.copyWith(
         extensions: <ThemeExtension<dynamic>>[
           ResponsiveDataGridTheme.fromTheme(base).copyWith(
-            header: ResponsiveDataGridTheme.fromTheme(base).header.copyWith(
-              dividerColor: divider,
-              dividerWidth: 2,
-            ),
+            header: ResponsiveDataGridTheme.fromTheme(
+              base,
+            ).header.copyWith(dividerColor: divider, dividerWidth: 2),
           ),
         ],
       ),
@@ -329,6 +325,57 @@ void main() {
     });
   }
 
+  testWidgets('header titles are centred unless the column aligns them', (
+    tester,
+  ) async {
+    ColumnHeader header(String text, [AlignmentGeometry? alignment]) {
+      const base = ColumnHeader(showOrderBy: true);
+      return base.copyWith(
+        text: () => text,
+        alignment: alignment == null ? null : () => alignment,
+      );
+    }
+
+    final columns = <String, AlignmentGeometry?>{
+      'Mid': null,
+      'Low': AlignmentDirectional.centerStart,
+      'Top': AlignmentDirectional.centerEnd,
+    };
+    await _pumpMaterial(
+      tester,
+      theme: ThemeData(),
+      grid: ResponsiveDataGrid<_Person>.clientSide(
+        items: const [_Person('Ada', 36)],
+        pageSize: 10,
+        pagingMode: PagingMode.pager,
+        height: 500,
+        columns: [
+          for (final entry in columns.entries)
+            StringColumn<_Person>(
+              fieldName: entry.key,
+              header: header(entry.key, entry.value),
+              value: (row) => row.name,
+              xsCols: 4,
+            ),
+        ],
+      ),
+    );
+
+    // The space a title has is what the sort and menu buttons leave.
+    Rect area(String text) => tester.getRect(
+      find.ancestor(of: find.text(text), matching: find.byType(Align)).first,
+    );
+    Rect title(String text) => tester.getRect(find.text(text));
+    Rect sort(String text) =>
+        tester.getRect(find.byKey(ValueKey('rdg-header-sort-$text')));
+
+    expect(title('Mid').center.dx, moreOrLessEquals(area('Mid').center.dx));
+    expect(title('Low').left, moreOrLessEquals(area('Low').left));
+    expect(title('Top').right, moreOrLessEquals(area('Top').right));
+    expect(area('Top').right, lessThanOrEqualTo(sort('Top').left));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('title uses overridable title colors', (tester) async {
     const titleBg = Color(0xFF112233);
     const titleFg = Color(0xFFEEEEEE);
@@ -341,10 +388,9 @@ void main() {
       theme: base.copyWith(
         extensions: <ThemeExtension<dynamic>>[
           ResponsiveDataGridTheme.fromTheme(base).copyWith(
-            title: ResponsiveDataGridTheme.fromTheme(base).title.copyWith(
-              background: titleBg,
-              foreground: titleFg,
-            ),
+            title: ResponsiveDataGridTheme.fromTheme(
+              base,
+            ).title.copyWith(background: titleBg, foreground: titleFg),
           ),
         ],
       ),
