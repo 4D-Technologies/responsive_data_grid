@@ -49,6 +49,33 @@ class ResponsiveDataGridState<TItem extends Object>
     });
   }
 
+  /// Each column object last seen, with what the parent declared on it.
+  final _declared = <String, _ColumnChoices<TItem>>{};
+
+  /// The column menu, resizing and filtering write to the column objects. A
+  /// parent that builds new ones keeps those choices, except for a value the
+  /// parent itself changed.
+  void _carryColumnChoices() {
+    for (final column in widget.columns) {
+      final previous = _declared[column.fieldName];
+      if (identical(previous?.column, column)) continue;
+      final declared = _ColumnChoices<TItem>(column);
+      if (previous != null &&
+          previous.column.runtimeType == column.runtimeType) {
+        previous.carryTo(column, declared);
+      }
+      _declared[column.fieldName] = declared;
+    }
+  }
+
+  /// The current object for [column]. An open column menu can hold one from
+  /// before the parent rebuilt.
+  GridColumn<TItem, dynamic> _current(GridColumn<TItem, dynamic> column) =>
+      widget.columns
+          .where((c) => c.fieldName == column.fieldName)
+          .firstOrDefault() ??
+      column;
+
   /// Columns shown at the current breakpoint, in display order.
   List<GridColumn<TItem, dynamic>> get layoutColumns {
     final screenWidth = MediaQuery.sizeOf(context).width;
@@ -81,8 +108,9 @@ class ResponsiveDataGridState<TItem extends Object>
     OrderDirections direction,
   ) {
     if (widget.sortable == SortableOptions.none) return;
-    column.sortDirection = direction;
-    _updateOrderByCriteria(column);
+    final current = _current(column);
+    current.sortDirection = direction;
+    _updateOrderByCriteria(current);
   }
 
   void autosizeColumn(String fieldName, {TextStyle? style}) {
@@ -618,6 +646,8 @@ class ResponsiveDataGridState<TItem extends Object>
     _height = widget.height;
     widget.controller?._attach(this);
     _columnOrder = [for (final c in widget.columns) c.fieldName];
+    // Before anything writes to the columns.
+    _carryColumnChoices();
     criteria = _criteriaFromInitial();
     _applyOrderByToColumns(criteria.orderBy);
     if (widget.initialState != null) {
@@ -648,6 +678,7 @@ class ResponsiveDataGridState<TItem extends Object>
       widget.controller?._attach(this);
     }
 
+    _carryColumnChoices();
     if (oldWidget.pageSize != widget.pageSize) {
       _pageSize = widget.pageSize;
     }
@@ -1443,5 +1474,49 @@ class ResponsiveDataGridState<TItem extends Object>
 
   void reload() {
     _rebuildAllChildren();
+  }
+}
+
+class _ColumnChoices<TItem extends Object> {
+  _ColumnChoices(this.column)
+    : visible = column.visible,
+      frozen = column.frozen,
+      sticky = column.sticky,
+      width = column.width,
+      maxWidth = column.maxWidth,
+      sortDirection = column.sortDirection,
+      criteria = column.filterRules.criteria,
+      aggregations = List.of(column.aggregations);
+
+  final GridColumn<TItem, dynamic> column;
+  final bool visible;
+  final bool frozen;
+  final bool sticky;
+  final double? width;
+  final double? maxWidth;
+  final OrderDirections sortDirection;
+  final FilterCriteria<dynamic>? criteria;
+  final List<AggregateCriteria> aggregations;
+
+  /// Copies the current values of [column] onto [next], wherever [declared]
+  /// says the parent did not change what it declares.
+  void carryTo(
+    GridColumn<TItem, dynamic> next,
+    _ColumnChoices<TItem> declared,
+  ) {
+    if (declared.visible == visible) next.visible = column.visible;
+    if (declared.frozen == frozen) next.frozen = column.frozen;
+    if (declared.sticky == sticky) next.sticky = column.sticky;
+    if (declared.width == width) next.width = column.width;
+    if (declared.maxWidth == maxWidth) next.maxWidth = column.maxWidth;
+    if (declared.sortDirection == sortDirection) {
+      next.sortDirection = column.sortDirection;
+    }
+    if (declared.criteria == criteria) {
+      next.filterRules.criteria = column.filterRules.criteria;
+    }
+    if (listEquals(declared.aggregations, aggregations)) {
+      next.aggregations = List.of(column.aggregations);
+    }
   }
 }

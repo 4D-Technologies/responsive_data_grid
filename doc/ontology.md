@@ -48,6 +48,16 @@ Paths are in `responsive_data_grid/`.
 | Infinite scroll loads | `lib/src/widgets/infinite_scroll_body.dart` |
 | Tests | `test/load_lifecycle_test.dart` |
 
+## Column choices
+
+- What the user does to a column survives new column objects with the
+  same field names. A value the parent changes wins.
+
+| What | Where |
+| --- | --- |
+| Carrying choices | `_carryColumnChoices` in `lib/src/grid_state.dart` |
+| Tests | `test/column_state_test.dart` |
+
 ## Filters
 
 - The grid, the .NET library and `toOdata()` must select the same rows

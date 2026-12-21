@@ -106,10 +106,11 @@ abstract class DataGridColumnFilterState<
     List<TValue> values, {
     Operators join = Operators.and,
   }) {
+    final filterRules = widget.grid._current(widget.definition).filterRules;
     if (op == null || (values.isEmpty && gridLogicRequiresValue(op))) {
-      widget.definition.filterRules.criteria = null;
+      filterRules.criteria = null;
     } else {
-      widget.definition.filterRules.criteria = FilterCriteria<TValue>(
+      filterRules.criteria = FilterCriteria<TValue>(
         fieldName: widget.definition.fieldName,
         op: join,
         values: values,

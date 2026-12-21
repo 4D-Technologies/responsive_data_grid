@@ -40,24 +40,7 @@ class DataGridIntColumnFilterState<TItem extends Object>
 
   late IntFilterRules filterRules;
 
-  void applyCriteria() {
-    if (logic == null ||
-        (gridLogicRequiresValue(logic!) && iValue == null && iValue2 == null)) {
-      filterRules.criteria = null;
-    } else {
-      List<int> values = List<int>.empty(growable: true);
-
-      if (iValue != null) values.add(iValue!);
-      if (iValue2 != null) values.add(iValue2!);
-
-      filterRules.criteria = FilterCriteria<int>(
-        fieldName: widget.definition.fieldName,
-        op: Operators.and,
-        values: values,
-        logicalOperator: logic!,
-      );
-    }
-  }
+  void applyCriteria() => writeCriteria(logic, [?iValue, ?iValue2]);
 
   @override
   void initState() {

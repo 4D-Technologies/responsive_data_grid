@@ -121,6 +121,10 @@ ResponsiveDataGrid<Order>.clientSide(
 
 A pixel `width` is kept when there is room for it, and the other columns share the rest. Dragging a column edge gives it a pixel width. Columns sized by segments never shrink below half their share; past that, every column scales down. Filling the width wins over `minWidth` and `maxWidth`.
 
+What the user does to a column (hide, pin, resize, sort, filter,
+aggregates) stays when your widget rebuilds with new column objects that
+have the same field names. A value you change on a column wins.
+
 ## Paging
 
 | Mode | Behavior |
