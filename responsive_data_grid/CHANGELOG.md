@@ -1,5 +1,9 @@
 # Change Log
 
+## [3.0.3] - December 21st, 2026
+
+- `GridLayoutMode.fixed` no longer scrolls into empty space past columns that end up narrower than their segments, from a pixel width or `maxWidth` (#165).
+
 ## [3.0.2] - December 21st, 2026
 
 - A grid that gets wider (window resize, rotation, a side panel closing) no longer leaves columns blank in `GridLayoutMode.fixed`, and frozen columns, sticky columns and pinned group titles follow the new width (#163).

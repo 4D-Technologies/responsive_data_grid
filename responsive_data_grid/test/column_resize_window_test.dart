@@ -27,8 +27,6 @@ Widget _grid({
             StringColumn<int>(
               fieldName: 'c$i',
               width: 200,
-              // One segment each, so the scroll ends at the last column.
-              xsCols: 1,
               sticky: sticky && i == 1,
               frozen: frozen && i == 0,
               header: ColumnHeader(text: 'H$i'),
@@ -122,6 +120,16 @@ void main() {
       },
     );
   }
+
+  testWidgets('scrolling ends at the last pixel-width column', (tester) async {
+    addTearDown(tester.view.reset);
+    await _resize(tester, 400);
+    await tester.pumpWidget(_grid());
+    await tester.pumpAndSettle();
+
+    final scroll = _horizontal(tester);
+    expect(scroll.maxScrollExtent + scroll.viewportDimension, 12 * 200);
+  });
 
   testWidgets('a responsive grid still fits after it is resized', (
     tester,
