@@ -760,6 +760,9 @@ class ResponsiveDataGridState<TItem extends Object>
   /// refresh reloads while the previous page stays painted (#135).
   bool _bypassPageCache = false;
 
+  /// Repeats the load that set [loadError].
+  void Function()? _retryLoad;
+
   FutureOr<void> refreshData() async {
     setState(() {
       isLoading = true;
@@ -806,7 +809,7 @@ class ResponsiveDataGridState<TItem extends Object>
       await setPage(1);
       // Page 1 was replaced under the scrim; drop stale pages from the
       // prior criteria so pager/infinite scroll cannot serve them (#135).
-      _dataCache.dropPagesExcept(1);
+      if (mounted) _dataCache.dropPagesExcept(1);
     } finally {
       _bypassPageCache = false;
       if (mounted) {
@@ -819,6 +822,7 @@ class ResponsiveDataGridState<TItem extends Object>
   }
 
   Future<void> _reloadSnapshotPage() async {
+    if (!mounted) return;
     final target = pageNumber;
     setState(() {
       isLoading = true;
@@ -826,12 +830,24 @@ class ResponsiveDataGridState<TItem extends Object>
       _bypassPageCache = true;
       _loadId++;
     });
+    final loadId = _loadId;
     try {
       await fetchPage(1, false);
-      _dataCache.dropPagesExcept(1);
+    } catch (error) {
+      // A newer load owns the grid; its result decides what is shown.
+      if (mounted && loadId == _loadId) {
+        setState(() {
+          isLoading = false;
+          loadError = error;
+          _retryLoad = _reloadSnapshotPage;
+        });
+      }
+      return;
     } finally {
       _bypassPageCache = false;
     }
+    if (!mounted) return;
+    _dataCache.dropPagesExcept(1);
     final pageCount = pagerPageCount(
       totalCount: _dataCache.totalCount,
       pageSize: _pageSize,
@@ -840,7 +856,7 @@ class ResponsiveDataGridState<TItem extends Object>
         ? 1
         : (pageCount > 0 && target > pageCount ? pageCount : target);
     if (page == 1) {
-      if (mounted) setState(() => isLoading = false);
+      setState(() => isLoading = false);
       return;
     }
     await setPage(page);
@@ -917,10 +933,18 @@ class ResponsiveDataGridState<TItem extends Object>
           .toList(),
     );
 
+    final loadId = _loadId;
     try {
       await fetchPage(pageNumber, false);
     } catch (error) {
-      loadError = error;
+      if (loadId == _loadId) {
+        loadError = error;
+        // A failed refresh retries as a refresh: the cached page is from the
+        // old criteria.
+        _retryLoad = _bypassPageCache
+            ? refreshData
+            : () => setPage(pageNumber);
+      }
     } finally {
       if (mounted) {
         setState(() {
@@ -967,7 +991,7 @@ class ResponsiveDataGridState<TItem extends Object>
               ),
             ) ??
             ListResponse(totalCount: 0, items: [], groups: [], aggregates: []);
-        if (loadId != _loadId) {
+        if (!mounted || loadId != _loadId) {
           return _dataCache.pageMap[pageNumber] ??
               ListResponse(
                 totalCount: 0,
@@ -996,7 +1020,8 @@ class ResponsiveDataGridState<TItem extends Object>
 
       return response;
     } catch (error, stackTrace) {
-      widget.onLoadError?.call(error, stackTrace);
+      // Nobody is left to tell once the grid is gone.
+      if (mounted) widget.onLoadError?.call(error, stackTrace);
       rethrow;
     } finally {
       if (updateState && mounted) {
@@ -1181,7 +1206,7 @@ class ResponsiveDataGridState<TItem extends Object>
                                     ),
                                     const SizedBox(height: 8),
                                     TextButton(
-                                      onPressed: () => refreshData(),
+                                      onPressed: _retryLoad,
                                       child: Text(
                                         GridLocalizations.of(context).retry,
                                       ),

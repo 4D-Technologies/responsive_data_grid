@@ -1,5 +1,11 @@
 # Change Log
 
+## [3.0.1] - December 20th, 2026
+
+- Leaving a grid while it is loading no longer throws, and a load that finishes or fails afterwards is ignored; `onLoadError` is not called for it (#157).
+- Retry repeats the load that failed: a failed page stays on that page, a failed filter or sort loads page 1 again, and infinite scroll loads the missing page (#157).
+- A failed `initialState` / `restoreState` load shows the error with Retry instead of loading forever (#157).
+
 ## [3.0.0] - December 20th, 2026
 
 - `GridLayoutMode.responsive` scales columns to exactly the width available, using the Bootstrap breakpoints (`xsCols` to `xlCols`) for their relative sizes (#151). Columns stay on one line and the grid never scrolls horizontally.
