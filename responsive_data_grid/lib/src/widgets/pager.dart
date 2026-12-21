@@ -198,9 +198,40 @@ class PagerWidget extends StatelessWidget {
                         end: math.min(pageNumber * pageSize, totalCount),
                         total: totalCount,
                       );
-                final chrome = iconExtent * 4 + (showPageSize ? 64 : 0) + 120;
-                final remaining = constraints.maxWidth - chrome;
-                final maxSlots = math.max(1, remaining ~/ pageExtent);
+                final textStyle = gridTheme.pager.textStyle.copyWith(
+                  color: gridTheme.pager.foreground,
+                );
+                // As Text draws it, with the platform's bold text setting.
+                var drawn = DefaultTextStyle.of(context).style.merge(textStyle);
+                if (MediaQuery.boldTextOf(context)) {
+                  drawn = drawn.copyWith(fontWeight: FontWeight.bold);
+                }
+                double textWidth(String text) {
+                  final painter = TextPainter(
+                    text: TextSpan(text: text, style: drawn),
+                    textDirection: Directionality.of(context),
+                    textScaler: MediaQuery.textScalerOf(context),
+                  )..layout();
+                  final width = painter.width;
+                  painter.dispose();
+                  return width;
+                }
+
+                // Everything but the page numbers: four arrows, the range and
+                // the picker (8 of gap, 16 of arrow, its number). Without room
+                // for one page number too, only the ways to step and the range
+                // stay.
+                final fixedWidth =
+                    iconExtent * 4 +
+                    textWidth(rangeLabel) +
+                    (showPageSize ? 24 + textWidth('$pageSize') : 0);
+                final compact =
+                    !onePage && constraints.maxWidth < fixedWidth + pageExtent;
+                final maxSlots = math.max(
+                  1,
+                  (constraints.maxWidth - fixedWidth) ~/ pageExtent,
+                );
+                final range = Text(rangeLabel, maxLines: 1, style: textStyle);
                 final pages = compactPagerPages(
                   pageCount: pageCount,
                   currentPage: pageNumber,
@@ -210,15 +241,16 @@ class PagerWidget extends StatelessWidget {
                 return Row(
                   children: [
                     if (!onePage) ...[
-                      GridChromeIconButton(
-                        tooltip: l10n.firstPage,
-                        onPressed: atStart ? null : () => setPage(1),
-                        icon: Icon(gridTheme.pager.firstIcon),
-                        color: gridTheme.pager.iconColor,
-                        disabledColor: gridTheme.pager.disabledIconColor,
-                        size: gridTheme.pager.iconSize,
-                        extent: iconExtent,
-                      ),
+                      if (!compact)
+                        GridChromeIconButton(
+                          tooltip: l10n.firstPage,
+                          onPressed: atStart ? null : () => setPage(1),
+                          icon: Icon(gridTheme.pager.firstIcon),
+                          color: gridTheme.pager.iconColor,
+                          disabledColor: gridTheme.pager.disabledIconColor,
+                          size: gridTheme.pager.iconSize,
+                          extent: iconExtent,
+                        ),
                       GridChromeIconButton(
                         tooltip: l10n.previousPage,
                         onPressed: atStart
@@ -230,38 +262,39 @@ class PagerWidget extends StatelessWidget {
                         size: gridTheme.pager.iconSize,
                         extent: iconExtent,
                       ),
-                      Flexible(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              for (final page in pages)
-                                if (page == null)
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 2,
-                                    ),
-                                    child: Text(
-                                      '…',
-                                      style: gridTheme.pager.textStyle.copyWith(
-                                        color: gridTheme.pager.foreground,
+                      if (!compact)
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                for (final page in pages)
+                                  if (page == null)
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 2,
                                       ),
+                                      child: Text(
+                                        '…',
+                                        style: gridTheme.pager.textStyle.copyWith(
+                                          color: gridTheme.pager.foreground,
+                                        ),
+                                      ),
+                                    )
+                                  else
+                                    _PagerPageButton(
+                                      page: page,
+                                      selected: page == pageNumber,
+                                      gridTheme: gridTheme,
+                                      onPressed: page == pageNumber
+                                          ? null
+                                          : () => setPage(page),
                                     ),
-                                  )
-                                else
-                                  _PagerPageButton(
-                                    page: page,
-                                    selected: page == pageNumber,
-                                    gridTheme: gridTheme,
-                                    onPressed: page == pageNumber
-                                        ? null
-                                        : () => setPage(page),
-                                  ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
-                      ),
                       GridChromeIconButton(
                         tooltip: l10n.nextPage,
                         onPressed: atEnd
@@ -273,28 +306,29 @@ class PagerWidget extends StatelessWidget {
                         size: gridTheme.pager.iconSize,
                         extent: iconExtent,
                       ),
-                      GridChromeIconButton(
-                        tooltip: l10n.lastPage,
-                        onPressed: atEnd ? null : () => setPage(pageCount),
-                        icon: Icon(gridTheme.pager.lastIcon),
-                        color: gridTheme.pager.iconColor,
-                        disabledColor: gridTheme.pager.disabledIconColor,
-                        size: gridTheme.pager.iconSize,
-                        extent: iconExtent,
-                      ),
-                    ],
-                    Flexible(
-                      // Alone, the range still sits at the end.
-                      fit: onePage ? FlexFit.tight : FlexFit.loose,
-                      child: Text(
-                        rangeLabel,
-                        textAlign: TextAlign.end,
-                        overflow: TextOverflow.ellipsis,
-                        style: gridTheme.pager.textStyle.copyWith(
-                          color: gridTheme.pager.foreground,
+                      if (!compact)
+                        GridChromeIconButton(
+                          tooltip: l10n.lastPage,
+                          onPressed: atEnd ? null : () => setPage(pageCount),
+                          icon: Icon(gridTheme.pager.lastIcon),
+                          color: gridTheme.pager.iconColor,
+                          disabledColor: gridTheme.pager.disabledIconColor,
+                          size: gridTheme.pager.iconSize,
+                          extent: iconExtent,
                         ),
-                      ),
-                    ),
+                    ],
+                    // Alone or compact, the range takes the rest and sits at
+                    // the end. It shrinks before it loses any of itself.
+                    if (onePage || compact)
+                      Expanded(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: range,
+                        ),
+                      )
+                    else
+                      range,
                     if (showPageSize) ...[
                       const SizedBox(width: 8),
                       PopupMenuButton<int>(

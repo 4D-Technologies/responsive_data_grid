@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:client_filtering/client_filtering.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
@@ -460,6 +461,54 @@ void main() {
     );
 
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a phone pager keeps previous, next and the whole range', (
+    tester,
+  ) async {
+    await _pumpPagerGrid(
+      tester,
+      items: _people(20000),
+      size: const Size(320, 640),
+    );
+
+    expect(find.byTooltip('Previous page'), findsOneWidget);
+    expect(find.byTooltip('Next page'), findsOneWidget);
+    expect(find.byTooltip('First page'), findsNothing);
+    expect(find.byTooltip('Last page'), findsNothing);
+    expect(find.byKey(const ValueKey('rdg-pager-page-1')), findsNothing);
+    final range = tester.renderObject<RenderParagraph>(
+      find.textContaining('1–10'),
+    );
+    expect(range.didExceedMaxLines, isFalse);
+    expect(
+      find.byKey(const ValueKey('rdg-pager-page-size')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a wide pager keeps every control', (tester) async {
+    await _pumpPagerGrid(tester, items: _people(20000));
+
+    expect(find.byTooltip('First page'), findsOneWidget);
+    expect(find.byTooltip('Last page'), findsOneWidget);
+    expect(_pageButtonCount(tester), greaterThan(1));
+  });
+
+  testWidgets('page number buttons are never shrunk to fit', (tester) async {
+    for (var width = 500.0; width <= 1200; width += 50) {
+      await tester.pumpWidget(const SizedBox());
+      await _pumpPagerGrid(
+        tester,
+        items: _people(20000),
+        size: Size(width, 700),
+      );
+
+      final current = find.byKey(const ValueKey('rdg-pager-page-1'));
+      if (current.evaluate().isEmpty) continue;
+      expect(tester.getRect(current).width, 36, reason: 'at $width');
+    }
   });
 
   testWidgets('narrow width shows fewer page number buttons', (tester) async {

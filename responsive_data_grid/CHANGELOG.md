@@ -3,6 +3,8 @@
 ## [3.0.4] - December 21st, 2026
 
 - Column header titles are centred by default. Set `ColumnHeader.alignment` to `AlignmentDirectional.centerStart` for the old left alignment, or `centerEnd` to put a title at the right, before the sort and menu buttons (#171).
+- A narrow pager keeps previous, next, the whole range label and the page size, and drops the first and last buttons and the page numbers. The range shrinks to fit rather than being cut off (#172).
+- Page numbers are no longer shrunk on a wide pager.
 
 ## [3.0.3] - December 21st, 2026
 
