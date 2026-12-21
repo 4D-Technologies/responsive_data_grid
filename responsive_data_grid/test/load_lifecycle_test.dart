@@ -39,6 +39,7 @@ Future<void> _pump(
   GridStateSnapshot? snapshot,
   GlobalKey<ResponsiveDataGridState<_Row>>? gridKey,
   List<Object>? reported,
+  bool grouped = false,
 }) async {
   tester.view.physicalSize = const Size(900, 700);
   tester.view.devicePixelRatio = 1;
@@ -52,6 +53,17 @@ Future<void> _pump(
           pagingMode: mode,
           pageSize: 10,
           initialState: snapshot,
+          initialLoadCriteria: grouped
+              ? LoadCriteria(
+                  groupBy: [
+                    GroupCriteria(
+                      fieldName: 'name',
+                      direction: OrderDirections.ascending,
+                      aggregates: const [],
+                    ),
+                  ],
+                )
+              : null,
           onLoadError: (error, _) => reported?.add(error),
           loadData: load,
           columns: _columns,
@@ -190,6 +202,129 @@ void main() {
 
     expect(skips.last, 10);
     expect(find.text('row 10'), findsOneWidget);
+  });
+
+  testWidgets('retry after overlapping refreshes reloads', (tester) async {
+    final key = GlobalKey<ResponsiveDataGridState<_Row>>();
+    final held = <Completer<ListResponse<_Row>?>>[];
+    final criteria = <LoadCriteria>[];
+    var hold = false;
+    await _pump(tester, (c) async {
+      criteria.add(c);
+      if (!hold) return _page(c);
+      held.add(Completer());
+      return held.last.future;
+    }, gridKey: key);
+    await _settle(tester);
+
+    hold = true;
+    final older = key.currentState!.setSearch('a');
+    final newer = key.currentState!.setSearch('ab');
+    held.first.complete(_page(criteria[1]));
+    await older;
+    held.last.completeError(StateError('down'));
+    await newer;
+    await _settle(tester);
+
+    hold = false;
+    final before = criteria.length;
+    await tester.tap(find.text(LocalizedMessages.retry));
+    await _settle(tester);
+
+    expect(criteria.length, before + 1);
+    expect(find.text(LocalizedMessages.retry), findsNothing);
+  });
+
+  testWidgets('a failure from a replaced load shows nothing', (tester) async {
+    final key = GlobalKey<ResponsiveDataGridState<_Row>>();
+    final held = <Completer<ListResponse<_Row>?>>[];
+    final criteria = <LoadCriteria>[];
+    var hold = false;
+    await _pump(tester, (c) async {
+      criteria.add(c);
+      if (!hold) return _page(c);
+      held.add(Completer());
+      return held.last.future;
+    }, gridKey: key);
+    await _settle(tester);
+
+    hold = true;
+    final older = key.currentState!.setSearch('a');
+    final newer = key.currentState!.setSearch('ab');
+    held.last.complete(_page(criteria.last));
+    await newer;
+    held.first.completeError(StateError('down'));
+    await older;
+    await _settle(tester);
+
+    expect(find.text(LocalizedMessages.retry), findsNothing);
+    expect(find.text('row 0'), findsOneWidget);
+  });
+
+  testWidgets('a failed restoreState offers retry for the saved page', (
+    tester,
+  ) async {
+    final key = GlobalKey<ResponsiveDataGridState<_Row>>();
+    final skips = <int?>[];
+    var fail = false;
+    await _pump(tester, (c) async {
+      skips.add(c.skip);
+      if (fail) throw StateError('down');
+      return _page(c);
+    }, gridKey: key);
+    await _settle(tester);
+
+    fail = true;
+    key.currentState!.restoreState(_snapshot);
+    await _settle(tester);
+    expect(tester.takeException(), isNull);
+
+    fail = false;
+    await tester.tap(find.text(LocalizedMessages.retry));
+    await _settle(tester);
+
+    expect(skips.last, 10);
+    expect(find.text('row 10'), findsOneWidget);
+  });
+
+  testWidgets('grouped infinite scroll retry loads the failed page', (
+    tester,
+  ) async {
+    var fail = true;
+    var calls = 0;
+    await _pump(
+      tester,
+      (c) async {
+        calls++;
+        if (fail) throw StateError('down');
+        return ListResponse<_Row>(
+          totalCount: 1,
+          items: const [_Row('row 0')],
+          groups: const [
+            GroupResult(
+              fieldName: 'name',
+              value: 'row 0',
+              aggregates: [],
+              subGroups: [],
+            ),
+          ],
+          aggregates: const [],
+        );
+      },
+      mode: PagingMode.infiniteScroll,
+      grouped: true,
+    );
+    await _settle(tester);
+    expect(find.text(LocalizedMessages.retry), findsWidgets);
+
+    fail = false;
+    final before = calls;
+    await tester.tap(find.text(LocalizedMessages.retry).last);
+    await _settle(tester);
+
+    expect(calls, greaterThan(before));
+    expect(find.text(LocalizedMessages.retry), findsNothing);
+    expect(find.textContaining('row 0'), findsWidgets);
   });
 
   testWidgets('infinite scroll retry loads the failed page', (tester) async {

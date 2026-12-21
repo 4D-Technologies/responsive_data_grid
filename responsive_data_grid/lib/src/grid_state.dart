@@ -934,6 +934,8 @@ class ResponsiveDataGridState<TItem extends Object>
     );
 
     final loadId = _loadId;
+    // Read before the await: an older load finishing clears the flag.
+    final refreshing = _bypassPageCache;
     try {
       await fetchPage(pageNumber, false);
     } catch (error) {
@@ -941,7 +943,7 @@ class ResponsiveDataGridState<TItem extends Object>
         loadError = error;
         // A failed refresh retries as a refresh: the cached page is from the
         // old criteria.
-        _retryLoad = _bypassPageCache
+        _retryLoad = refreshing
             ? refreshData
             : () => setPage(pageNumber);
       }

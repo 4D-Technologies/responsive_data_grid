@@ -110,8 +110,10 @@ class _ResponsiveGridInfiniteScrollBodyWidgetState<TItem extends Object>
 
   Future<List<TItem>> _fetchRows(int page) async {
     try {
+      final loadId = widget.gridState._loadId;
       final response = await widget.gridState.fetchPage(page, false);
-      if (mounted) {
+      // A refresh since then owns the controller.
+      if (mounted && loadId == widget.gridState._loadId) {
         _rowController.value = _rowController.value.copyWith(
           hasNextPage: page < _pageCount(),
         );
@@ -124,8 +126,10 @@ class _ResponsiveGridInfiniteScrollBodyWidgetState<TItem extends Object>
 
   Future<List<_GroupedInfiniteEntry<TItem>>> _fetchGroups(int page) async {
     try {
+      final loadId = widget.gridState._loadId;
       final response = await widget.gridState.fetchPage(page, false);
-      if (mounted) {
+      // A refresh since then owns the controller.
+      if (mounted && loadId == widget.gridState._loadId) {
         _groupController.value = _groupController.value.copyWith(
           hasNextPage: page < _pageCount(),
         );
