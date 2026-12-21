@@ -45,6 +45,11 @@ Future<void> _resize(WidgetTester tester, double width) async {
   await tester.pumpAndSettle();
 }
 
+ScrollPosition _horizontal(WidgetTester tester) => tester
+    .stateList<ScrollableState>(find.byType(Scrollable))
+    .firstWhere((s) => axisDirectionToAxis(s.axisDirection) == Axis.horizontal)
+    .position;
+
 void main() {
   setUp(() {
     final view = TestWidgetsFlutterBinding.ensureInitialized()
@@ -96,12 +101,7 @@ void main() {
         await _resize(tester, 400);
         await tester.pumpWidget(_grid(frozen: true, direction: direction));
         await tester.pumpAndSettle();
-        final scroll = tester
-            .stateList<ScrollableState>(find.byType(Scrollable))
-            .firstWhere(
-              (s) => axisDirectionToAxis(s.axisDirection) == Axis.horizontal,
-            )
-            .position;
+        final scroll = _horizontal(tester);
         scroll.jumpTo(scroll.maxScrollExtent);
         await tester.pumpAndSettle();
 
@@ -113,12 +113,7 @@ void main() {
         await tester.pumpWidget(const SizedBox());
         await tester.pumpWidget(_grid(frozen: true, direction: direction));
         await tester.pumpAndSettle();
-        final fresh = tester
-            .stateList<ScrollableState>(find.byType(Scrollable))
-            .firstWhere(
-              (s) => axisDirectionToAxis(s.axisDirection) == Axis.horizontal,
-            )
-            .position;
+        final fresh = _horizontal(tester);
         fresh.jumpTo(fresh.maxScrollExtent);
         await tester.pumpAndSettle();
 
@@ -139,12 +134,7 @@ void main() {
     for (final width in [1300.0, 400.0]) {
       await _resize(tester, width);
 
-      final scroll = tester
-          .stateList<ScrollableState>(find.byType(Scrollable))
-          .firstWhere(
-            (s) => axisDirectionToAxis(s.axisDirection) == Axis.horizontal,
-          )
-          .position;
+      final scroll = _horizontal(tester);
       expect(scroll.maxScrollExtent, 0);
       for (var i = 0; i < 12; i++) {
         expect(
