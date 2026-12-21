@@ -180,8 +180,13 @@ void main() {
     key.currentState!.setColumnSort(columns().last, OrderDirections.ascending);
     await tester.pumpAndSettle();
 
+    const count = AggregateCriteria(
+      fieldName: 'name',
+      aggregation: Aggregations.count,
+    );
     final next = _columns();
     next.first
+      ..aggregations = [count]
       ..width = 200
       ..sortDirection = OrderDirections.descending
       ..filterRules.criteria = FilterCriteria<String>(
@@ -193,6 +198,7 @@ void main() {
     rebuild(() => given = next);
     await tester.pumpAndSettle();
 
+    expect(columns().first.aggregations, [count]);
     expect(columns().first.width, 200);
     expect(columns().first.sortDirection, OrderDirections.descending);
     expect(columns().first.filterRules.criteria?.values, ['G']);
