@@ -198,9 +198,7 @@ class PagerWidget extends StatelessWidget {
                         end: math.min(pageNumber * pageSize, totalCount),
                         total: totalCount,
                       );
-                final pickerExtent = 64 + gridTheme.pager.iconSize;
-                final chrome =
-                    iconExtent * 4 + (showPageSize ? pickerExtent : 0) + 120;
+                final chrome = iconExtent * 4 + (showPageSize ? 64 : 0) + 120;
                 final remaining = constraints.maxWidth - chrome;
                 final maxSlots = math.max(1, remaining ~/ pageExtent);
                 final pages = compactPagerPages(
@@ -305,11 +303,10 @@ class PagerWidget extends StatelessWidget {
                         enabled: setPageSize != null,
                         initialValue: pageSize,
                         onSelected: setPageSize,
+                        // No side padding: the arrow takes that room, so a
+                        // narrow pager is no wider than with the number alone.
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
+                          padding: const EdgeInsets.symmetric(vertical: 4),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -323,6 +320,7 @@ class PagerWidget extends StatelessWidget {
                               // The number's colour, not the buttons'.
                               Icon(
                                 Icons.arrow_drop_down,
+                                size: 16,
                                 color: gridTheme.pager.foreground,
                               ),
                             ],

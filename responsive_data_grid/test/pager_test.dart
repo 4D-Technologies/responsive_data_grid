@@ -446,6 +446,22 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the arrow adds no width to a narrow pager with large text', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await _pumpPagerGrid(
+      tester,
+      items: _people(20000),
+      pageSize: 100,
+      size: const Size(288, 640),
+    );
+
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('narrow width shows fewer page number buttons', (tester) async {
     await _pumpPagerGrid(
       tester,
