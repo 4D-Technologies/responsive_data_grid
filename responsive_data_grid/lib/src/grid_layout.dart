@@ -9,6 +9,10 @@ class GridTableLayout extends InheritedWidget {
   final List<int> stickyIndexes;
   final double detailGutter;
 
+  /// Fires after the horizontal viewport changes size. The scroll position
+  /// only notifies when it scrolls, and a build reads it from before layout.
+  final Listenable? viewportChanges;
+
   const GridTableLayout({
     super.key,
     required this.contentWidth,
@@ -16,6 +20,7 @@ class GridTableLayout extends InheritedWidget {
     this.frozenCount = 0,
     this.stickyIndexes = const [],
     this.detailGutter = 0,
+    this.viewportChanges,
     required super.child,
   });
 
@@ -53,6 +58,13 @@ class GridTableLayout extends InheritedWidget {
     }
     return true;
   }
+}
+
+Listenable _scrollAndViewport(BuildContext context, ScrollPosition position) {
+  return Listenable.merge([
+    position,
+    GridTableLayout.maybeOf(context)?.viewportChanges,
+  ]);
 }
 
 double clampGridHeight(
@@ -603,7 +615,7 @@ class GridTableRow extends StatelessWidget {
 
     if (scrollable == null) return stackFor(extras());
     return AnimatedBuilder(
-      animation: scrollable.position,
+      animation: _scrollAndViewport(context, scrollable.position),
       builder: (context, _) => stackFor(extras()),
     );
   }
@@ -634,7 +646,7 @@ class GridTableRow extends StatelessWidget {
     }
     final totalWidth = widths.fold<double>(0, (sum, width) => sum + width);
     return AnimatedBuilder(
-      animation: position,
+      animation: _scrollAndViewport(context, position),
       builder: (context, _) {
         if (!position.hasContentDimensions || position.maxScrollExtent <= 0.5) {
           return _fullScrollingRow(frozenWidth, sticky);
@@ -812,7 +824,7 @@ class PinToHorizontalViewport extends StatelessWidget {
     }
 
     return AnimatedBuilder(
-      animation: scrollable.position,
+      animation: _scrollAndViewport(context, scrollable.position),
       builder: (context, child) {
         final offset = scrollable.position.pixels;
         final dx = Directionality.of(context) == TextDirection.rtl

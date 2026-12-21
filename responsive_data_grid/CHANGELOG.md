@@ -1,5 +1,9 @@
 # Change Log
 
+## [3.0.2] - December 21st, 2026
+
+- A grid that gets wider (window resize, rotation, a side panel closing) no longer leaves columns blank in `GridLayoutMode.fixed`, and frozen columns, sticky columns and pinned group titles follow the new width (#163).
+
 ## [3.0.1] - December 20th, 2026
 
 - Leaving a grid while it is loading no longer throws, and a load that finishes or fails afterwards is ignored; `onLoadError` is not called for it (#157).
