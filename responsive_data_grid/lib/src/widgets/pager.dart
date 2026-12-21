@@ -320,7 +320,11 @@ class PagerWidget extends StatelessWidget {
                                 ),
                               ),
                               // Without it the number reads as a stray one.
-                              const Icon(Icons.arrow_drop_down),
+                              // The number's colour, not the buttons'.
+                              Icon(
+                                Icons.arrow_drop_down,
+                                color: gridTheme.pager.foreground,
+                              ),
                             ],
                           ),
                         ),
