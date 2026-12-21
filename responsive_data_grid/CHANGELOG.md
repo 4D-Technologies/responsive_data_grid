@@ -5,7 +5,7 @@
 - Leaving a grid while it is loading no longer throws, and a load that finishes or fails afterwards is ignored; `onLoadError` is not called for it (#157).
 - Retry repeats the load that failed: a failed page stays on that page, a failed filter or sort loads page 1 again, and infinite scroll loads the missing page (#157).
 - A failed `initialState` / `restoreState` load shows the error with Retry instead of loading forever (#157).
-- Hidden, pinned, sticky, resized, sorted and filtered columns and chosen aggregations survive a parent rebuild that passes new column objects with the same field names (#158). A value the parent changes on a column still wins. A column menu left open across a rebuild applies to the new column.
+- Hidden, pinned, sticky, resized, sorted and filtered columns and chosen aggregations survive a parent rebuild that passes new column objects with the same field names (#158). A value the parent changes on a column still wins. A column menu left open across a rebuild applies to the new column, including the number filter.
 
 ## [3.0.0] - December 20th, 2026
 

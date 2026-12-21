@@ -49,32 +49,39 @@ class ResponsiveDataGridState<TItem extends Object>
     });
   }
 
-  /// Each column object last seen, with what the parent declared on it.
-  final _declared = <String, _ColumnChoices<TItem>>{};
+  /// What the parent declared on each column object, read before the grid
+  /// writes to it.
+  final _declaredBy = Expando<_ColumnChoices<TItem>>();
+
+  /// The column object in use for each field.
+  final _inUse = <String, _ColumnChoices<TItem>>{};
 
   /// The column menu, resizing and filtering write to the column objects. A
-  /// parent that builds new ones keeps those choices, except for a value the
+  /// parent that passes other ones keeps those choices, except for a value the
   /// parent itself changed.
   void _carryColumnChoices() {
+    var parentSorted = false;
     for (final column in widget.columns) {
-      final previous = _declared[column.fieldName];
+      final previous = _inUse[column.fieldName];
       if (identical(previous?.column, column)) continue;
-      final declared = _ColumnChoices<TItem>(column);
-      if (previous != null &&
-          previous.column.runtimeType == column.runtimeType) {
-        previous.carryTo(column, declared);
+      final declared = _declaredBy[column] ??= _ColumnChoices<TItem>(column);
+      _inUse[column.fieldName] = declared;
+      if (previous == null ||
+          previous.column.runtimeType != column.runtimeType) {
+        continue;
       }
-      _declared[column.fieldName] = declared;
+      previous.carryTo(declared);
+      parentSorted |=
+          declared.sortDirection != previous.sortDirection &&
+          declared.sortDirection != OrderDirections.notSet;
+    }
+    // One sort at a time: a sort the parent sets replaces the user's.
+    if (parentSorted && widget.sortable == SortableOptions.single) {
+      for (final column in widget.columns) {
+        column.sortDirection = _inUse[column.fieldName]!.sortDirection;
+      }
     }
   }
-
-  /// The current object for [column]. An open column menu can hold one from
-  /// before the parent rebuilt.
-  GridColumn<TItem, dynamic> _current(GridColumn<TItem, dynamic> column) =>
-      widget.columns
-          .where((c) => c.fieldName == column.fieldName)
-          .firstOrDefault() ??
-      column;
 
   /// Columns shown at the current breakpoint, in display order.
   List<GridColumn<TItem, dynamic>> get layoutColumns {
@@ -108,7 +115,12 @@ class ResponsiveDataGridState<TItem extends Object>
     OrderDirections direction,
   ) {
     if (widget.sortable == SortableOptions.none) return;
-    final current = _current(column);
+    // The caller can hold a column from before the parent rebuilt.
+    final current =
+        widget.columns
+            .where((c) => c.fieldName == column.fieldName)
+            .firstOrDefault() ??
+        column;
     current.sortDirection = direction;
     _updateOrderByCriteria(current);
   }
@@ -1498,25 +1510,27 @@ class _ColumnChoices<TItem extends Object> {
   final FilterCriteria<dynamic>? criteria;
   final List<AggregateCriteria> aggregations;
 
-  /// Copies the current values of [column] onto [next], wherever [declared]
-  /// says the parent did not change what it declares.
-  void carryTo(
-    GridColumn<TItem, dynamic> next,
-    _ColumnChoices<TItem> declared,
-  ) {
-    if (declared.visible == visible) next.visible = column.visible;
-    if (declared.frozen == frozen) next.frozen = column.frozen;
-    if (declared.sticky == sticky) next.sticky = column.sticky;
-    if (declared.width == width) next.width = column.width;
-    if (declared.maxWidth == maxWidth) next.maxWidth = column.maxWidth;
-    if (declared.sortDirection == sortDirection) {
-      next.sortDirection = column.sortDirection;
-    }
-    if (declared.criteria == criteria) {
-      next.filterRules.criteria = column.filterRules.criteria;
-    }
-    if (listEquals(declared.aggregations, aggregations)) {
-      next.aggregations = List.of(column.aggregations);
-    }
+  /// Sets the column of [next] to the values in use here, and to what [next]
+  /// declares wherever the parent changed it.
+  void carryTo(_ColumnChoices<TItem> next) {
+    final target = next.column;
+    target.visible = next.visible == visible ? column.visible : next.visible;
+    target.frozen = next.frozen == frozen ? column.frozen : next.frozen;
+    target.sticky = next.sticky == sticky ? column.sticky : next.sticky;
+    target.width = next.width == width ? column.width : next.width;
+    target.maxWidth = next.maxWidth == maxWidth
+        ? column.maxWidth
+        : next.maxWidth;
+    target.sortDirection = next.sortDirection == sortDirection
+        ? column.sortDirection
+        : next.sortDirection;
+    target.filterRules.criteria = next.criteria == criteria
+        ? column.filterRules.criteria
+        : next.criteria;
+    target.aggregations = List.of(
+      listEquals(next.aggregations, aggregations)
+          ? column.aggregations
+          : next.aggregations,
+    );
   }
 }

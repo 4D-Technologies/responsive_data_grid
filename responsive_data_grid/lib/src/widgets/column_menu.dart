@@ -15,7 +15,6 @@ class ColumnMenu<T extends Object> extends DropDownViewWidget {
   });
 
   void updateAggregations(AggregateCriteria aggregation, bool selected) {
-    final column = gridState._current(this.column);
     if (selected) {
       if (column.aggregations.any((a) => a == aggregation)) return;
 
@@ -193,9 +192,8 @@ class ColumnMenu<T extends Object> extends DropDownViewWidget {
               child: TextButton.icon(
                 style: itemStyle,
                 onPressed: () {
-                  final current = gridState._current(column);
-                  current.aggregations.clear();
-                  current.filterRules.criteria = null;
+                  column.aggregations.clear();
+                  column.filterRules.criteria = null;
                   close(context);
                   gridState.refreshData();
                 },

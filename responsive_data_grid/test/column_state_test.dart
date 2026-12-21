@@ -33,11 +33,13 @@ void main() {
   final key = GlobalKey<ResponsiveDataGridState<_Row>>();
   late StateSetter rebuild;
   var ageVisible = true;
+  List<GridColumn<_Row, dynamic>>? given;
 
   Future<List<GridColumn<_Row, dynamic>> Function()> pump(
     WidgetTester tester,
   ) async {
     ageVisible = true;
+    given = null;
     tester.view.physicalSize = const Size(900, 700);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -48,7 +50,7 @@ void main() {
           body: StatefulBuilder(
             builder: (context, setState) {
               rebuild = setState;
-              current = _columns(ageVisible: ageVisible);
+              current = given ?? _columns(ageVisible: ageVisible);
               return ResponsiveDataGrid<_Row>.clientSide(
                 key: key,
                 items: _rows,
@@ -149,5 +151,86 @@ void main() {
     expect(columns().last.filterRules.criteria?.values, [45]);
     expect(find.text('Grace'), findsOneWidget);
     expect(find.text('Ada'), findsNothing);
+  });
+
+  testWidgets('sticky, max width and aggregations survive too', (tester) async {
+    final columns = await pump(tester);
+    const count = AggregateCriteria(
+      fieldName: 'age',
+      aggregation: Aggregations.count,
+    );
+    key.currentState!.setColumnWidth('age', 900, userResize: true);
+    columns().last
+      ..sticky = true
+      ..maxWidth = 900
+      ..aggregations = [count];
+
+    await rebuildParent(tester);
+
+    expect(columns().last.sticky, isTrue);
+    expect(columns().last.maxWidth, 900);
+    expect(columns().last.aggregations, [count]);
+  });
+
+  testWidgets('a filter, sort or width the parent changes wins', (
+    tester,
+  ) async {
+    final columns = await pump(tester);
+    key.currentState!.setColumnWidth('name', 123);
+    key.currentState!.setColumnSort(columns().last, OrderDirections.ascending);
+    await tester.pumpAndSettle();
+
+    final next = _columns();
+    next.first
+      ..width = 200
+      ..sortDirection = OrderDirections.descending
+      ..filterRules.criteria = FilterCriteria<String>(
+        fieldName: 'name',
+        op: Operators.and,
+        logicalOperator: Logic.contains,
+        values: ['G'],
+      );
+    rebuild(() => given = next);
+    await tester.pumpAndSettle();
+
+    expect(columns().first.width, 200);
+    expect(columns().first.sortDirection, OrderDirections.descending);
+    expect(columns().first.filterRules.criteria?.values, ['G']);
+    // One sort at a time.
+    expect(columns().last.sortDirection, OrderDirections.notSet);
+  });
+
+  testWidgets('going back to earlier column objects keeps the newer choice', (
+    tester,
+  ) async {
+    final first = _columns();
+    final second = _columns();
+    await pump(tester);
+    rebuild(() => given = first);
+    await tester.pumpAndSettle();
+    key.currentState!.setColumnVisible('age', false);
+    rebuild(() => given = second);
+    await tester.pumpAndSettle();
+    expect(second.last.visible, isFalse);
+    key.currentState!.setColumnVisible('age', true);
+    rebuild(() => given = first);
+    await tester.pumpAndSettle();
+
+    expect(first.last.visible, isTrue);
+    expect(find.text('Age'), findsOneWidget);
+  });
+
+  testWidgets('restored column state survives a rebuild', (tester) async {
+    final columns = await pump(tester);
+    final grid = key.currentState!;
+    grid.setColumnVisible('age', false);
+    final hidden = grid.captureState();
+    grid.setColumnVisible('age', true);
+    grid.restoreState(hidden);
+    await tester.pumpAndSettle();
+
+    await rebuildParent(tester);
+
+    expect(columns().last.visible, isFalse);
   });
 }
