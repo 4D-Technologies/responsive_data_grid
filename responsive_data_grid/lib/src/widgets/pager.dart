@@ -119,6 +119,14 @@ class PagerWidget extends StatelessWidget {
       totalCount: totalCount,
       pageSize: pageSize,
     );
+    // A page number past the count keeps the arrows, as the way back.
+    final onePage = pageCount <= 1 && pageNumber <= 1;
+    // With one page, only a smaller page size can change anything.
+    if (onePage &&
+        (pageSizeOptions.isEmpty ||
+            totalCount <= pageSizeOptions.reduce(math.min))) {
+      return const SizedBox.shrink();
+    }
     final atStart = pageCount <= 0 || pageNumber <= 1;
     final atEnd = pageCount <= 0 || pageNumber >= pageCount;
     final gridTheme = ResponsiveDataGridTheme.of(context);
@@ -196,79 +204,83 @@ class PagerWidget extends StatelessWidget {
 
                 return Row(
                   children: [
-                    GridChromeIconButton(
-                      tooltip: l10n.firstPage,
-                      onPressed: atStart ? null : () => setPage(1),
-                      icon: Icon(gridTheme.pager.firstIcon),
-                      color: gridTheme.pager.iconColor,
-                      disabledColor: gridTheme.pager.disabledIconColor,
-                      size: gridTheme.pager.iconSize,
-                      extent: iconExtent,
-                    ),
-                    GridChromeIconButton(
-                      tooltip: l10n.previousPage,
-                      onPressed: atStart
-                          ? null
-                          : () => setPage(math.max(1, pageNumber - 1)),
-                      icon: Icon(gridTheme.pager.previousIcon),
-                      color: gridTheme.pager.iconColor,
-                      disabledColor: gridTheme.pager.disabledIconColor,
-                      size: gridTheme.pager.iconSize,
-                      extent: iconExtent,
-                    ),
-                    Flexible(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            for (final page in pages)
-                              if (page == null)
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 2,
-                                  ),
-                                  child: Text(
-                                    '…',
-                                    style: gridTheme.pager.textStyle.copyWith(
-                                      color: gridTheme.pager.foreground,
+                    if (!onePage) ...[
+                      GridChromeIconButton(
+                        tooltip: l10n.firstPage,
+                        onPressed: atStart ? null : () => setPage(1),
+                        icon: Icon(gridTheme.pager.firstIcon),
+                        color: gridTheme.pager.iconColor,
+                        disabledColor: gridTheme.pager.disabledIconColor,
+                        size: gridTheme.pager.iconSize,
+                        extent: iconExtent,
+                      ),
+                      GridChromeIconButton(
+                        tooltip: l10n.previousPage,
+                        onPressed: atStart
+                            ? null
+                            : () => setPage(math.max(1, pageNumber - 1)),
+                        icon: Icon(gridTheme.pager.previousIcon),
+                        color: gridTheme.pager.iconColor,
+                        disabledColor: gridTheme.pager.disabledIconColor,
+                        size: gridTheme.pager.iconSize,
+                        extent: iconExtent,
+                      ),
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              for (final page in pages)
+                                if (page == null)
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 2,
                                     ),
+                                    child: Text(
+                                      '…',
+                                      style: gridTheme.pager.textStyle.copyWith(
+                                        color: gridTheme.pager.foreground,
+                                      ),
+                                    ),
+                                  )
+                                else
+                                  _PagerPageButton(
+                                    page: page,
+                                    selected: page == pageNumber,
+                                    gridTheme: gridTheme,
+                                    onPressed: page == pageNumber
+                                        ? null
+                                        : () => setPage(page),
                                   ),
-                                )
-                              else
-                                _PagerPageButton(
-                                  page: page,
-                                  selected: page == pageNumber,
-                                  gridTheme: gridTheme,
-                                  onPressed: page == pageNumber
-                                      ? null
-                                      : () => setPage(page),
-                                ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                    GridChromeIconButton(
-                      tooltip: l10n.nextPage,
-                      onPressed: atEnd
-                          ? null
-                          : () => setPage(math.min(pageCount, pageNumber + 1)),
-                      icon: Icon(gridTheme.pager.nextIcon),
-                      color: gridTheme.pager.iconColor,
-                      disabledColor: gridTheme.pager.disabledIconColor,
-                      size: gridTheme.pager.iconSize,
-                      extent: iconExtent,
-                    ),
-                    GridChromeIconButton(
-                      tooltip: l10n.lastPage,
-                      onPressed: atEnd ? null : () => setPage(pageCount),
-                      icon: Icon(gridTheme.pager.lastIcon),
-                      color: gridTheme.pager.iconColor,
-                      disabledColor: gridTheme.pager.disabledIconColor,
-                      size: gridTheme.pager.iconSize,
-                      extent: iconExtent,
-                    ),
+                      GridChromeIconButton(
+                        tooltip: l10n.nextPage,
+                        onPressed: atEnd
+                            ? null
+                            : () => setPage(math.min(pageCount, pageNumber + 1)),
+                        icon: Icon(gridTheme.pager.nextIcon),
+                        color: gridTheme.pager.iconColor,
+                        disabledColor: gridTheme.pager.disabledIconColor,
+                        size: gridTheme.pager.iconSize,
+                        extent: iconExtent,
+                      ),
+                      GridChromeIconButton(
+                        tooltip: l10n.lastPage,
+                        onPressed: atEnd ? null : () => setPage(pageCount),
+                        icon: Icon(gridTheme.pager.lastIcon),
+                        color: gridTheme.pager.iconColor,
+                        disabledColor: gridTheme.pager.disabledIconColor,
+                        size: gridTheme.pager.iconSize,
+                        extent: iconExtent,
+                      ),
+                    ],
                     Flexible(
+                      // Alone, the range still sits at the end.
+                      fit: onePage ? FlexFit.tight : FlexFit.loose,
                       child: Text(
                         rangeLabel,
                         textAlign: TextAlign.end,

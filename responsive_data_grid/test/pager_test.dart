@@ -71,7 +71,9 @@ int _pageButtonCount(WidgetTester tester) {
       .byWidgetPredicate(
         (widget) =>
             widget.key is ValueKey<String> &&
-            (widget.key as ValueKey<String>).value.startsWith('rdg-pager-page-'),
+            (widget.key as ValueKey<String>).value.startsWith(
+              'rdg-pager-page-',
+            ),
       )
       .evaluate()
       .length;
@@ -87,38 +89,55 @@ void main() {
     });
 
     test('returns every page when they fit', () {
-      expect(
-        compactPagerPages(pageCount: 5, currentPage: 3, maxSlots: 7),
-        [1, 2, 3, 4, 5],
-      );
+      expect(compactPagerPages(pageCount: 5, currentPage: 3, maxSlots: 7), [
+        1,
+        2,
+        3,
+        4,
+        5,
+      ]);
     });
 
     test('keeps a window around the current page with ellipses', () {
-      expect(
-        compactPagerPages(pageCount: 20, currentPage: 10, maxSlots: 7),
-        [1, null, 9, 10, 11, null, 20],
-      );
+      expect(compactPagerPages(pageCount: 20, currentPage: 10, maxSlots: 7), [
+        1,
+        null,
+        9,
+        10,
+        11,
+        null,
+        20,
+      ]);
     });
 
     test('does not ellipsize the start when current is near page 1', () {
-      expect(
-        compactPagerPages(pageCount: 20, currentPage: 1, maxSlots: 7),
-        [1, 2, 3, 4, 5, null, 20],
-      );
+      expect(compactPagerPages(pageCount: 20, currentPage: 1, maxSlots: 7), [
+        1,
+        2,
+        3,
+        4,
+        5,
+        null,
+        20,
+      ]);
     });
 
     test('does not ellipsize the end when current is near the last page', () {
-      expect(
-        compactPagerPages(pageCount: 20, currentPage: 20, maxSlots: 7),
-        [1, null, 16, 17, 18, 19, 20],
-      );
+      expect(compactPagerPages(pageCount: 20, currentPage: 20, maxSlots: 7), [
+        1,
+        null,
+        16,
+        17,
+        18,
+        19,
+        20,
+      ]);
     });
 
     test('never returns more items than maxSlots', () {
-      expect(
-        compactPagerPages(pageCount: 20, currentPage: 10, maxSlots: 1),
-        [10],
-      );
+      expect(compactPagerPages(pageCount: 20, currentPage: 10, maxSlots: 1), [
+        10,
+      ]);
       expect(
         compactPagerPages(pageCount: 20, currentPage: 10, maxSlots: 3).length,
         lessThanOrEqualTo(3),
@@ -188,20 +207,11 @@ void main() {
     expect(find.text('11–15 of 15'), findsOneWidget);
   });
 
-  testWidgets('empty dataset does not navigate to page 0', (tester) async {
+  testWidgets('empty dataset shows no pager', (tester) async {
     await _pumpPagerGrid(tester, items: const []);
 
-    expect(find.text('0–0 of 0'), findsOneWidget);
+    expect(find.byKey(const ValueKey('rdg-pager')), findsNothing);
     expect(tester.takeException(), isNull);
-
-    await tester.tap(find.byTooltip('Last page'));
-    await tester.pump();
-    await tester.tap(find.byTooltip('Next page'));
-    await tester.pump();
-
-    expect(find.text('0–0 of 0'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-    expect(find.text('0 / 0'), findsNothing);
   });
 
   testWidgets('page-size selector reloads the first page', (tester) async {
@@ -246,6 +256,33 @@ void main() {
     expect(find.text('79,801–80,000 of 98,186'), findsOneWidget);
   });
 
+  for (final (rows, range) in [(0, null), (10, null), (11, '1–11 of 11')]) {
+    testWidgets('one page of $rows rows', (tester) async {
+      await _pumpPagerGrid(tester, items: _people(rows), pageSize: 100);
+      await tester.pumpAndSettle();
+
+      expect(find.byTooltip(GridLocalizations.en.nextPage), findsNothing);
+      expect(find.byTooltip(GridLocalizations.en.firstPage), findsNothing);
+      expect(find.byKey(const ValueKey('rdg-pager-page-1')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('rdg-pager')),
+        range == null ? findsNothing : findsOneWidget,
+      );
+      if (range != null) {
+        expect(find.text(range), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('rdg-pager-page-size')),
+          findsOneWidget,
+        );
+        expect(
+          tester.getRect(find.text(range)).right,
+          greaterThan(700),
+          reason: 'the range stays at the end',
+        );
+      }
+    });
+  }
+
   testWidgets('narrow width shows fewer page number buttons', (tester) async {
     await _pumpPagerGrid(
       tester,
@@ -273,10 +310,12 @@ void main() {
     await _pumpPagerGrid(tester, items: _people(30), pageSize: 10);
 
     final pagerChild = tester.element(
-      find.descendant(
-        of: find.byKey(const ValueKey('rdg-pager')),
-        matching: find.byType(Row),
-      ).first,
+      find
+          .descendant(
+            of: find.byKey(const ValueKey('rdg-pager')),
+            matching: find.byType(Row),
+          )
+          .first,
     );
     Focus.of(pagerChild).requestFocus();
     await tester.pump();

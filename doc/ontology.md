@@ -58,6 +58,16 @@ Paths are in `responsive_data_grid/`.
 | Carrying choices | `_carryColumnChoices` in `lib/src/grid_state.dart` |
 | Tests | `test/column_state_test.dart` |
 
+## Pager
+
+- One page or none: no arrows and no page numbers. The range and page size
+  stay only while a smaller size would page the rows; otherwise no pager.
+
+| What | Where |
+| --- | --- |
+| The pager | `PagerWidget` in `lib/src/widgets/pager.dart` |
+| Tests | `test/pager_test.dart` |
+
 ## Filters
 
 - The grid, the .NET library and `toOdata()` must select the same rows

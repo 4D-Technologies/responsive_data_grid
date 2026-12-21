@@ -39,6 +39,8 @@ Future<ResponsiveDataGridState<_Person>> _pump(
             maxHeight: maxHeight,
             pagingMode: pagingMode,
             initialState: initialState,
+            // Three rows keep a one-page pager while size 2 would page them.
+            pageSizeOptions: const [2, 10],
             items: const [
               _Person(1, 'Ada'),
               _Person(2, 'Grace'),
