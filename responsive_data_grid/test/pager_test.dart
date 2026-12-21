@@ -316,6 +316,35 @@ void main() {
     });
   }
 
+  testWidgets('a one-page pager leaves keys alone', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => PagerWidget(
+              pageNumber: 1,
+              totalCount: 11,
+              pageSize: 100,
+              pageSizeOptions: const [10, 100],
+              setPage: (_) {},
+              theme: Theme.of(context),
+            ),
+          ),
+        ),
+      ),
+    );
+    final pager = tester.widget<Focus>(find.byKey(const ValueKey('rdg-pager')));
+    final result = pager.onKeyEvent!(
+      FocusNode(),
+      const KeyDownEvent(
+        physicalKey: PhysicalKeyboardKey.arrowLeft,
+        logicalKey: LogicalKeyboardKey.arrowLeft,
+        timeStamp: Duration.zero,
+      ),
+    );
+    expect(result, KeyEventResult.ignored);
+  });
+
   testWidgets('no size options and one page shows no pager', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -337,7 +366,9 @@ void main() {
     expect(find.byKey(const ValueKey('rdg-pager')), findsNothing);
   });
 
-  testWidgets('the pager stays while a new page size loads', (tester) async {
+  testWidgets('the pager stays while a new page size loads and if it fails', (
+    tester,
+  ) async {
     final held = <Completer<ListResponse<_Person>?>>[];
     final people = _people(60);
     ListResponse<_Person> page() => ListResponse<_Person>(
@@ -375,8 +406,9 @@ void main() {
 
     expect(held, hasLength(1));
     expect(find.byKey(const ValueKey('rdg-pager')), findsOneWidget);
-    held.single.complete(page());
+    held.single.completeError(Exception('offline'));
     await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('rdg-pager')), findsOneWidget);
   });
 
   testWidgets('narrow width shows fewer page number buttons', (tester) async {

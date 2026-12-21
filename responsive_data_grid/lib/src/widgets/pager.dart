@@ -140,10 +140,11 @@ class PagerWidget extends StatelessWidget {
     return Focus(
       key: const ValueKey('rdg-pager'),
       autofocus: false,
-      // With one page there is nothing for the keys to do.
+      // With one page there is nothing to focus.
       canRequestFocus: !onePage,
       onKeyEvent: (node, event) {
-        if (event is! KeyDownEvent) return KeyEventResult.ignored;
+        // Keys also bubble up from the page-size picker.
+        if (onePage || event is! KeyDownEvent) return KeyEventResult.ignored;
         if (event.logicalKey == LogicalKeyboardKey.arrowLeft) {
           if (!atStart) setPage(previous);
           return KeyEventResult.handled;

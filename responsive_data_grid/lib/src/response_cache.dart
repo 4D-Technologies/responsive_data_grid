@@ -65,7 +65,7 @@ class ResponseCache<TItem extends Object> {
       totalCount = kept.totalCount;
       _items = List<TItem>.of(kept.items);
     } else {
-      totalCount = 0;
+      // Its load failed: keep the total, so the pager does not vanish.
       _items = [];
     }
     _onCleared.add(null);
