@@ -1356,15 +1356,31 @@ class ResponsiveDataGridState<TItem extends Object>
                       contentWidth,
                       constraints.maxWidth,
                     );
-                    // A parent too short for a page has no room to give: the
-                    // scrollbar then lies over the table.
-                    final gutter =
-                        overflows && (!expandVertically || parentFitsPage)
+                    // The rows scroll, so they give up the room. A table too
+                    // short for its header and footer has none to give: the
+                    // scrollbar then lies over it.
+                    final gridTheme = ResponsiveDataGridTheme.of(context);
+                    final fixedExtent =
+                        gridHeaderExtent(
+                          theme: gridTheme,
+                          stacked: widget.headerGroups?.isNotEmpty ?? false,
+                        ) +
+                        (widget.filterable.usesRow
+                            ? gridFilterRowExtent(gridTheme)
+                            : 0) +
+                        (_dataCache.aggregates.isNotEmpty
+                            ? gridAggregatesFooterExtent(gridTheme)
+                            : 0);
+                    double gutterIn(double? height) =>
+                        overflows &&
+                            (height == null ||
+                                height >= fixedExtent + _scrollbarGutter)
                         ? _scrollbarGutter
                         : 0.0;
                     final media = MediaQuery.of(context);
-                    Widget scroller(double? height) =>
-                        NotificationListener<ScrollMetricsNotification>(
+                    Widget scroller(double? height) {
+                      final gutter = gutterIn(height);
+                      return NotificationListener<ScrollMetricsNotification>(
                           onNotification: (notification) {
                             // Depth 0 is this scroller, not one in a cell.
                             if (notification.depth == 0) {
@@ -1391,7 +1407,7 @@ class ResponsiveDataGridState<TItem extends Object>
                                     width: contentWidth,
                                     height: height == null
                                         ? null
-                                        : math.max(0, height - gutter),
+                                        : height - gutter,
                                     child: table,
                                   ),
                                 ),
@@ -1399,6 +1415,8 @@ class ResponsiveDataGridState<TItem extends Object>
                             ),
                           ),
                         );
+                    }
+
                     parts.add(
                       expandVertically
                           ? Expanded(

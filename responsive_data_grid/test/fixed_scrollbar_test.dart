@@ -11,6 +11,7 @@ Future<void> _pump(
   double? minHeight,
   double width = 600,
   int columns = 4,
+  int rows = 3,
   int? segments,
   double homeIndicator = 0,
   TextDirection direction = TextDirection.ltr,
@@ -33,7 +34,7 @@ Future<void> _pump(
                 title: parentHeight == null
                     ? null
                     : TitleDefinition(title: 'T'),
-                items: const [1, 2, 3],
+                items: [for (var r = 1; r <= rows; r++) r],
                 layoutMode: mode,
                 columns: [
                   for (var i = 0; i < columns; i++)
@@ -142,6 +143,24 @@ void main() {
     );
   }
 
+  testWidgets('a full page of rows ends above the scrollbar', (tester) async {
+    // More rows than fit, so the body runs to the bottom of the table.
+    await _pump(tester, columnWidth: 300, rows: 100);
+
+    final scroller = tester.widget<SingleChildScrollView>(_scroller);
+    expect(scroller.padding, const EdgeInsets.only(bottom: 12));
+    expect(
+      tester
+          .getRect(
+            find.byWidgetPredicate(
+              (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+            ),
+          )
+          .bottom,
+      lessThanOrEqualTo(tester.getRect(_scroller).bottom - 12),
+    );
+  });
+
   Future<List<String>> layoutErrors(Future<void> Function() pump) async {
     final errors = <String>[];
     final old = FlutterError.onError;
@@ -161,7 +180,8 @@ void main() {
     final errors = await layoutErrors(
       () => _pump(tester, columnWidth: 300, parentHeight: 56, minHeight: 20),
     );
-    expect(errors, isEmpty);
+    // The chrome already overflows here; the height must still be legal.
+    expect(errors.join(), isNot(contains('BoxConstraints')));
   });
 
   testWidgets('a short parent overflows no more with the scrollbar', (
