@@ -240,7 +240,7 @@ void main() {
       expect(lastUpdatedHeader.bottom, lessThan(filter.top + 1));
       expect(filter.left, lessThan(host.right));
       expect(filter.bottom, lessThan(firstBody.top + 1));
-      expect(firstBody.left, closeTo(nameHeader.left, 12));
+      expect(firstBody.left, closeTo(nameCell.left, 12));
       expect(pager.bottom, closeTo(host.bottom, 4));
     },
   );

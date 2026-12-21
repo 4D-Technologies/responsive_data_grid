@@ -146,8 +146,8 @@ void main() {
       expect(scroll.maxScrollExtent, 0);
       for (var i = 0; i < 12; i++) {
         expect(
-          tester.getTopLeft(find.text('R1C$i')).dx,
-          tester.getTopLeft(find.text('H$i')).dx,
+          tester.getTopLeft(find.byKey(ValueKey('rdg-cell-c$i-1'))).dx,
+          tester.getTopLeft(find.byKey(ValueKey('rdg-header-cell-c$i'))).dx,
         );
       }
     }

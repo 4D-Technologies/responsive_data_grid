@@ -1,5 +1,9 @@
 # Change Log
 
+## [3.0.4] - December 21st, 2026
+
+- Column header titles are centred by default. Set `ColumnHeader.alignment` to `AlignmentDirectional.centerStart` for the old left alignment, or `centerEnd` to put a title at the right, before the sort and menu buttons (#171).
+
 ## [3.0.3] - December 21st, 2026
 
 - `GridLayoutMode.fixed` no longer scrolls into empty space past columns that end up narrower than their segments, from a pixel width or `maxWidth` (#165).
