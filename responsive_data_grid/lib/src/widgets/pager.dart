@@ -198,7 +198,9 @@ class PagerWidget extends StatelessWidget {
                         end: math.min(pageNumber * pageSize, totalCount),
                         total: totalCount,
                       );
-                final chrome = iconExtent * 4 + (showPageSize ? 64 : 0) + 120;
+                final pickerExtent = 64 + gridTheme.pager.iconSize;
+                final chrome =
+                    iconExtent * 4 + (showPageSize ? pickerExtent : 0) + 120;
                 final remaining = constraints.maxWidth - chrome;
                 final maxSlots = math.max(1, remaining ~/ pageExtent);
                 final pages = compactPagerPages(
@@ -308,11 +310,18 @@ class PagerWidget extends StatelessWidget {
                             horizontal: 8,
                             vertical: 4,
                           ),
-                          child: Text(
-                            '$pageSize',
-                            style: gridTheme.pager.textStyle.copyWith(
-                              color: gridTheme.pager.foreground,
-                            ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                '$pageSize',
+                                style: gridTheme.pager.textStyle.copyWith(
+                                  color: gridTheme.pager.foreground,
+                                ),
+                              ),
+                              // Without it the number reads as a stray one.
+                              const Icon(Icons.arrow_drop_down),
+                            ],
                           ),
                         ),
                         itemBuilder: (context) => [

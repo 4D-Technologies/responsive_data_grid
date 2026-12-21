@@ -411,6 +411,26 @@ void main() {
     expect(find.byKey(const ValueKey('rdg-pager')), findsOneWidget);
   });
 
+  testWidgets('the page size picker has a dropdown arrow and fits a phone', (
+    tester,
+  ) async {
+    await _pumpPagerGrid(
+      tester,
+      items: _people(2000),
+      pageSize: 100,
+      size: const Size(320, 640),
+    );
+
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('rdg-pager-page-size')),
+        matching: find.byIcon(Icons.arrow_drop_down),
+      ),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('narrow width shows fewer page number buttons', (tester) async {
     await _pumpPagerGrid(
       tester,
