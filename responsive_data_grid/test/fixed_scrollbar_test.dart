@@ -7,25 +7,47 @@ Future<void> _pump(
   WidgetTester tester, {
   required double columnWidth,
   GridLayoutMode mode = GridLayoutMode.fixed,
+  double? parentHeight,
+  double? minHeight,
+  double width = 600,
+  int columns = 4,
+  int? segments,
+  double homeIndicator = 0,
+  TextDirection direction = TextDirection.ltr,
 }) async {
-  tester.view.physicalSize = const Size(600, 600);
+  tester.view.physicalSize = Size(width, 600);
+  tester.view.padding = FakeViewPadding(bottom: homeIndicator);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     MaterialApp(
       home: Scaffold(
-        body: ResponsiveDataGrid<int>.clientSide(
-          items: const [1, 2, 3],
-          layoutMode: mode,
-          columns: [
-            for (var i = 0; i < 4; i++)
-              StringColumn<int>(
-                fieldName: 'c$i',
-                width: columnWidth,
-                header: ColumnHeader(text: 'H$i'),
-                value: (row) => 'R${row}C$i',
+        body: Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            height: parentHeight ?? 600,
+            child: Directionality(
+              textDirection: direction,
+              child: ResponsiveDataGrid<int>.clientSide(
+                minHeight: minHeight,
+                title: parentHeight == null
+                    ? null
+                    : TitleDefinition(title: 'T'),
+                items: const [1, 2, 3],
+                layoutMode: mode,
+                columns: [
+                  for (var i = 0; i < columns; i++)
+                    StringColumn<int>(
+                      fieldName: 'c$i',
+                      width: segments == null ? columnWidth : null,
+                      xsCols: segments,
+                      header: ColumnHeader(text: 'H$i'),
+                      value: (row) => 'R${row}C$i',
+                    ),
+                ],
               ),
-          ],
+            ),
+          ),
         ),
       ),
     ),
@@ -71,5 +93,101 @@ void main() {
   testWidgets('no scrollbar in responsive mode', (tester) async {
     await _pump(tester, columnWidth: 300, mode: GridLayoutMode.responsive);
     expect(tester.widget<Scrollbar>(_bar).thumbVisibility, isFalse);
+  });
+
+  for (final width in [360.0, 1280.0]) {
+    for (final mode in [GridLayoutMode.fixed, GridLayoutMode.responsive]) {
+      testWidgets('$mode at ${width}px', (tester) async {
+        // 1600px of columns: more than either width.
+        await _pump(tester, columnWidth: 400, width: width, mode: mode);
+        expect(
+          tester.widget<Scrollbar>(_bar).thumbVisibility,
+          mode == GridLayoutMode.fixed,
+        );
+        expect(find.text('R3C0'), findsOneWidget);
+      });
+    }
+  }
+
+  testWidgets('columns that fit by segments get no scrollbar', (tester) async {
+    // Six 2-segment columns at this width add up to a hair over it.
+    await _pump(tester, columnWidth: 0, width: 403, columns: 6, segments: 2);
+    expect(tester.widget<Scrollbar>(_bar).thumbVisibility, isFalse);
+  });
+
+  for (final direction in TextDirection.values) {
+    testWidgets(
+      'the thumb stays under the rows beside a home indicator, $direction',
+      (tester) async {
+        await _pump(
+          tester,
+          columnWidth: 300,
+          homeIndicator: 34,
+          direction: direction,
+        );
+        final area = tester.getRect(_scroller);
+        final rtl = direction == TextDirection.rtl;
+        final before = tester.getTopLeft(find.text('H0')).dx;
+        await tester.dragFrom(
+          Offset(rtl ? area.right - 40 : area.left + 40, area.bottom - 4),
+          Offset(rtl ? -100 : 100, 0),
+          kind: PointerDeviceKind.mouse,
+        );
+        await tester.pumpAndSettle();
+
+        final moved = tester.getTopLeft(find.text('H0')).dx - before;
+        expect(rtl ? moved : -moved, greaterThan(100));
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+    );
+  }
+
+  Future<List<String>> layoutErrors(Future<void> Function() pump) async {
+    final errors = <String>[];
+    final old = FlutterError.onError;
+    FlutterError.onError = (details) => errors.add(details.exceptionAsString());
+    await pump();
+    FlutterError.onError = old;
+    return errors;
+  }
+
+  testWidgets('a parent too short for the scrollbar gets no negative height', (
+    tester,
+  ) async {
+    // Header and pager fit; less than the scrollbar's room is left over.
+    final errors = await layoutErrors(
+      () => _pump(tester, columnWidth: 300, parentHeight: 56, minHeight: 20),
+    );
+    expect(errors, isEmpty);
+  });
+
+  testWidgets('a short parent overflows no more with the scrollbar', (
+    tester,
+  ) async {
+    // The smallest height the header and pager fit in without the scrollbar.
+    final errors = await layoutErrors(
+      () => _pump(tester, columnWidth: 300, parentHeight: 104),
+    );
+    expect(errors, isEmpty);
+  });
+
+  testWidgets('the height floor makes room for the scrollbar', (tester) async {
+    double height() =>
+        tester.getSize(find.byKey(const ValueKey('rdg-height'))).height;
+    await _pump(tester, columnWidth: 100, parentHeight: 2000);
+    final fits = tester
+        .state<ResponsiveDataGridState<int>>(
+          find.byType(ResponsiveDataGrid<int>),
+        )
+        .minimumHeight;
+    await _pump(tester, columnWidth: 300, parentHeight: 2000);
+    final overflows = tester
+        .state<ResponsiveDataGridState<int>>(
+          find.byType(ResponsiveDataGrid<int>),
+        )
+        .minimumHeight;
+
+    expect(height(), greaterThan(0));
+    expect(overflows, fits + 12);
   });
 }
