@@ -37,6 +37,7 @@ Future<void> _pumpPagerGrid(
   int pageSize = 10,
   List<int> pageSizeOptions = const [10, 25, 50, 100],
   Size size = const Size(900, 700),
+  ThemeData? theme,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -45,6 +46,7 @@ Future<void> _pumpPagerGrid(
 
   await tester.pumpWidget(
     MaterialApp(
+      theme: theme,
       home: Scaffold(
         body: SizedBox(
           width: size.width,
@@ -409,6 +411,55 @@ void main() {
     held.single.completeError(Exception('offline'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('rdg-pager')), findsOneWidget);
+  });
+
+  testWidgets('the page size picker has a dropdown arrow and fits a phone', (
+    tester,
+  ) async {
+    // Buttons and text get different colours, so the arrow has to pick one.
+    final base = ThemeData();
+    final grid = ResponsiveDataGridTheme.fromTheme(base);
+    await _pumpPagerGrid(
+      tester,
+      items: _people(2000),
+      pageSize: 100,
+      size: const Size(320, 640),
+      theme: base.copyWith(
+        extensions: <ThemeExtension<dynamic>>[
+          grid.copyWith(
+            pager: grid.pager.copyWith(iconColor: const Color(0xFF00FF00)),
+          ),
+        ],
+      ),
+    );
+
+    Finder inPicker(Finder matching) => find.descendant(
+      of: find.byKey(const ValueKey('rdg-pager-page-size')),
+      matching: matching,
+    );
+    final arrow = inPicker(find.byIcon(Icons.arrow_drop_down));
+    expect(arrow, findsOneWidget);
+    expect(
+      tester.widget<Icon>(arrow).color,
+      tester.widget<Text>(inPicker(find.text('100'))).style!.color,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the arrow adds no width to a narrow pager with large text', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await _pumpPagerGrid(
+      tester,
+      items: _people(20000),
+      pageSize: 100,
+      size: const Size(288, 640),
+    );
+
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('narrow width shows fewer page number buttons', (tester) async {

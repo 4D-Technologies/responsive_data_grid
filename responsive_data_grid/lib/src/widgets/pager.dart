@@ -303,16 +303,27 @@ class PagerWidget extends StatelessWidget {
                         enabled: setPageSize != null,
                         initialValue: pageSize,
                         onSelected: setPageSize,
+                        // No side padding: the arrow takes that room, so a
+                        // narrow pager is no wider than with the number alone.
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          child: Text(
-                            '$pageSize',
-                            style: gridTheme.pager.textStyle.copyWith(
-                              color: gridTheme.pager.foreground,
-                            ),
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                '$pageSize',
+                                style: gridTheme.pager.textStyle.copyWith(
+                                  color: gridTheme.pager.foreground,
+                                ),
+                              ),
+                              // Without it the number reads as a stray one.
+                              // The number's colour, not the buttons'.
+                              Icon(
+                                Icons.arrow_drop_down,
+                                size: 16,
+                                color: gridTheme.pager.foreground,
+                              ),
+                            ],
                           ),
                         ),
                         itemBuilder: (context) => [
