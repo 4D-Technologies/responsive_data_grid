@@ -469,8 +469,7 @@ void main() {
     await _pumpPagerGrid(
       tester,
       items: _people(20000),
-      // The test font is about twice as wide as Roboto, so 360, not 320.
-      size: const Size(360, 640),
+      size: const Size(320, 640),
     );
 
     expect(find.byTooltip('Previous page'), findsOneWidget);
@@ -482,6 +481,10 @@ void main() {
       find.textContaining('1–10'),
     );
     expect(range.didExceedMaxLines, isFalse);
+    expect(
+      find.byKey(const ValueKey('rdg-pager-page-size')),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -491,6 +494,21 @@ void main() {
     expect(find.byTooltip('First page'), findsOneWidget);
     expect(find.byTooltip('Last page'), findsOneWidget);
     expect(_pageButtonCount(tester), greaterThan(1));
+  });
+
+  testWidgets('page number buttons are never shrunk to fit', (tester) async {
+    for (var width = 500.0; width <= 1200; width += 50) {
+      await tester.pumpWidget(const SizedBox());
+      await _pumpPagerGrid(
+        tester,
+        items: _people(20000),
+        size: Size(width, 700),
+      );
+
+      final current = find.byKey(const ValueKey('rdg-pager-page-1'));
+      if (current.evaluate().isEmpty) continue;
+      expect(tester.getRect(current).width, 36, reason: 'at $width');
+    }
   });
 
   testWidgets('narrow width shows fewer page number buttons', (tester) async {

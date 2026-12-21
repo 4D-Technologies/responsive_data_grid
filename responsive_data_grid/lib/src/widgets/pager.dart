@@ -201,14 +201,14 @@ class PagerWidget extends StatelessWidget {
                 final textStyle = gridTheme.pager.textStyle.copyWith(
                   color: gridTheme.pager.foreground,
                 );
+                // As Text draws it, with the platform's bold text setting.
+                var drawn = DefaultTextStyle.of(context).style.merge(textStyle);
+                if (MediaQuery.boldTextOf(context)) {
+                  drawn = drawn.copyWith(fontWeight: FontWeight.bold);
+                }
                 double textWidth(String text) {
                   final painter = TextPainter(
-                    text: TextSpan(
-                      text: text,
-                      style: DefaultTextStyle.of(
-                        context,
-                      ).style.merge(textStyle),
-                    ),
+                    text: TextSpan(text: text, style: drawn),
                     textDirection: Directionality.of(context),
                     textScaler: MediaQuery.textScalerOf(context),
                   )..layout();
@@ -217,26 +217,21 @@ class PagerWidget extends StatelessWidget {
                   return width;
                 }
 
-                // The full row is four arrows, a page number, the range and
-                // the picker (8 of gap, 16 of arrow, its number). When that
-                // does not fit, only the ways to step and the range stay.
+                // Everything but the page numbers: four arrows, the range and
+                // the picker (8 of gap, 16 of arrow, its number). Without room
+                // for one page number too, only the ways to step and the range
+                // stay.
+                final fixedWidth =
+                    iconExtent * 4 +
+                    textWidth(rangeLabel) +
+                    (showPageSize ? 24 + textWidth('$pageSize') : 0);
                 final compact =
-                    !onePage &&
-                    constraints.maxWidth <
-                        iconExtent * 4 +
-                            pageExtent +
-                            textWidth(rangeLabel) +
-                            (showPageSize ? 24 + textWidth('$pageSize') : 0);
-                final range = Text(
-                  rangeLabel,
-                  textAlign: TextAlign.end,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: textStyle,
+                    !onePage && constraints.maxWidth < fixedWidth + pageExtent;
+                final maxSlots = math.max(
+                  1,
+                  (constraints.maxWidth - fixedWidth) ~/ pageExtent,
                 );
-                final chrome = iconExtent * 4 + (showPageSize ? 64 : 0) + 120;
-                final remaining = constraints.maxWidth - chrome;
-                final maxSlots = math.max(1, remaining ~/ pageExtent);
+                final range = Text(rangeLabel, maxLines: 1, style: textStyle);
                 final pages = compactPagerPages(
                   pageCount: pageCount,
                   currentPage: pageNumber,
@@ -322,8 +317,18 @@ class PagerWidget extends StatelessWidget {
                           extent: iconExtent,
                         ),
                     ],
-                    // Alone or compact, the range takes the rest and sits at the end.
-                    if (onePage || compact) Expanded(child: range) else range,
+                    // Alone or compact, the range takes the rest and sits at
+                    // the end. It shrinks before it loses any of itself.
+                    if (onePage || compact)
+                      Expanded(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: range,
+                        ),
+                      )
+                    else
+                      range,
                     if (showPageSize) ...[
                       const SizedBox(width: 8),
                       PopupMenuButton<int>(
