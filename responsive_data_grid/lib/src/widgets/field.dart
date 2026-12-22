@@ -111,7 +111,7 @@ class DataGridFieldWidget<TItem extends Object, TValue extends dynamic>
         definition is! WidgetColumn<TItem> &&
         (editMode == GridEditMode.inline
             ? gridState!.hasEditableColumns
-            : gridState!.canEditColumn(definition));
+            : gridState!.canEditCell(definition, item));
     Widget content = Padding(
       padding: gridTheme.resolvePadding(cellPad),
       child: ClipRect(child: aligned),
@@ -139,12 +139,13 @@ class DataGridFieldWidget<TItem extends Object, TValue extends dynamic>
         (selectionMode != GridSelectionMode.none || canTriggerEdit)) {
       content = GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: selectionMode != GridSelectionMode.none
-            ? () => gridState!.handleCellTap(item, definition.fieldName)
-            : null,
-        onDoubleTap: canTriggerEdit
-            ? () => gridState!.handleCellEditTrigger(item, definition.fieldName)
-            : null,
+        // Not onDoubleTap, which would hold every tap back until it had
+        // waited for a second one.
+        onTap: () => gridState!.handleCellPress(
+          item,
+          definition.fieldName,
+          canEdit: canTriggerEdit,
+        ),
         onLongPress: canTriggerEdit
             ? () => gridState!.handleCellEditTrigger(item, definition.fieldName)
             : null,

@@ -142,27 +142,34 @@ bool _isEditDraftDirty<TItem extends Object>(
   return (ok: true, value: draft.text, error: null);
 }
 
-final _isoDatePrefix = RegExp(r'^(\d{4})-(\d{2})-(\d{2})(?:$|[T ])');
+/// The dashed forms `DateTime.tryParse` takes, with each field captured so it
+/// can be range checked: tryParse rolls 2026-02-31 or 10:99 over instead.
+final _isoDateTime = RegExp(
+  r'^(\d{4})-(\d{2})-(\d{2})'
+  r'(?:[T ](\d{2})(?::(\d{2})(?::(\d{2})(?:\.\d{1,6})?)?)?'
+  r'(?:Z|[+-]\d{2}(?::?\d{2})?)?)?$',
+);
 final _timePattern = RegExp(r'^(\d{1,2}):(\d{2})(?:\s*([AaPp][Mm]))?$');
-final _intMinutesPattern = RegExp(r'^-?\d+$');
+// The digit limits keep the result inside what a Duration holds on every
+// platform.
+final _intMinutesPattern = RegExp(r'^-?\d{1,7}$');
 final _durationPattern = RegExp(
-  r'^(-)?(\d+):(\d{1,2}):(\d{1,2})(?:\.(\d{1,6}))?$',
+  r'^(-)?(\d{1,6}):(\d{1,2}):(\d{1,2})(?:\.(\d{1,6}))?$',
 );
 
 DateTime? _parseEditDateTime(String input) {
-  final iso = DateTime.tryParse(input);
-  if (iso != null) {
-    final match = _isoDatePrefix.firstMatch(input);
-    if (match != null) {
-      final y = int.parse(match.group(1)!);
-      final m = int.parse(match.group(2)!);
-      final d = int.parse(match.group(3)!);
-      // Reject calendar rollover such as 2026-02-31.
-      if (iso.year != y || iso.month != m || iso.day != d) {
-        return null;
-      }
+  final match = _isoDateTime.firstMatch(input);
+  if (match != null) {
+    int field(int group) => int.parse(match.group(group) ?? '0');
+    final date = DateTime.utc(field(1), field(2), field(3));
+    if (date.month != field(2) ||
+        date.day != field(3) ||
+        field(4) > 23 ||
+        field(5) > 59 ||
+        field(6) > 59) {
+      return null;
     }
-    return iso;
+    return DateTime.tryParse(input);
   }
   try {
     return intl.DateFormat.yMd(intl.Intl.defaultLocale).parseStrict(input);
@@ -193,8 +200,7 @@ TimeOfDay? _parseEditTimeOfDay(String input) {
 
 Duration? _parseEditDuration(String input) {
   if (_intMinutesPattern.hasMatch(input)) {
-    final minutes = int.tryParse(input);
-    return minutes == null ? null : Duration(minutes: minutes);
+    return Duration(minutes: int.parse(input));
   }
   final match = _durationPattern.firstMatch(input);
   if (match == null) return null;
@@ -376,7 +382,6 @@ class _DataGridCellEditorState<TItem extends Object, TValue extends dynamic>
     final draft = _draft;
     if (draft == null) return const SizedBox.shrink();
     final gridTheme = ResponsiveDataGridTheme.of(context);
-    final l10n = GridLocalizations.of(context);
     final column = widget.column;
     final saving = widget.gridState._editSaving;
     final rawStyle = column.textStyle ?? gridTheme.body.textStyle;
@@ -458,7 +463,7 @@ class _DataGridCellEditorState<TItem extends Object, TValue extends dynamic>
       suffix = ExcludeFocus(
         child: IconButton(
           key: ValueKey('rdg-editor-picker-${column.fieldName}'),
-          tooltip: l10n.edit,
+          tooltip: MaterialLocalizations.of(context).datePickerHelpText,
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints.tightFor(width: 24, height: 24),
           icon: const Icon(Icons.calendar_today, size: 14),
@@ -469,7 +474,7 @@ class _DataGridCellEditorState<TItem extends Object, TValue extends dynamic>
       suffix = ExcludeFocus(
         child: IconButton(
           key: ValueKey('rdg-editor-picker-${column.fieldName}'),
-          tooltip: l10n.edit,
+          tooltip: MaterialLocalizations.of(context).timePickerDialHelpText,
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints.tightFor(width: 24, height: 24),
           icon: const Icon(Icons.schedule, size: 14),
@@ -523,9 +528,8 @@ class _DataGridCellEditorState<TItem extends Object, TValue extends dynamic>
 /// the horizontal viewport so controls remain reachable at phone width.
 class _InlineEditBar<TItem extends Object> extends StatelessWidget {
   final ResponsiveDataGridState<TItem> gridState;
-  final bool showActions;
 
-  const _InlineEditBar({required this.gridState, required this.showActions});
+  const _InlineEditBar({required this.gridState});
 
   @override
   Widget build(BuildContext context) {
@@ -563,77 +567,58 @@ class _InlineEditBar<TItem extends Object> extends StatelessWidget {
             children: [
               if (error != null)
                 Padding(
-                  padding: EdgeInsets.only(bottom: showActions ? 4 : 0),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          error,
-                          key: const ValueKey('rdg-edit-error'),
-                          style: gridTheme.body.textStyle.copyWith(
-                            color: gridTheme.body.editErrorColor,
-                          ),
-                        ),
-                      ),
-                      if (!showActions)
-                        IconButton(
-                          key: const ValueKey('rdg-edit-cancel'),
-                          tooltip: l10n.cancel,
-                          padding: EdgeInsets.zero,
-                          constraints: BoxConstraints.tightFor(
-                            width: gridTheme.body.editActionExtent,
-                            height: gridTheme.body.editActionExtent,
-                          ),
-                          icon: const Icon(Icons.close, size: 18),
-                          onPressed: saving ? null : gridState.cancelEdit,
-                        ),
-                    ],
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text(
+                    error,
+                    key: const ValueKey('rdg-edit-error'),
+                    style: gridTheme.body.textStyle.copyWith(
+                      color: gridTheme.body.editErrorColor,
+                    ),
                   ),
                 ),
-              if (showActions)
-                Wrap(
-                  alignment: WrapAlignment.end,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 6,
-                  runSpacing: 4,
-                  children: [
-                    if (saving)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 8),
-                        child: SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator.adaptive(
-                            strokeWidth: 2,
-                          ),
+              Wrap(
+                alignment: WrapAlignment.end,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 6,
+                runSpacing: 4,
+                children: [
+                  if (saving)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 8),
+                      child: SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator.adaptive(
+                          strokeWidth: 2,
                         ),
                       ),
-                    TextButton.icon(
-                      key: const ValueKey('rdg-edit-cancel'),
-                      style: TextButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        minimumSize: Size(0, gridTheme.body.editActionExtent),
-                        padding: const EdgeInsets.symmetric(horizontal: 10),
-                      ),
-                      onPressed: saving ? null : gridState.cancelEdit,
-                      icon: const Icon(Icons.close, size: 16),
-                      label: Text(l10n.cancel),
                     ),
-                    FilledButton.icon(
-                      key: const ValueKey('rdg-edit-save'),
-                      style: FilledButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        minimumSize: Size(0, gridTheme.body.editActionExtent),
-                        padding: const EdgeInsets.symmetric(horizontal: 10),
-                      ),
-                      onPressed: saving
-                          ? null
-                          : () => unawaited(gridState.commitEdit()),
-                      icon: const Icon(Icons.check, size: 16),
-                      label: Text(l10n.save),
+                  TextButton.icon(
+                    key: const ValueKey('rdg-edit-cancel'),
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      minimumSize: Size(0, gridTheme.body.editActionExtent),
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
                     ),
-                  ],
-                ),
+                    onPressed: saving ? null : gridState.cancelEdit,
+                    icon: const Icon(Icons.close, size: 16),
+                    label: Text(l10n.cancel),
+                  ),
+                  FilledButton.icon(
+                    key: const ValueKey('rdg-edit-save'),
+                    style: FilledButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      minimumSize: Size(0, gridTheme.body.editActionExtent),
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                    ),
+                    onPressed: saving
+                        ? null
+                        : () => unawaited(gridState.commitEdit()),
+                    icon: const Icon(Icons.check, size: 16),
+                    label: Text(l10n.save),
+                  ),
+                ],
+              ),
             ],
           ),
         ),

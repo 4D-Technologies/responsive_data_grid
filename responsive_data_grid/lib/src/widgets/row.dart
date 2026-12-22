@@ -54,12 +54,7 @@ class DataGridRowWidget<TItem extends Object> extends StatelessWidget {
     }
 
     final isEditingRow = gridState?.isEditingRow(item) ?? false;
-    final showEditBar =
-        gridState != null &&
-        (isEditingRow ||
-            (grid?.editMode == GridEditMode.inCell &&
-                gridState!.editingItem == item &&
-                gridState!._editError != null));
+    final showEditBar = gridState != null && gridState!.editingItem == item;
 
     Widget row = InkWell(
       onTap: itemTapped == null || isEditingRow
@@ -123,7 +118,11 @@ class DataGridRowWidget<TItem extends Object> extends StatelessWidget {
           : row,
     );
 
-    if (!showEditBar && grid.detailBuilder == null) return body;
+    // An editable row is always a column, so that showing the bar does not
+    // remount the row and its editors.
+    if (grid.editMode == GridEditMode.none && grid.detailBuilder == null) {
+      return body;
+    }
     final detail = grid.detailBuilder == null
         ? null
         : expanded
@@ -136,13 +135,10 @@ class DataGridRowWidget<TItem extends Object> extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         body,
-        if (showEditBar)
-          _InlineEditBar<TItem>(
-            gridState: gridState!,
-            showActions: grid.editMode == GridEditMode.inline,
-          ),
+        if (showEditBar) _InlineEditBar<TItem>(gridState: gridState!),
         if (detail != null)
           AnimatedSize(
+            key: const ValueKey('rdg-row-detail'),
             duration: gridTheme.body.expandAnimationDuration,
             curve: Curves.easeInOut,
             alignment: Alignment.topCenter,
@@ -249,8 +245,7 @@ class DataGridRowWidget<TItem extends Object> extends StatelessWidget {
     return GridTableRow(
       cellCount: columns.length,
       cellBuilder: (i) {
-        final span =
-            cellRowspans != null && i < cellRowspans!.length
+        final span = cellRowspans != null && i < cellRowspans!.length
             ? cellRowspans![i]
             : 1;
         if (span == 0) return const SizedBox.shrink();

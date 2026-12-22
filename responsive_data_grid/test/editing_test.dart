@@ -9,6 +9,11 @@ import 'package:responsive_data_grid/responsive_data_grid.dart';
 
 enum _Status { open, pending, closed }
 
+class _Loaded {
+  final String name;
+  _Loaded(this.name);
+}
+
 class _Record {
   final int id;
   String name;
@@ -1178,7 +1183,8 @@ void main() {
 
       controller.selectItems({rows[0], rows[1]});
       await tester.pumpAndSettle();
-      await doubleTap('Item 2');
+      await tester.longPress(find.text('Item 2'));
+      await tester.pumpAndSettle();
       expect(controller.selectedItems, {rows[0], rows[1]});
 
       controller.cancelEdit();
@@ -1305,9 +1311,7 @@ void main() {
   });
 
   group('Lifecycle rules', () {
-    testWidgets('dirty edit follows item across sort and clean edit closes', (
-      tester,
-    ) async {
+    testWidgets('an edit follows its row across a sort', (tester) async {
       final rows = [
         _Record(id: 1, name: 'Charlie', count: 3),
         _Record(id: 2, name: 'Alice', count: 1),
@@ -1329,17 +1333,6 @@ void main() {
           },
         ),
       );
-
-      // Clean edit closes on sort.
-      controller.startEdit(rows.first, fieldName: 'name');
-      await tester.pumpAndSettle();
-      expect(controller.isEditing, isTrue);
-      key.currentState!.setColumnSort(
-        key.currentState!.widget.columns[1],
-        OrderDirections.ascending,
-      );
-      await tester.pumpAndSettle();
-      expect(controller.isEditing, isFalse);
 
       // Dirty edit stays attached to Charlie when sorted descending -> ascending.
       controller.startEdit(rows.first, fieldName: 'name');
@@ -1368,7 +1361,7 @@ void main() {
       expect(rows[1].name, 'Alice');
     });
 
-    testWidgets('dirty edit stays bound when filtered out or paged away', (
+    testWidgets('paging or filtering the row away cancels the edit unsaved', (
       tester,
     ) async {
       final rows = _sampleRecords(4);
@@ -1398,26 +1391,19 @@ void main() {
         'Page 1 Draft',
       );
 
-      // Change page -> editor not rendered on page 2, dirty flag kept.
       await controller.setPage(2);
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('rdg-editor-name')), findsNothing);
-      expect(controller.hasUncommittedChanges, isTrue);
-      expect(controller.editingItem, rows.first);
+      expect(controller.isEditing, isFalse);
+      expect(rows.first.name, 'Item 1');
 
-      // Return to page 1 -> draft is back on row 1.
       await controller.setPage(1);
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('rdg-editor-name')), findsOneWidget);
-      expect(
-        tester
-            .widget<TextField>(find.byKey(const ValueKey('rdg-editor-name')))
-            .controller!
-            .text,
-        'Page 1 Draft',
+      controller.startEdit(rows.first, fieldName: 'name');
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('rdg-editor-name')),
+        'Filtered Draft',
       );
-
-      // Filter row 1 out -> editor hidden, dirty flag kept.
       await key.currentState!.updateFilterCriteria([
         FilterCriteria<String>(
           fieldName: 'name',
@@ -1427,12 +1413,9 @@ void main() {
         ),
       ]);
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('rdg-editor-name')), findsNothing);
-      expect(controller.hasUncommittedChanges, isTrue);
-
-      await controller.clearFilters();
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('rdg-editor-name')), findsOneWidget);
+      expect(controller.isEditing, isFalse);
+      expect(await controller.commitEdit(), isFalse);
+      expect(rows.first.name, 'Item 1');
     });
 
     testWidgets(
@@ -1667,6 +1650,300 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('rdg-edit-save')), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('Review findings', () {
+    Future<ResponsiveDataGridController<_Record>> pump(
+      WidgetTester tester,
+      List<_Record> rows, {
+      GridEditMode editMode = GridEditMode.inCell,
+      GridSelectionMode selectionMode = GridSelectionMode.none,
+      GridLayoutMode layoutMode = GridLayoutMode.responsive,
+      List<GridColumn<_Record, dynamic>>? columns,
+      FutureOr<String?> Function(_Record, String, dynamic)? onCellCommit,
+      Size size = const Size(1200, 700),
+    }) async {
+      final controller = ResponsiveDataGridController<_Record>();
+      await _pumpGrid(
+        tester,
+        size: size,
+        grid: ResponsiveDataGrid<_Record>.clientSide(
+          items: rows,
+          columns: columns ?? _typedColumns(),
+          controller: controller,
+          layoutMode: layoutMode,
+          editMode: editMode,
+          selectionMode: selectionMode,
+          onCellCommit: onCellCommit ?? (item, field, value) => null,
+          onRowEdit: (item, values) => null,
+        ),
+      );
+      return controller;
+    }
+
+    Finder editor(String field) => find.byKey(ValueKey('rdg-editor-$field'));
+
+    Future<void> edit(
+      WidgetTester tester,
+      ResponsiveDataGridController<_Record> controller,
+      _Record row,
+      String field,
+    ) async {
+      controller.startEdit(row, fieldName: field);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a server reload that replaces the row drops its draft', (
+      tester,
+    ) async {
+      var batch = 'A';
+      final committed = <Object?>[];
+      final controller = ResponsiveDataGridController<_Loaded>();
+      await _pumpGrid(
+        tester,
+        grid: ResponsiveDataGrid<_Loaded>.serverSide(
+          loadData: (criteria) async => ListResponse<_Loaded>(
+            totalCount: 1,
+            items: [_Loaded('$batch-one')],
+            aggregates: const [],
+            groups: const [],
+          ),
+          columns: [
+            StringColumn<_Loaded>(
+              fieldName: 'name',
+              header: ColumnHeader(text: 'Name'),
+              value: (r) => r.name,
+              editable: true,
+            ),
+          ],
+          controller: controller,
+          editMode: GridEditMode.inCell,
+          onCellCommit: (item, field, value) {
+            committed.add(value);
+            return null;
+          },
+        ),
+      );
+      await tester.tap(find.text('A-one'));
+      await tester.tap(find.text('A-one'));
+      await tester.pumpAndSettle();
+      await tester.enterText(editor('name'), 'typed');
+      batch = 'B';
+      await controller.refresh();
+      await tester.pumpAndSettle();
+      expect(controller.isEditing, isFalse);
+      expect(await controller.commitEdit(), isFalse);
+      expect(committed, isEmpty);
+    });
+
+    testWidgets('the commit gets the row on screen, not an older equal one', (
+      tester,
+    ) async {
+      final shown = _sampleRecords(1);
+      _Record? committedTo;
+      final controller = await pump(
+        tester,
+        shown,
+        onCellCommit: (item, field, value) {
+          committedTo = item;
+          return null;
+        },
+      );
+      await edit(tester, controller, _Record(id: 1, name: 'STALE'), 'name');
+      expect(
+        tester.widget<TextField>(editor('name')).controller!.text,
+        'Item 1',
+      );
+      await tester.enterText(editor('name'), 'typed');
+      await controller.commitEdit();
+      expect(identical(committedTo, shown.first), isTrue);
+    });
+
+    testWidgets('a duration too large to hold is invalid', (tester) async {
+      final rows = _sampleRecords(1);
+      final controller = await pump(tester, rows);
+      await edit(tester, controller, rows.first, 'elapsed');
+      for (final input in [
+        '99999999999999999999:00:00',
+        '9223372036854775807',
+      ]) {
+        await tester.enterText(editor('elapsed'), input);
+        expect(await controller.commitEdit(), isFalse, reason: input);
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('rdg-edit-error')), findsOneWidget);
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('dates and times that would roll over are invalid', (
+      tester,
+    ) async {
+      final rows = _sampleRecords(1);
+      final controller = await pump(tester, rows);
+      await edit(tester, controller, rows.first, 'dueDate');
+      for (final input in ['20260231', '2026-02-31', '2026-01-01 10:99']) {
+        await tester.enterText(editor('dueDate'), input);
+        expect(await controller.commitEdit(), isFalse, reason: input);
+        await tester.pumpAndSettle();
+      }
+    });
+
+    testWidgets('hiding the edited column cancels the edit', (tester) async {
+      for (final layout in GridLayoutMode.values) {
+        final rows = _sampleRecords(1);
+        final columns = _typedColumns();
+        final key = GlobalKey<ResponsiveDataGridState<_Record>>();
+        final controller = ResponsiveDataGridController<_Record>();
+        await _pumpGrid(
+          tester,
+          grid: ResponsiveDataGrid<_Record>.clientSide(
+            key: key,
+            items: rows,
+            columns: columns,
+            controller: controller,
+            layoutMode: layout,
+            editMode: GridEditMode.inCell,
+            onCellCommit: (item, field, value) => null,
+          ),
+        );
+        await edit(tester, controller, rows.first, 'name');
+        await tester.enterText(editor('name'), 'typed');
+        key.currentState!.setColumnVisible('name', false);
+        await tester.pumpAndSettle();
+        expect(controller.isEditing, isFalse, reason: '$layout');
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('a number cleared to null shows as blank', (tester) async {
+      final rows = _sampleRecords(1);
+      final controller = await pump(
+        tester,
+        rows,
+        onCellCommit: (item, field, value) {
+          item.count = value as int?;
+          return null;
+        },
+      );
+      for (final field in ['count', 'price', 'rating']) {
+        await edit(tester, controller, rows.first, field);
+        await tester.enterText(editor(field), '');
+        await controller.commitEdit();
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: field);
+      }
+      expect(rows.first.count, isNull);
+
+      final blank = [_Record(id: 2, name: 'Blank')];
+      await pump(tester, blank);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a multi-line value is not editable', (tester) async {
+      final rows = [_Record(id: 1, name: 'line1\nline2')];
+      final controller = await pump(tester, rows);
+      await edit(tester, controller, rows.first, 'name');
+      expect(controller.isEditing, isFalse);
+    });
+
+    testWidgets('a touch user can save a checkbox', (tester) async {
+      final rows = _sampleRecords(1);
+      Object? committed;
+      final controller = await pump(
+        tester,
+        rows,
+        size: const Size(390, 700),
+        columns: _phoneColumns(),
+        onCellCommit: (item, field, value) {
+          committed = value;
+          return null;
+        },
+      );
+      await edit(tester, controller, rows.first, 'active');
+      await tester.tap(editor('active'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('rdg-edit-save')));
+      await tester.pumpAndSettle();
+      expect(committed, false);
+      expect(controller.isEditing, isFalse);
+    });
+
+    testWidgets('editing another cell saves the draft first', (tester) async {
+      final rows = _sampleRecords(2);
+      final saved = <Object?>[];
+      var reject = true;
+      final controller = await pump(
+        tester,
+        rows,
+        onCellCommit: (item, field, value) {
+          if (reject) return 'no';
+          saved.add(value);
+          return null;
+        },
+      );
+      await edit(tester, controller, rows.first, 'name');
+      await tester.enterText(editor('name'), 'typed');
+      await edit(tester, controller, rows[1], 'name');
+      expect(controller.editingItem, rows.first);
+      expect(find.text('no'), findsOneWidget);
+
+      reject = false;
+      await edit(tester, controller, rows[1], 'name');
+      expect(saved, ['typed']);
+      expect(controller.editingItem, rows[1]);
+    });
+
+    testWidgets('Shift and Ctrl clicks still select with editing on', (
+      tester,
+    ) async {
+      final rows = _sampleRecords(4);
+      final controller = await pump(
+        tester,
+        rows,
+        selectionMode: GridSelectionMode.multiple,
+      );
+      Future<void> click(String text, LogicalKeyboardKey key) async {
+        await tester.sendKeyDownEvent(key);
+        await tester.tap(find.text(text));
+        await tester.pump(const Duration(milliseconds: 20));
+        await tester.sendKeyUpEvent(key);
+        await tester.pump(const Duration(milliseconds: 400));
+      }
+
+      await tester.tap(find.text('Item 1'));
+      await tester.pump();
+      expect(controller.selectedItems, {rows[0]}, reason: 'no tap delay');
+      await tester.pump(const Duration(milliseconds: 400));
+      await click('Item 3', LogicalKeyboardKey.shiftLeft);
+      expect(controller.selectedItems, {rows[0], rows[1], rows[2]});
+      await click('Item 4', LogicalKeyboardKey.controlLeft);
+      expect(controller.selectedItems, rows.toSet());
+      expect(controller.isEditing, isFalse);
+    });
+
+    testWidgets('a rejected save leaves the caret where it was', (
+      tester,
+    ) async {
+      final rows = _sampleRecords(1);
+      final controller = await pump(
+        tester,
+        rows,
+        onCellCommit: (item, field, value) => 'no',
+      );
+      await edit(tester, controller, rows.first, 'name');
+      await tester.enterText(editor('name'), 'typed');
+      final text = tester.widget<TextField>(editor('name')).controller!;
+      text.selection = const TextSelection.collapsed(offset: 2);
+      final before = tester.state(find.byType(EditableText));
+      await controller.commitEdit();
+      await tester.pumpAndSettle();
+      expect(find.text('no'), findsOneWidget);
+      expect(tester.state(find.byType(EditableText)), same(before));
+      expect(
+        tester.widget<TextField>(editor('name')).controller!.selection,
+        const TextSelection.collapsed(offset: 2),
+      );
     });
   });
 }

@@ -181,16 +181,16 @@ Set `editMode` (default `GridEditMode.none`) and opt in per column with `editabl
 | Mode | Callback | Behavior |
 | --- | --- | --- |
 | `GridEditMode.none` | — | Default. Read-only |
-| `GridEditMode.inCell` | `onCellCommit(item, fieldName, value)` | One cell at a time. Enter commits, Escape cancels, Tab/Shift+Tab commit and move to the next/previous editable cell |
+| `GridEditMode.inCell` | `onCellCommit(item, fieldName, value)` | One cell at a time, with Save/Cancel below the row. Enter commits, Escape cancels, Tab/Shift+Tab commit and move to the next/previous editable cell |
 | `GridEditMode.inline` | `onRowEdit(item, values)` | All editable cells of one row with viewport-pinned Save/Cancel controls that fit phone width; `values` holds only changed fields |
 
-The grid never mutates `TItem`. Return `null` from `onCellCommit` or `onRowEdit` to accept, or an error string to keep the editor open; thrown errors keep the editor open with localized `editFailed` copy. Both callbacks may be async. Invalid typed input keeps the editor open with a localized error message from `GridLocalizations`.
+The grid never mutates `TItem`. Return `null` from `onCellCommit` or `onRowEdit` to accept, or an error string to keep the editor open; thrown errors keep the editor open with localized `editFailed` copy. Both callbacks may be async. Invalid typed input keeps the editor open with a localized error message from `GridLocalizations`. Starting an edit elsewhere commits the changed draft first, and stays put if that is rejected. A string value with a newline in it is read-only, because the editors are single line.
 
-Start editing by double-tapping or long-pressing an editable cell (works in every `selectionMode`, including `none`), pressing Enter or F2 on the current cell when selection is enabled, or calling `controller.startEdit(item, fieldName: ...)`. A double-tap or long-press also selects the row. `ResponsiveDataGridController` also exposes `isEditing`, `hasUncommittedChanges`, `editingItem`, `editingFieldName`, `commitEdit`, and `cancelEdit`.
+Start editing by double-tapping or long-pressing an editable cell (works in every `selectionMode`, including `none`), pressing Enter or F2 on the current cell when selection is enabled, or calling `controller.startEdit(item, fieldName: ...)`. The first tap of a double-tap selects the row like any tap; a long-press selects it too, and keeps a multiple selection that already holds it. `ResponsiveDataGridController` also exposes `isEditing`, `hasUncommittedChanges`, `editingItem`, `editingFieldName`, `commitEdit`, and `cancelEdit`.
 
 Typed values: numbers use a dot as the decimal separator. Dates are shown as `yyyy-MM-dd` with any time of day after it, and the locale's short date is accepted too; a UTC value stays UTC.
 
-Drafts live in grid state keyed by `TItem` (`==`), so vertical and horizontal virtualization preserve uncommitted input, and dirty edits follow the row across sort or stay bound off-screen across filter, page, and refresh. Clean edits close on sort, filter, page, and refresh. Removing the item from client-side `items`, changing `editMode`, or losing the commit callback cancels the edit.
+An edit lasts while its row and editor are on screen. Scrolling and a sort that keeps the row keep the draft. Paging, filtering, a reload or items change that drops the row, collapsing its group, hiding the edited column, changing `editMode`, or losing the commit callback cancel it without saving. Rows are matched with `==`, so give server models `==` if a draft should survive a reload.
 
 Theme tokens live on `GridBodyTheme`: `editBorderColor`, `editErrorColor`, `editBackground`, `editPadding`, and `editActionExtent`.
 

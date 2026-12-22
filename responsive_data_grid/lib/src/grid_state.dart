@@ -12,9 +12,8 @@ class ResponsiveDataGridState<TItem extends Object>
 
   final _dataCache = ResponseCache<TItem>();
 
-  int get _takeCount => widget.pagingMode == PagingMode.none
-      ? widget.maximumRows
-      : _pageSize;
+  int get _takeCount =>
+      widget.pagingMode == PagingMode.none ? widget.maximumRows : _pageSize;
 
   int _skipForPage(int page) =>
       widget.pagingMode == PagingMode.none ? 0 : (page - 1) * _pageSize;
@@ -24,7 +23,6 @@ class ResponsiveDataGridState<TItem extends Object>
   double? _tableViewportWidth;
   List<double> _tableColumnWidths = const [];
   double _tableGutter = 0;
-
 
   /// Bumped after layout when the horizontal viewport changes size.
   final _viewportChanges = ValueNotifier(0);
@@ -54,6 +52,8 @@ class ResponsiveDataGridState<TItem extends Object>
   String? _editError;
   var _editSaving = false;
   var _editGeneration = 0;
+  GridCell<TItem>? _tappedCell;
+  Timer? _doubleTapTimer;
   var _lastDirtyEmitted = false;
   final Set<TItem> _pinnedTop = <TItem>{};
   final Set<TItem> _pinnedBottom = <TItem>{};
@@ -119,8 +119,7 @@ class ResponsiveDataGridState<TItem extends Object>
     final ordered = <GridColumn<TItem, dynamic>>[
       for (final name in _columnOrder)
         if (byName[name] case final column?
-            when column.visible &&
-                gridColumnSegments(column, screenWidth) > 0)
+            when column.visible && gridColumnSegments(column, screenWidth) > 0)
           column,
     ];
     final frozen = ordered.where((c) => c.frozen).toList();
@@ -163,10 +162,7 @@ class ResponsiveDataGridState<TItem extends Object>
       }
     }
     if (column == null) return;
-    _applyContentWidth(
-      column,
-      ResponsiveDataGridTheme.of(context),
-    );
+    _applyContentWidth(column, ResponsiveDataGridTheme.of(context));
     setState(() {});
     _notifyState();
   }
@@ -235,8 +231,7 @@ class ResponsiveDataGridState<TItem extends Object>
       if (painter.width > textWidth) textWidth = painter.width;
     }
 
-    final headerStyle =
-        column.header.textStyle ?? theme.header.textStyle;
+    final headerStyle = column.header.textStyle ?? theme.header.textStyle;
     measure(column.header.text ?? column.fieldName, headerStyle);
     for (final page in _dataCache.pageMap.values) {
       for (final item in page.items) {
@@ -254,8 +249,7 @@ class ResponsiveDataGridState<TItem extends Object>
     if (!column.header.empty && column.header.showMenu) {
       chrome += theme.header.actionExtent;
     }
-    if (column.header.showOrderBy &&
-        widget.sortable != SortableOptions.none) {
+    if (column.header.showOrderBy && widget.sortable != SortableOptions.none) {
       chrome += theme.header.actionExtent;
     }
     column.width = clampColumnWidth(
@@ -355,25 +349,27 @@ class ResponsiveDataGridState<TItem extends Object>
         ? (page?.items.length ?? _pageSize)
         : _pageSize;
     return gridMinHeightFromTheme(
-      theme: theme,
-      pageSize: rowCount,
-      contentPadding: widget.contentPaddingOf(theme),
-      rowSpacing: widget.rowSpacingOf(theme),
-      padding: EdgeInsets.zero,
-      hasTitle: widget.title != null,
-      hasToolbar: widget.toolbar != null && !widget.toolbar!.isEmpty,
-      hasGroupChooser:
-          widget.allowGrouping && widget.groupPanel != GroupPanelDisplay.hidden,
-      hasFilterRow: widget.filterable.usesRow,
-      hasPager: pagingMode == PagingMode.pager,
-      hasAggregatesFooter: _dataCache.aggregates.isNotEmpty,
-      hasStackedHeaders:
-          widget.headerGroups != null && widget.headerGroups!.isNotEmpty,
-      resizable: widget.resizable,
-      groupHeaderCount: groupCount,
-      groupFooterCount: groupCount,
-      separatorExtent: widget.separatorThicknessOf(theme),
-    ) + _scrollbarRoom;
+          theme: theme,
+          pageSize: rowCount,
+          contentPadding: widget.contentPaddingOf(theme),
+          rowSpacing: widget.rowSpacingOf(theme),
+          padding: EdgeInsets.zero,
+          hasTitle: widget.title != null,
+          hasToolbar: widget.toolbar != null && !widget.toolbar!.isEmpty,
+          hasGroupChooser:
+              widget.allowGrouping &&
+              widget.groupPanel != GroupPanelDisplay.hidden,
+          hasFilterRow: widget.filterable.usesRow,
+          hasPager: pagingMode == PagingMode.pager,
+          hasAggregatesFooter: _dataCache.aggregates.isNotEmpty,
+          hasStackedHeaders:
+              widget.headerGroups != null && widget.headerGroups!.isNotEmpty,
+          resizable: widget.resizable,
+          groupHeaderCount: groupCount,
+          groupFooterCount: groupCount,
+          separatorExtent: widget.separatorThicknessOf(theme),
+        ) +
+        _scrollbarRoom;
   }
 
   void setGridHeight(double height) {
@@ -388,11 +384,7 @@ class ResponsiveDataGridState<TItem extends Object>
   }
 
   Widget _heightHost(Widget child) {
-    return Align(
-      alignment: Alignment.topCenter,
-      heightFactor: 1,
-      child: child,
-    );
+    return Align(alignment: Alignment.topCenter, heightFactor: 1, child: child);
   }
 
   Widget _maybeResizable(BuildContext context, Widget child) {
@@ -407,7 +399,8 @@ class ResponsiveDataGridState<TItem extends Object>
           behavior: HitTestBehavior.opaque,
           onVerticalDragUpdate: (details) {
             final current = _effectiveHeight ?? 400;
-            final floor = widget.minHeight ??
+            final floor =
+                widget.minHeight ??
                 (widget.sizing == GridSizing.fill
                     ? _minContentHeight(context)
                     : null);
@@ -447,8 +440,7 @@ class ResponsiveDataGridState<TItem extends Object>
     );
   }
 
-  Set<TItem> get currentExpandedItems =>
-      widget.expandedItems ?? _expandedItems;
+  Set<TItem> get currentExpandedItems => widget.expandedItems ?? _expandedItems;
 
   bool isRowExpanded(TItem item) => currentExpandedItems.contains(item);
 
@@ -775,9 +767,9 @@ class ResponsiveDataGridState<TItem extends Object>
     if (columns.isNotEmpty) {
       final field =
           _currentCell != null &&
-                  columns.any((c) => c.fieldName == _currentCell!.fieldName)
-              ? _currentCell!.fieldName
-              : columns.first.fieldName;
+              columns.any((c) => c.fieldName == _currentCell!.fieldName)
+          ? _currentCell!.fieldName
+          : columns.first.fieldName;
       _setCurrentCell(GridCell<TItem>(item, field));
     }
   }
@@ -810,6 +802,27 @@ class ResponsiveDataGridState<TItem extends Object>
       return;
     }
     widget.itemTapped?.call(item);
+  }
+
+  /// A press on a cell. The first one acts at once, so that Shift and Ctrl
+  /// are read while they are held; a second one in time starts an edit.
+  void handleCellPress(TItem item, String fieldName, {required bool canEdit}) {
+    final cell = GridCell<TItem>(item, fieldName);
+    final second =
+        _tappedCell == cell &&
+        !_isPrimaryModifierPressed &&
+        !HardwareKeyboard.instance.isShiftPressed;
+    _doubleTapTimer?.cancel();
+    _tappedCell = null;
+    if (second) {
+      handleCellEditTrigger(item, fieldName);
+      return;
+    }
+    if (canEdit) {
+      _tappedCell = cell;
+      _doubleTapTimer = Timer(kDoubleTapTimeout, () => _tappedCell = null);
+    }
+    handleCellTap(item, fieldName);
   }
 
   static final _gridKeys = {
@@ -972,7 +985,7 @@ class ResponsiveDataGridState<TItem extends Object>
         return KeyEventResult.ignored;
       }
       final col = colIndex >= 0 ? columns[colIndex] : null;
-      if (col != null && canEditColumn(col)) {
+      if (col != null && canEditCell(col, items[rowIndex])) {
         startEdit(items[rowIndex], fieldName: col.fieldName);
         return KeyEventResult.handled;
       }
@@ -988,7 +1001,7 @@ class ResponsiveDataGridState<TItem extends Object>
       final item = items[rowIndex];
       final col = colIndex >= 0 ? columns[colIndex] : null;
       if (widget.editMode != GridEditMode.none &&
-          ((col != null && canEditColumn(col)) ||
+          ((col != null && canEditCell(col, item)) ||
               (widget.editMode == GridEditMode.inline && hasEditableColumns))) {
         startEdit(item, fieldName: col?.fieldName);
         return KeyEventResult.handled;
@@ -1020,6 +1033,14 @@ class ResponsiveDataGridState<TItem extends Object>
       GridEditMode.inline => widget.onRowEdit != null,
       GridEditMode.none => false,
     };
+  }
+
+  /// The editors are single line, which would strip the newlines out of a
+  /// multi-line value, so such a cell stays read-only.
+  bool canEditCell(GridColumn<TItem, dynamic> column, TItem item) {
+    if (!canEditColumn(column)) return false;
+    final value = column.value(item);
+    return value is! String || !value.contains('\n');
   }
 
   bool isEditingRow(TItem item) =>
@@ -1054,10 +1075,7 @@ class ResponsiveDataGridState<TItem extends Object>
     return null;
   }
 
-  _EditDraft _createEditDraft(
-    GridColumn<TItem, dynamic> column,
-    TItem item,
-  ) {
+  _EditDraft _createEditDraft(GridColumn<TItem, dynamic> column, TItem item) {
     final original = column.value(item);
     if (_isTextEditedColumn(column)) {
       return _EditDraft.text(
@@ -1087,10 +1105,15 @@ class ResponsiveDataGridState<TItem extends Object>
     final mode = widget.editMode;
     if (mode == GridEditMode.none || isLoading || loadError != null) return;
     if (_editSaving) return;
+    final items = displayedItems;
+    final rowIndex = items.indexOf(item);
+    if (rowIndex < 0) return;
+    // Edit the row on screen, not an equal instance the caller still holds.
+    final row = items[rowIndex];
     final columns = layoutColumns;
     final editableCols = [
       for (final column in columns)
-        if (canEditColumn(column)) column,
+        if (canEditCell(column, row)) column,
     ];
     if (editableCols.isEmpty) return;
 
@@ -1101,13 +1124,17 @@ class ResponsiveDataGridState<TItem extends Object>
               fieldName == null ||
               _editingFieldName == fieldName);
       if (sameTarget) return;
-      // Never silently discard uncommitted changes when switching targets.
-      if (hasUncommittedChanges) return;
+      // Save what was typed first; a rejected save keeps the editor where
+      // it is, with its message.
+      if (hasUncommittedChanges) {
+        unawaited(
+          _commitEdit(restoreFocus: false).then((saved) {
+            if (saved && mounted) startEdit(item, fieldName: fieldName);
+          }),
+        );
+        return;
+      }
     }
-
-    final items = displayedItems;
-    final rowIndex = items.indexOf(item);
-    if (rowIndex < 0) return;
 
     if (mode == GridEditMode.inCell) {
       GridColumn<TItem, dynamic>? target;
@@ -1123,7 +1150,7 @@ class ResponsiveDataGridState<TItem extends Object>
       }
       if (target == null) return;
       _editGeneration++;
-      _editingItem = item;
+      _editingItem = row;
       _editingFieldName = target.fieldName;
       _editFocusFieldName = target.fieldName;
       _editError = null;
@@ -1131,20 +1158,20 @@ class ResponsiveDataGridState<TItem extends Object>
       _lastDirtyEmitted = false;
       _editDrafts
         ..clear()
-        ..[target.fieldName] = _createEditDraft(target, item);
+        ..[target.fieldName] = _createEditDraft(target, row);
       if (widget.selectionMode != GridSelectionMode.none) {
-        _setCurrentCell(GridCell<TItem>(item, target.fieldName));
+        _setCurrentCell(GridCell<TItem>(row, target.fieldName));
       }
       final colIndex = columns.indexOf(target);
       _scrollHorizontallyToColumn(colIndex);
       _revealCurrentRow(rowIndex, items.length);
     } else {
-      final focusCol = fieldName != null &&
-              editableCols.any((c) => c.fieldName == fieldName)
+      final focusCol =
+          fieldName != null && editableCols.any((c) => c.fieldName == fieldName)
           ? fieldName
           : editableCols.first.fieldName;
       _editGeneration++;
-      _editingItem = item;
+      _editingItem = row;
       _editingFieldName = null;
       _editFocusFieldName = focusCol;
       _editError = null;
@@ -1152,7 +1179,7 @@ class ResponsiveDataGridState<TItem extends Object>
       _lastDirtyEmitted = false;
       _editDrafts.clear();
       for (final column in editableCols) {
-        _editDrafts[column.fieldName] = _createEditDraft(column, item);
+        _editDrafts[column.fieldName] = _createEditDraft(column, row);
       }
       final focusIndex = columns.indexWhere((c) => c.fieldName == focusCol);
       if (focusIndex >= 0) {
@@ -1195,119 +1222,63 @@ class ResponsiveDataGridState<TItem extends Object>
   Future<bool> commitEdit() => _commitEdit(restoreFocus: true);
 
   Future<bool> _commitEdit({required bool restoreFocus}) async {
+    // The row may have been replaced or removed since the last frame.
+    _reconcileEdit();
     if (!isEditing || _editSaving) return false;
-    final mode = widget.editMode;
     final l10n = GridLocalizations.of(context);
     final item = _editingItem!;
-    final generation = _editGeneration;
-
-    if (mode == GridEditMode.inCell) {
-      final field = _editingFieldName;
-      final column = field == null ? null : _findColumn(field);
-      final draft = field == null ? null : _editDrafts[field];
-      final callback = widget.onCellCommit;
-      if (field == null || column == null || draft == null || callback == null) {
-        return false;
-      }
-      final parsed = _parseEditDraft(column, draft, l10n);
+    final changes = <String, dynamic>{};
+    for (final entry in _editDrafts.entries) {
+      final column = _findColumn(entry.key);
+      if (column == null || !_isEditDraftDirty(column, entry.value)) continue;
+      final parsed = _parseEditDraft(column, entry.value, l10n);
       if (!parsed.ok) {
         setState(() => _editError = parsed.error);
         widget.controller?._emit();
         return false;
       }
-      if (!_isEditDraftDirty(column, draft)) {
-        _finishEdit(restoreFocus: restoreFocus);
-        return true;
-      }
-      setState(() {
-        _editSaving = true;
-        _editError = null;
-      });
-      widget.controller?._emit();
-      String? errorMessage;
-      try {
-        errorMessage = await callback(item, field, parsed.value);
-      } catch (error, stack) {
-        _reportCommitError(error, stack);
-        if (!mounted || generation != _editGeneration) return false;
-        setState(() {
-          _editSaving = false;
-          _editError = l10n.editFailed;
-        });
-        widget.controller?._emit();
-        return false;
-      }
-      if (!mounted || generation != _editGeneration) return false;
-      if (errorMessage != null) {
-        setState(() {
-          _editSaving = false;
-          _editError = errorMessage;
-        });
-        widget.controller?._emit();
-        return false;
-      }
+      changes[entry.key] = parsed.value;
+    }
+    if (changes.isEmpty) {
       _finishEdit(restoreFocus: restoreFocus);
       return true;
     }
-
-    if (mode == GridEditMode.inline) {
+    final FutureOr<String?> Function() save;
+    if (widget.editMode == GridEditMode.inCell) {
+      final callback = widget.onCellCommit;
+      if (callback == null) return false;
+      final change = changes.entries.single;
+      save = () => callback(item, change.key, change.value);
+    } else {
       final callback = widget.onRowEdit;
       if (callback == null) return false;
-      final orderedKeys = <String>[
-        for (final column in layoutColumns)
-          if (_editDrafts.containsKey(column.fieldName)) column.fieldName,
-        for (final key in _editDrafts.keys)
-          if (!layoutColumns.any((c) => c.fieldName == key)) key,
-      ];
-      final changes = <String, dynamic>{};
-      for (final key in orderedKeys) {
-        final column = _findColumn(key);
-        final draft = _editDrafts[key];
-        if (column == null || draft == null) continue;
-        if (!_isEditDraftDirty(column, draft)) continue;
-        final parsed = _parseEditDraft(column, draft, l10n);
-        if (!parsed.ok) {
-          setState(() => _editError = parsed.error);
-          widget.controller?._emit();
-          return false;
-        }
-        changes[key] = parsed.value;
-      }
-      if (changes.isEmpty) {
-        _finishEdit(restoreFocus: restoreFocus);
-        return true;
-      }
+      save = () => callback(item, changes);
+    }
+
+    final generation = _editGeneration;
+    setState(() {
+      _editSaving = true;
+      _editError = null;
+    });
+    widget.controller?._emit();
+    String? errorMessage;
+    try {
+      errorMessage = await save();
+    } catch (error, stack) {
+      _reportCommitError(error, stack);
+      errorMessage = l10n.editFailed;
+    }
+    if (!mounted || generation != _editGeneration) return false;
+    if (errorMessage != null) {
       setState(() {
-        _editSaving = true;
-        _editError = null;
+        _editSaving = false;
+        _editError = errorMessage;
       });
       widget.controller?._emit();
-      String? errorMessage;
-      try {
-        errorMessage = await callback(item, changes);
-      } catch (error, stack) {
-        _reportCommitError(error, stack);
-        if (!mounted || generation != _editGeneration) return false;
-        setState(() {
-          _editSaving = false;
-          _editError = l10n.editFailed;
-        });
-        widget.controller?._emit();
-        return false;
-      }
-      if (!mounted || generation != _editGeneration) return false;
-      if (errorMessage != null) {
-        setState(() {
-          _editSaving = false;
-          _editError = errorMessage;
-        });
-        widget.controller?._emit();
-        return false;
-      }
-      _finishEdit(restoreFocus: restoreFocus);
-      return true;
+      return false;
     }
-    return false;
+    _finishEdit(restoreFocus: restoreFocus);
+    return true;
   }
 
   /// The user sees a plain message; the app still gets the error.
@@ -1348,7 +1319,7 @@ class ResponsiveDataGridState<TItem extends Object>
     c += step;
     while (r >= 0 && r < nextItems.length) {
       while (c >= 0 && c < nextCols.length) {
-        if (canEditColumn(nextCols[c])) {
+        if (canEditCell(nextCols[c], nextItems[r])) {
           startEdit(nextItems[r], fieldName: nextCols[c].fieldName);
           return true;
         }
@@ -1390,22 +1361,26 @@ class ResponsiveDataGridState<TItem extends Object>
     widget.controller?._emit();
   }
 
-  void _cancelCleanEdit() {
-    if (isEditing && !hasUncommittedChanges) {
-      _clearEditFields();
-      _emitPostFrame();
-    }
-  }
-
-  void _dropEditIfItemRemoved(List<TItem> items, {bool postFrame = false}) {
+  /// An edit lasts only while its row and an editor of it are on screen. A
+  /// sort that keeps both keeps the draft, and follows a replaced row object;
+  /// a page, filter, reload or hidden column that drops one cancels it, so no
+  /// unseen draft can block the grid or be saved.
+  void _reconcileEdit() {
     final item = _editingItem;
-    if (item == null || items.contains(item)) return;
-    _clearEditFields();
-    if (postFrame) {
-      _emitPostFrame();
-    } else {
-      widget.controller?._emit();
+    if (item == null || _editSaving || isLoading || loadError != null) return;
+    final rows = displayedItems;
+    final row = rows.indexOf(item);
+    final shown = layoutColumns.any(
+      (column) => widget.editMode == GridEditMode.inCell
+          ? column.fieldName == _editingFieldName
+          : _editDrafts.containsKey(column.fieldName),
+    );
+    if (row >= 0 && shown) {
+      _editingItem = rows[row];
+      return;
     }
+    setState(_clearEditFields);
+    widget.controller?._emit();
   }
 
   void _applyEditUpdate(ResponsiveDataGrid<TItem> oldWidget) {
@@ -1589,17 +1564,15 @@ class ResponsiveDataGridState<TItem extends Object>
     return true;
   }
 
-  void reorderRow(
-    int from,
-    int to, {
-    bool adjustForRemoval = false,
-  }) {
+  void reorderRow(int from, int to, {bool adjustForRemoval = false}) {
     if (!canReorderRows) return;
     var dest = to;
     if (adjustForRemoval && dest > from) dest -= 1;
     if (from == dest || from < 0 || dest < 0) return;
     final page = _dataCache.pageMap[pageNumber];
-    if (page == null || from >= page.items.length || dest >= page.items.length) {
+    if (page == null ||
+        from >= page.items.length ||
+        dest >= page.items.length) {
       return;
     }
     final next = List<TItem>.of(page.items);
@@ -1676,7 +1649,10 @@ class ResponsiveDataGridState<TItem extends Object>
   }
 
   void reorderColumnByField(String fromField, String toField) {
-    reorderColumn(_columnOrder.indexOf(fromField), _columnOrder.indexOf(toField));
+    reorderColumn(
+      _columnOrder.indexOf(fromField),
+      _columnOrder.indexOf(toField),
+    );
   }
 
   void reorderColumn(int from, int to) {
@@ -1742,9 +1718,7 @@ class ResponsiveDataGridState<TItem extends Object>
     }
     criteria = snapshot.criteria;
     if (snapshot.columns.isNotEmpty) {
-      _columnOrder = [
-        for (final column in snapshot.columns) column.fieldName,
-      ];
+      _columnOrder = [for (final column in snapshot.columns) column.fieldName];
       for (final snap in snapshot.columns) {
         for (final column in widget.columns) {
           if (column.fieldName == snap.fieldName) {
@@ -1783,8 +1757,8 @@ class ResponsiveDataGridState<TItem extends Object>
 
   void cycleDensity() {
     setState(() {
-      density = GridDensity
-          .values[(density.index + 1) % GridDensity.values.length];
+      density =
+          GridDensity.values[(density.index + 1) % GridDensity.values.length];
     });
     _notifyState();
   }
@@ -1848,6 +1822,7 @@ class ResponsiveDataGridState<TItem extends Object>
   void dispose() {
     widget.controller?._detach(this);
     _searchDebounce?.cancel();
+    _doubleTapTimer?.cancel();
     _dataCache.dispose();
     _viewportChanges.dispose();
     _horizontalScroll.dispose();
@@ -1867,9 +1842,6 @@ class ResponsiveDataGridState<TItem extends Object>
     _carryColumnChoices();
     _applyModeChange(oldWidget.selectionMode);
     _applyEditUpdate(oldWidget);
-    if (widget.items != null && !_sameRows(oldWidget.items, widget.items)) {
-      _dropEditIfItemRemoved(widget.items!, postFrame: true);
-    }
     if (oldWidget.pageSize != widget.pageSize) {
       _pageSize = widget.pageSize;
     }
@@ -1987,11 +1959,7 @@ class ResponsiveDataGridState<TItem extends Object>
 
   FutureOr<void> refreshData() async {
     final items = widget.items;
-    if (items != null) {
-      _dropRemovedRows(items);
-      _dropEditIfItemRemoved(items);
-    }
-    _cancelCleanEdit();
+    if (items != null) _dropRemovedRows(items);
     setState(() {
       isLoading = true;
       loadError = null;
@@ -2148,9 +2116,6 @@ class ResponsiveDataGridState<TItem extends Object>
       loadError = null;
     });
 
-    if (pageNumber != this.pageNumber) {
-      _cancelCleanEdit();
-    }
     this.pageNumber = pageNumber;
 
     criteria = criteria.copyWith(
@@ -2177,9 +2142,7 @@ class ResponsiveDataGridState<TItem extends Object>
         loadError = error;
         // A failed refresh retries as a refresh: the cached page is from the
         // old criteria.
-        _retryLoad = refreshing
-            ? refreshData
-            : () => setPage(pageNumber);
+        _retryLoad = refreshing ? refreshData : () => setPage(pageNumber);
       }
     } finally {
       if (mounted) {
@@ -2268,6 +2231,12 @@ class ResponsiveDataGridState<TItem extends Object>
 
   @override
   Widget build(BuildContext context) {
+    if (_editingItem != null) {
+      // Whatever rebuilt the grid may have taken the edit off screen.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _reconcileEdit();
+      });
+    }
     return wrapGridHost(
       context: context,
       child: Builder(
@@ -2281,328 +2250,363 @@ class ResponsiveDataGridState<TItem extends Object>
           return Theme(
             data: theme.copyWith(visualDensity: visualDensity),
             child: Card(
-            margin: widget.sizing == GridSizing.fill ? EdgeInsets.zero : null,
-            borderOnForeground: false,
-            elevation: widget.elevationOf(ResponsiveDataGridTheme.of(context)),
-            child: Padding(
-              padding: widget.paddingOf(ResponsiveDataGridTheme.of(context)),
-              child: LayoutBuilder(
-                builder: (context, outer) {
-                  final pagingMode = _resolvePagingMode(outer);
-                  _activePagingMode = pagingMode;
-                  _scrollbarRoom =
-                      _overflows(
-                        _tableWidths(outer.maxWidth).contentWidth,
-                        outer.maxWidth,
-                      )
-                      ? _scrollbarGutter
-                      : 0;
-                  final minContent = _minContentHeight(context);
-                  final parentMax =
-                      outer.hasBoundedHeight && outer.maxHeight.isFinite
-                          ? outer.maxHeight
-                          : null;
-                  final hostHeight = resolveGridHostHeight(
-                    sizing: widget.sizing,
-                    pagingMode: pagingMode,
-                    explicitHeight: widget.height,
-                    parentMaxHeight: parentMax,
-                    minContent: minContent,
-                    minHeight: widget.minHeight,
-                    maxHeight: widget.maxHeight,
-                    resizable: widget.resizable,
-                    resizedHeight: _height,
-                  );
-                  final parentFitsPage =
-                      parentMax == null ||
-                      parentMax >= (widget.minHeight ?? minContent);
-                  return _heightHost(
-                SizedBox(
-                key: const ValueKey('rdg-height'),
-                height: hostHeight,
-                width: double.infinity,
-                child: _maybeResizable(
-                  context,
-                  LayoutBuilder(
-                  builder: (context, constraints) {
-                    final expandVertically =
-                        widget.sizing != GridSizing.shrinkWrap &&
-                        constraints.hasBoundedHeight;
+              margin: widget.sizing == GridSizing.fill ? EdgeInsets.zero : null,
+              borderOnForeground: false,
+              elevation: widget.elevationOf(
+                ResponsiveDataGridTheme.of(context),
+              ),
+              child: Padding(
+                padding: widget.paddingOf(ResponsiveDataGridTheme.of(context)),
+                child: LayoutBuilder(
+                  builder: (context, outer) {
+                    final pagingMode = _resolvePagingMode(outer);
+                    _activePagingMode = pagingMode;
+                    _scrollbarRoom =
+                        _overflows(
+                          _tableWidths(outer.maxWidth).contentWidth,
+                          outer.maxWidth,
+                        )
+                        ? _scrollbarGutter
+                        : 0;
+                    final minContent = _minContentHeight(context);
+                    final parentMax =
+                        outer.hasBoundedHeight && outer.maxHeight.isFinite
+                        ? outer.maxHeight
+                        : null;
+                    final hostHeight = resolveGridHostHeight(
+                      sizing: widget.sizing,
+                      pagingMode: pagingMode,
+                      explicitHeight: widget.height,
+                      parentMaxHeight: parentMax,
+                      minContent: minContent,
+                      minHeight: widget.minHeight,
+                      maxHeight: widget.maxHeight,
+                      resizable: widget.resizable,
+                      resizedHeight: _height,
+                    );
+                    final parentFitsPage =
+                        parentMax == null ||
+                        parentMax >= (widget.minHeight ?? minContent);
+                    return _heightHost(
+                      SizedBox(
+                        key: const ValueKey('rdg-height'),
+                        height: hostHeight,
+                        width: double.infinity,
+                        child: _maybeResizable(
+                          context,
+                          LayoutBuilder(
+                            builder: (context, constraints) {
+                              final expandVertically =
+                                  widget.sizing != GridSizing.shrinkWrap &&
+                                  constraints.hasBoundedHeight;
 
-                    final parts = List<Widget>.empty(growable: true);
-                    if (widget.title != null) {
-                      parts.add(
-                        TitleRowWidget(
-                          widget.title!,
-                          onRefresh:
-                              widget.controller != null &&
-                                  widget.toolbar?.refresh != true
-                              ? () {
-                                  widget.controller!.refresh();
+                              final parts = List<Widget>.empty(growable: true);
+                              if (widget.title != null) {
+                                parts.add(
+                                  TitleRowWidget(
+                                    widget.title!,
+                                    onRefresh:
+                                        widget.controller != null &&
+                                            widget.toolbar?.refresh != true
+                                        ? () {
+                                            widget.controller!.refresh();
+                                          }
+                                        : null,
+                                  ),
+                                );
+                              }
+                              if (widget.toolbar != null &&
+                                  !widget.toolbar!.isEmpty) {
+                                parts.add(
+                                  GridToolbarRow<TItem>(
+                                    grid: this,
+                                    toolbar: widget.toolbar!,
+                                  ),
+                                );
+                              }
+
+                              if (widget.allowGrouping &&
+                                  widget.groupPanel !=
+                                      GroupPanelDisplay.hidden) {
+                                parts.add(
+                                  GridGroupChooser<TItem>(
+                                    gridState: this,
+                                    theme: theme,
+                                    addGroup: addGroup,
+                                    removeGroup: removeGroup,
+                                    updateGroup: updateGroup,
+                                  ),
+                                );
+                              }
+
+                              final columns = layoutColumns;
+                              final (
+                                :detailGutter,
+                                :viewportWidth,
+                                :columnWidths,
+                                :contentWidth,
+                              ) = _tableWidths(
+                                constraints.maxWidth,
+                              );
+                              _tableViewportWidth = viewportWidth;
+                              _tableColumnWidths = columnWidths;
+                              _tableGutter = detailGutter;
+                              if (!_didInitialAutoSize &&
+                                  _dataCache.pageMap.isNotEmpty) {
+                                final needsAutoSize =
+                                    widget.autoSize ||
+                                    widget.columns.any(
+                                      (column) => column.autoSize,
+                                    );
+                                _didInitialAutoSize = true;
+                                if (needsAutoSize && !_restoredColumnLayout) {
+                                  WidgetsBinding.instance.addPostFrameCallback((
+                                    _,
+                                  ) {
+                                    if (!mounted) return;
+                                    _autoFitColumns(
+                                      onlyFlagged: !widget.autoSize,
+                                    );
+                                  });
                                 }
-                              : null,
-                        ),
-                      );
-                    }
-                    if (widget.toolbar != null && !widget.toolbar!.isEmpty) {
-                      parts.add(
-                        GridToolbarRow<TItem>(
-                          grid: this,
-                          toolbar: widget.toolbar!,
-                        ),
-                      );
-                    }
+                              }
+                              final frozenCount = columns
+                                  .takeWhile((column) => column.frozen)
+                                  .length;
+                              final stickyIndexes = [
+                                for (var i = 0; i < columns.length; i++)
+                                  if (columns[i].sticky && i >= frozenCount) i,
+                              ];
 
-                    if (widget.allowGrouping &&
-                        widget.groupPanel != GroupPanelDisplay.hidden) {
-                      parts.add(
-                        GridGroupChooser<TItem>(
-                          gridState: this,
-                          theme: theme,
-                          addGroup: addGroup,
-                          removeGroup: removeGroup,
-                          updateGroup: updateGroup,
-                        ),
-                      );
-                    }
+                              Widget tableBody = _dataCache.pageMap.isEmpty
+                                  ? (expandVertically
+                                        ? const SizedBox.expand()
+                                        : const SizedBox.shrink())
+                                  : GridBody<TItem>(
+                                      gridState: this,
+                                      constraints: constraints,
+                                      pagingMode: pagingMode,
+                                      gridTheme: theme,
+                                      pageFitsHost: parentFitsPage,
+                                    );
+                              if (widget.selectionMode !=
+                                  GridSelectionMode.none) {
+                                tableBody = Focus(
+                                  focusNode: _bodyFocusNode,
+                                  onKeyEvent: _handleBodyKeyEvent,
+                                  onFocusChange: _onBodyFocusChange,
+                                  child: tableBody,
+                                );
+                              }
+                              if (isLoading || loadError != null) {
+                                final chrome = ResponsiveDataGridTheme.of(
+                                  context,
+                                ).chrome;
+                                final overlay = loadError != null
+                                    ? Center(
+                                        child: Padding(
+                                          padding: const EdgeInsets.all(16),
+                                          child: Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Text(
+                                                GridLocalizations.of(
+                                                  context,
+                                                ).loadFailed,
+                                              ),
+                                              const SizedBox(height: 8),
+                                              TextButton(
+                                                onPressed: _retryLoad,
+                                                child: Text(
+                                                  GridLocalizations.of(
+                                                    context,
+                                                  ).retry,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      )
+                                    : ColoredBox(
+                                        color: chrome.loadingScrim,
+                                        child: Center(
+                                          child: SizedBox(
+                                            width: chrome.loadingBarWidth,
+                                            height: chrome.loadingBarWidth,
+                                            child:
+                                                CircularProgressIndicator.adaptive(
+                                                  strokeWidth:
+                                                      chrome.loadingBarHeight,
+                                                ),
+                                          ),
+                                        ),
+                                      );
+                                tableBody = expandVertically
+                                    ? Stack(
+                                        fit: StackFit.expand,
+                                        children: [tableBody, overlay],
+                                      )
+                                    : overlay;
+                              }
 
-                    final columns = layoutColumns;
-                    final (
-                      :detailGutter,
-                      :viewportWidth,
-                      :columnWidths,
-                      :contentWidth,
-                    ) = _tableWidths(constraints.maxWidth);
-                    _tableViewportWidth = viewportWidth;
-                    _tableColumnWidths = columnWidths;
-                    _tableGutter = detailGutter;
-                    if (!_didInitialAutoSize &&
-                        _dataCache.pageMap.isNotEmpty) {
-                      final needsAutoSize =
-                          widget.autoSize ||
-                          widget.columns.any((column) => column.autoSize);
-                      _didInitialAutoSize = true;
-                      if (needsAutoSize && !_restoredColumnLayout) {
-                        WidgetsBinding.instance.addPostFrameCallback((_) {
-                          if (!mounted) return;
-                          _autoFitColumns(onlyFlagged: !widget.autoSize);
-                        });
-                      }
-                    }
-                    final frozenCount = columns
-                        .takeWhile((column) => column.frozen)
-                        .length;
-                    final stickyIndexes = [
-                      for (var i = 0; i < columns.length; i++)
-                        if (columns[i].sticky && i >= frozenCount) i,
-                    ];
+                              final table = GridTableLayout(
+                                contentWidth: contentWidth,
+                                columnWidths: columnWidths,
+                                frozenCount: frozenCount,
+                                stickyIndexes: stickyIndexes,
+                                detailGutter: detailGutter,
+                                viewportChanges: _viewportChanges,
+                                child: Semantics(
+                                  container: true,
+                                  label:
+                                      widget.title?.title ??
+                                      GridLocalizations.of(context).dataGrid,
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    mainAxisSize: expandVertically
+                                        ? MainAxisSize.max
+                                        : MainAxisSize.min,
+                                    children: [
+                                      ResponsiveDataGridHeaderRowWidget<TItem>(
+                                        this,
+                                        columns,
+                                      ),
+                                      if (expandVertically)
+                                        Expanded(child: tableBody)
+                                      else
+                                        tableBody,
+                                      if (_dataCache.aggregates.isNotEmpty)
+                                        GridFooter(_dataCache, this, theme),
+                                    ],
+                                  ),
+                                ),
+                              );
 
-                    Widget tableBody = _dataCache.pageMap.isEmpty
-                        ? (expandVertically
-                              ? const SizedBox.expand()
-                              : const SizedBox.shrink())
-                        : GridBody<TItem>(
-                            gridState: this,
-                            constraints: constraints,
-                            pagingMode: pagingMode,
-                            gridTheme: theme,
-                            pageFitsHost: parentFitsPage,
-                          );
-                    if (widget.selectionMode != GridSelectionMode.none) {
-                      tableBody = Focus(
-                        focusNode: _bodyFocusNode,
-                        onKeyEvent: _handleBodyKeyEvent,
-                        onFocusChange: _onBodyFocusChange,
-                        child: tableBody,
-                      );
-                    }
-                    if (isLoading || loadError != null) {
-                      final chrome = ResponsiveDataGridTheme.of(context).chrome;
-                      final overlay = loadError != null
-                          ? Center(
-                              child: Padding(
-                                padding: const EdgeInsets.all(16),
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      GridLocalizations.of(context).loadFailed,
-                                    ),
-                                    const SizedBox(height: 8),
-                                    TextButton(
-                                      onPressed: _retryLoad,
-                                      child: Text(
-                                        GridLocalizations.of(context).retry,
+                              final overflows = _overflows(
+                                contentWidth,
+                                constraints.maxWidth,
+                              );
+                              // The rows scroll, so they give up the room. A table too
+                              // short for its header and footer has none to give: the
+                              // scrollbar then lies over it.
+                              final gridTheme = ResponsiveDataGridTheme.of(
+                                context,
+                              );
+                              final fixedExtent =
+                                  gridHeaderExtent(
+                                    theme: gridTheme,
+                                    stacked:
+                                        widget.headerGroups?.isNotEmpty ??
+                                        false,
+                                  ) +
+                                  (widget.filterable.usesRow
+                                      ? gridFilterRowExtent(gridTheme)
+                                      : 0) +
+                                  (_dataCache.aggregates.isNotEmpty
+                                      ? gridAggregatesFooterExtent(gridTheme)
+                                      : 0);
+                              double gutterIn(double? height) =>
+                                  overflows &&
+                                      (height == null ||
+                                          height >=
+                                              fixedExtent + _scrollbarGutter)
+                                  ? _scrollbarGutter
+                                  : 0.0;
+                              final media = MediaQuery.of(context);
+                              Widget scroller(double? height) {
+                                final gutter = gutterIn(height);
+                                return NotificationListener<
+                                  ScrollMetricsNotification
+                                >(
+                                  onNotification: (notification) {
+                                    // Depth 0 is this scroller, not one in a cell.
+                                    if (notification.depth == 0) {
+                                      _viewportChanges.value++;
+                                    }
+                                    return false;
+                                  },
+                                  // A home indicator's inset would lift the bar off its
+                                  // room and over the rows.
+                                  child: MediaQuery.removePadding(
+                                    context: context,
+                                    removeBottom: true,
+                                    child: Scrollbar(
+                                      key: const ValueKey(
+                                        'rdg-horizontal-scrollbar',
+                                      ),
+                                      controller: _horizontalScroll,
+                                      thumbVisibility: overflows,
+                                      child: MediaQuery(
+                                        data: media,
+                                        child: SingleChildScrollView(
+                                          controller: _horizontalScroll,
+                                          scrollDirection: Axis.horizontal,
+                                          padding: EdgeInsets.only(
+                                            bottom: gutter,
+                                          ),
+                                          child: SizedBox(
+                                            width: contentWidth,
+                                            height: height == null
+                                                ? null
+                                                : height - gutter,
+                                            child: table,
+                                          ),
+                                        ),
                                       ),
                                     ),
-                                  ],
-                                ),
-                              ),
-                            )
-                          : ColoredBox(
-                              color: chrome.loadingScrim,
-                              child: Center(
-                                child: SizedBox(
-                                  width: chrome.loadingBarWidth,
-                                  height: chrome.loadingBarWidth,
-                                  child: CircularProgressIndicator.adaptive(
-                                    strokeWidth: chrome.loadingBarHeight,
                                   ),
-                                ),
-                              ),
-                            );
-                      tableBody = expandVertically
-                          ? Stack(
-                              fit: StackFit.expand,
-                              children: [tableBody, overlay],
-                            )
-                          : overlay;
-                    }
+                                );
+                              }
 
-                    final table = GridTableLayout(
-                      contentWidth: contentWidth,
-                      columnWidths: columnWidths,
-                      frozenCount: frozenCount,
-                      stickyIndexes: stickyIndexes,
-                      detailGutter: detailGutter,
-                      viewportChanges: _viewportChanges,
-                      child: Semantics(
-                        container: true,
-                        label:
-                            widget.title?.title ??
-                            GridLocalizations.of(context).dataGrid,
-                        child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        mainAxisSize: expandVertically
-                            ? MainAxisSize.max
-                            : MainAxisSize.min,
-                        children: [
-                          ResponsiveDataGridHeaderRowWidget<TItem>(
-                            this,
-                            columns,
-                          ),
-                          if (expandVertically)
-                            Expanded(child: tableBody)
-                          else
-                            tableBody,
-                          if (_dataCache.aggregates.isNotEmpty)
-                            GridFooter(_dataCache, this, theme),
-                        ],
-                      ),
-                      ),
-                    );
+                              parts.add(
+                                expandVertically
+                                    ? Expanded(
+                                        child: LayoutBuilder(
+                                          builder: (context, inner) =>
+                                              scroller(inner.maxHeight),
+                                        ),
+                                      )
+                                    : scroller(null),
+                              );
 
-                    final overflows = _overflows(
-                      contentWidth,
-                      constraints.maxWidth,
-                    );
-                    // The rows scroll, so they give up the room. A table too
-                    // short for its header and footer has none to give: the
-                    // scrollbar then lies over it.
-                    final gridTheme = ResponsiveDataGridTheme.of(context);
-                    final fixedExtent =
-                        gridHeaderExtent(
-                          theme: gridTheme,
-                          stacked: widget.headerGroups?.isNotEmpty ?? false,
-                        ) +
-                        (widget.filterable.usesRow
-                            ? gridFilterRowExtent(gridTheme)
-                            : 0) +
-                        (_dataCache.aggregates.isNotEmpty
-                            ? gridAggregatesFooterExtent(gridTheme)
-                            : 0);
-                    double gutterIn(double? height) =>
-                        overflows &&
-                            (height == null ||
-                                height >= fixedExtent + _scrollbarGutter)
-                        ? _scrollbarGutter
-                        : 0.0;
-                    final media = MediaQuery.of(context);
-                    Widget scroller(double? height) {
-                      final gutter = gutterIn(height);
-                      return NotificationListener<ScrollMetricsNotification>(
-                          onNotification: (notification) {
-                            // Depth 0 is this scroller, not one in a cell.
-                            if (notification.depth == 0) {
-                              _viewportChanges.value++;
-                            }
-                            return false;
-                          },
-                          // A home indicator's inset would lift the bar off its
-                          // room and over the rows.
-                          child: MediaQuery.removePadding(
-                            context: context,
-                            removeBottom: true,
-                            child: Scrollbar(
-                              key: const ValueKey('rdg-horizontal-scrollbar'),
-                              controller: _horizontalScroll,
-                              thumbVisibility: overflows,
-                              child: MediaQuery(
-                                data: media,
-                                child: SingleChildScrollView(
-                                  controller: _horizontalScroll,
-                                  scrollDirection: Axis.horizontal,
-                                  padding: EdgeInsets.only(bottom: gutter),
-                                  child: SizedBox(
-                                    width: contentWidth,
-                                    height: height == null
-                                        ? null
-                                        : height - gutter,
-                                    child: table,
+                              if (pagingMode == PagingMode.pager) {
+                                parts.add(
+                                  PagerWidget(
+                                    pageNumber: pageNumber,
+                                    totalCount: _dataCache.totalCount,
+                                    setPage: setPage,
+                                    setPageSize: isLoading ? null : setPageSize,
+                                    theme: theme,
+                                    pageSize: _pageSize,
+                                    pageSizeOptions: widget.pageSizeOptions,
                                   ),
+                                );
+                              }
+
+                              return NotificationListener<
+                                GridCriteriaChangeNotification
+                              >(
+                                onNotification: (notification) {
+                                  refreshData();
+                                  return true;
+                                },
+                                child: Column(
+                                  mainAxisSize: expandVertically
+                                      ? MainAxisSize.max
+                                      : MainAxisSize.min,
+                                  children: parts,
                                 ),
-                              ),
-                            ),
+                              );
+                            },
                           ),
-                        );
-                    }
-
-                    parts.add(
-                      expandVertically
-                          ? Expanded(
-                              child: LayoutBuilder(
-                                builder: (context, inner) =>
-                                    scroller(inner.maxHeight),
-                              ),
-                            )
-                          : scroller(null),
-                    );
-
-                    if (pagingMode == PagingMode.pager) {
-                      parts.add(
-                        PagerWidget(
-                          pageNumber: pageNumber,
-                          totalCount: _dataCache.totalCount,
-                          setPage: setPage,
-                          setPageSize: isLoading ? null : setPageSize,
-                          theme: theme,
-                          pageSize: _pageSize,
-                          pageSizeOptions: widget.pageSizeOptions,
                         ),
-                      );
-                    }
-
-                    return NotificationListener<GridCriteriaChangeNotification>(
-                      onNotification: (notification) {
-                        refreshData();
-                        return true;
-                      },
-                      child: Column(
-                        mainAxisSize: expandVertically
-                            ? MainAxisSize.max
-                            : MainAxisSize.min,
-                        children: parts,
                       ),
                     );
                   },
                 ),
-                ),
-              ),
-              );
-                },
               ),
             ),
-          ),
           );
         },
       ),

@@ -62,7 +62,6 @@ class GridLocalizations {
   final String invalidDate;
   final String invalidTime;
   final String invalidDuration;
-  final String unsavedChanges;
   final String firstPage;
   final String previousPage;
   final String nextPage;
@@ -138,7 +137,6 @@ class GridLocalizations {
     this.invalidDate = 'Enter a valid date.',
     this.invalidTime = 'Enter a valid time.',
     this.invalidDuration = 'Enter a valid duration.',
-    this.unsavedChanges = 'Unsaved changes',
     required this.firstPage,
     required this.previousPage,
     required this.nextPage,
@@ -208,7 +206,6 @@ class GridLocalizations {
     invalidDate: 'Enter a valid date.',
     invalidTime: 'Enter a valid time.',
     invalidDuration: 'Enter a valid duration.',
-    unsavedChanges: 'Unsaved changes',
     firstPage: 'First page',
     previousPage: 'Previous page',
     nextPage: 'Next page',
@@ -280,7 +277,6 @@ class GridLocalizations {
     invalidDate: 'Ingrese una fecha válida.',
     invalidTime: 'Ingrese una hora válida.',
     invalidDuration: 'Ingrese una duración válida.',
-    unsavedChanges: 'Cambios sin guardar',
     firstPage: 'Primera página',
     previousPage: 'Página anterior',
     nextPage: 'Página siguiente',

@@ -12,8 +12,9 @@
 - In-cell and inline row editing via `editMode` (`GridEditMode.none`, `inCell`, `inline`), `onCellCommit`, `onRowEdit`, and opt-in `GridColumn.editable` (`WidgetColumn` and `CommandColumn` stay read-only) (#12).
 - Typed editors for `StringColumn`, `IntColumn`, `DoubleColumn`, `NumColumn`, `BoolColumn`, `DateTimeColumn`, `TimeOfDayColumn`, `DurationColumn`, and `EnumColumn`, with localized parse errors, async callback rejection/error handling, and `GridLocalizations` editing strings (`en`/`es`).
 - `ResponsiveDataGridController` adds `isEditing`, `hasUncommittedChanges`, `editingItem`, `editingFieldName`, `startEdit`, `commitEdit`, and `cancelEdit`.
-- Keyboard and touch triggers: double-tap or long-press starts editing in any selection mode; Enter/F2 start editing when selection is enabled; Enter commits, Escape cancels, and Tab/Shift+Tab commit and advance across editable cells in `inCell` mode. Inline mode renders viewport-pinned Save/Cancel controls that fit 390px phone width in both `fixed` and `responsive` layout modes.
-- Drafts live in grid state keyed by item (`==`) so virtualization preserves uncommitted edits, dirty edits stay bound across sort/filter/page/refresh, clean edits close on reload/page change, and edits cancel on item removal, `editMode` change, or lost callback/columns.
+- Keyboard and touch triggers: double-tap or long-press starts editing in any selection mode; Enter/F2 start editing when selection is enabled; Enter commits, Escape cancels, and Tab/Shift+Tab commit and advance across editable cells in `inCell` mode. Both modes show Save/Cancel below the row, pinned so it fits a 390px phone in `fixed` and `responsive`.
+- An edit lasts while its row and editor are on screen: paging, filtering, reload, item removal, a hidden column, `editMode` change or a lost callback cancel it unsaved. Multi-line strings are read-only.
+- Fixed: `IntColumn`, `DoubleColumn` and `NumColumn` show a `null` value as blank instead of throwing.
 - `GridBodyTheme` adds `editBorderColor`, `editErrorColor`, `editBackground`, `editPadding`, and `editActionExtent` with Material and Cupertino defaults, `copyWith`, and `lerp`.
 
 ## [3.1.0] - December 21st, 2026
