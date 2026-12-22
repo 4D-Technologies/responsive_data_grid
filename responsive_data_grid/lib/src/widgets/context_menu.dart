@@ -19,6 +19,90 @@ String _sanitizeTsvCell(String text, {required bool isNumber}) {
   return flattened;
 }
 
+/// A pasted cell as the editor would hold it: without the apostrophe
+/// [_sanitizeTsvCell] added, and on one line.
+String _pastedText<TItem extends Object>(
+  GridColumn<TItem, dynamic> column,
+  String cell,
+) {
+  var text = cell;
+  if (text.startsWith("'")) {
+    final rest = text.substring(1).trimLeft();
+    if (rest.isNotEmpty && _tsvFormulaLeads.contains(rest[0])) {
+      text = text.substring(1);
+    }
+  }
+  return _plainNumberText(column, text.replaceAll(_tsvBreakPattern, ' '));
+}
+
+/// The separator of [text]: a tab, or else the locale's CSV separator, which
+/// is `;` where `,` marks decimals. Lines that are each one number are not CSV.
+String _pasteSeparator(String text) {
+  if (text.contains('\t')) return '\t';
+  final lines = text.split(_tsvBreakPattern).where((line) => line.isNotEmpty);
+  if (lines.every((line) => _plainNumber(line.trim()) != null)) return '\t';
+  final symbols = intl.NumberFormat.decimalPattern(
+    intl.Intl.defaultLocale,
+  ).symbols;
+  return symbols.DECIMAL_SEP == ',' ? ';' : ',';
+}
+
+/// Reads TSV or CSV as spreadsheets write it: [separator] between cells, CRLF,
+/// LF or CR between rows, and quotes around a cell that holds any of those. A
+/// quote that does not wrap a whole cell is part of its text.
+List<List<String>> _parseDelimited(String input, String separator) {
+  final rows = <List<String>>[];
+  var row = <String>[];
+  var i = 0;
+  bool endsCell(int at) =>
+      at >= input.length || '$separator\r\n'.contains(input[at]);
+
+  /// The text of the quoted cell at [i], or null if none is there.
+  String? quoted() {
+    if (i >= input.length || input[i] != '"') return null;
+    final text = StringBuffer();
+    for (var at = i + 1; at < input.length; at++) {
+      if (input[at] != '"') {
+        text.write(input[at]);
+      } else if (at + 1 < input.length && input[at + 1] == '"') {
+        text.write('"');
+        at++;
+      } else if (endsCell(at + 1)) {
+        i = at + 1;
+        return text.toString();
+      } else {
+        return null;
+      }
+    }
+    return null;
+  }
+
+  while (i < input.length) {
+    var cell = quoted();
+    if (cell == null) {
+      final start = i;
+      while (!endsCell(i)) {
+        i++;
+      }
+      cell = input.substring(start, i);
+    }
+    row.add(cell);
+    if (i < input.length && input[i] == separator) {
+      i++;
+      // A separator at the very end leaves one more, empty, cell.
+      if (i < input.length) continue;
+      row.add('');
+    } else if (input.startsWith('\r\n', i)) {
+      i += 2;
+    } else {
+      i++;
+    }
+    rows.add(row);
+    row = <String>[];
+  }
+  return rows;
+}
+
 Widget _withContextMenuHost({
   required BuildContext context,
   required ThemeData theme,

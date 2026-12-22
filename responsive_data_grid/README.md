@@ -15,6 +15,7 @@ Companion backends: `client_filtering` (Dart), the `dotnet/` folder (NuGet), and
 - Aggregates, column visibility, freeze, sticky columns, resize, reorder
 - `GridSizing.fill` / `shrinkWrap` / `auto` for tabbed pages and infinite min/max height
 - `ResponsiveDataGridTheme` under `MaterialApp` and `CupertinoApp`
+- Context menu, clipboard copy and paste
 - English and Spanish `GridLocalizations`
 
 ## Install
@@ -206,11 +207,22 @@ Set `allowContextMenu: true` (default `false`) to enable the row/cell context me
 - Touch: long-press opens the menu instead of starting an edit. Double-tap still edits, and the menu offers **Edit** for editable cells.
 - Below `menuSheetBreakpoint` the menu opens as a bottom sheet. At or above it, it opens anchored at the pointer/cell.
 - Arrow keys move focus between menu items, `Enter` activates the focused item, and `Escape` closes the menu and restores focus.
-- Default items: **Copy cell**, **Copy row**, **Copy selection** (when selection is enabled and non-empty), and **Edit** (when editable). Use `contextMenuBuilder(context, item, column, defaultItems)` with `GridContextMenuItem` to add to (for example, a destructive Delete action), reorder, or replace them. Returning an empty list suppresses the menu.
+- Default items: **Copy cell**, **Copy row**, **Copy selection** (when selection is enabled and non-empty), **Paste** and **Edit** (when editable). Use `contextMenuBuilder(context, item, column, defaultItems)` with `GridContextMenuItem` to add to (for example, a destructive Delete action), reorder, or replace them. Returning an empty list suppresses the menu.
 
 When `selectionMode` is not `GridSelectionMode.none`, `Ctrl+C` / `Cmd+C` copies the current cell (`cell` mode) or the selected rows (`single`/`multiple` mode; the current cell when no row is selected) as TSV when the grid body has focus (never stealing copy from a focused text editor). Only rows the grid has loaded from its current source are copied. Copied TSV uses visible columns in display order with formatted values, skips `WidgetColumn` and `CommandColumn`, replaces tabs and newlines inside values with spaces, and prefixes text values starting with `=`, `+`, `-`, `@`, `"`, or a full-width `＝＋－＠` with `'` so spreadsheets do not treat them as formulas. Numbers are left alone. Nothing is copied while loading or after a load error.
 
 A copy takes the column's value, not what `customFieldWidget` draws. Set `copyable: false` on a column whose value is masked or secret to keep it off the clipboard.
+
+## Clipboard paste
+
+With an `editMode` and its commit callback set, `Ctrl+V` / `Cmd+V` pastes into the grid when `selectionMode` is not `GridSelectionMode.none` and the grid body has focus (a focused text editor keeps its own paste). The context menu's **Paste** item does the same from the cell it was opened on; it is offered on any data cell, so a copied row can be pasted back from its first column. A read-only grid ignores paste.
+
+- Text with a tab in it is read as spreadsheet TSV: tabs between cells, one line per row, and quotes around a cell that holds a tab or newline. Newlines and tabs inside a cell become spaces.
+- Text without a tab is read as CSV: cells split on `,`, or on `;` in locales that write decimals with a comma, and a quoted cell keeps its separator (`"Doe, John"`). Unquoted `Doe, John` becomes two cells. Text whose lines are each one number is not split, neither is text this grid copied itself, and neither is anything pasted onto a `copyable: false` cell, whose masked value may hold a comma.
+- Values fill a rectangle from the current cell over the displayed rows and the columns that copy writes, so widget, command and `copyable: false` columns take no value, except the cell you paste from. A value that lands on a read-only column, or past the last row or column, is skipped; the others do not shift.
+- Each value is read like typed editor input. Numbers may also be grouped as the grid copies them for the locale (`1,234.5` in `en`, `1.234,5` in `es`), so in `es` a pasted `1.234` is one thousand two hundred thirty-four. Booleans take `true`, `false` or the column's `trueText` / `falseText`; enums take the value's name or label. The `'` that copy puts before formula-like text is removed. A cell pasted back onto its own displayed text is left as it is. A custom `format` that the editor cannot read, such as a currency, is rejected.
+- Every value is read first. If one does not parse, an error naming the column is shown and nothing is saved.
+- Changes are saved with `onCellCommit` (one call per changed cell) or `onRowEdit` (one call per changed row), one after another, each with the row the source holds at that time, matched with `==`. A returned error or a throw stops the paste and shows the message; earlier saves stay. The paste also stops if a row it still has to save is gone, or a cell it has yet to write no longer holds the value it held when you pasted (a host that recalculates that column, or another source). A replaced source is caught only where its values differ: if rows from different sources can be `==`, wrap the grid in `KeyedSubtree(key: ValueKey(parentId), child: ...)`, so switching sources ends the paste. If the clipboard cannot be read, for example when a browser denies access, a message says so.
 
 ## Theming
 
