@@ -257,10 +257,10 @@ Column(
 | `items` | The rows loaded for the view, in grid order: the current page, or every page loaded so far with infinite scroll, including rows in collapsed groups |
 | `selectedItems`, `currentCell` | The selection. In `cell` mode it is `currentCell` |
 | `columns` | The columns not hidden, in display order, whatever the breakpoint. `column.value(item)` reads a cell |
-| `aggregates` | The totals over the filtered rows that the footer shows |
+| `aggregates` | The totals over the filtered rows that the footer shows, for the listed `columns` |
 | `totalCount` | The rows that match the filters, on every page |
 
-After a failed load `items` and `aggregates` are empty. The lists are copies you cannot change; the rows and columns in them are the grid's own. Columns marked `copyable: false` are included, so leave masked values out of what you draw. Keep the controller in a `State` and dispose it.
+After a failed load, and until one succeeds, `items`, `selectedItems` and `aggregates` are empty, `currentCell` is null and `totalCount` is 0. The lists are copies you cannot change; the rows and columns in them are the grid's own. Columns marked `copyable: false` are included, so leave masked values out of what you draw. Keep the controller in a `State` and dispose it.
 
 ## Theming
 

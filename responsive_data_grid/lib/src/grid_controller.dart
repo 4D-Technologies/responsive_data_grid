@@ -5,7 +5,10 @@ part of '../responsive_data_grid.dart';
 class GridViewData<TItem extends Object> {
   /// The rows loaded for the current view, in grid order: the current page, or
   /// every page loaded so far with infinite scroll. Rows in collapsed groups
-  /// are included. Empty after a failed load.
+  /// are included.
+  ///
+  /// After a failed load, and until one succeeds, the rows, selection and
+  /// totals are empty, [currentCell] is null and [totalCount] is 0.
   final List<TItem> items;
 
   final Set<TItem> selectedItems;
@@ -17,7 +20,8 @@ class GridViewData<TItem extends Object> {
   /// column out of the layout does not remove it here.
   final List<GridColumn<TItem, dynamic>> columns;
 
-  /// The totals over the filtered rows that the grid's footer shows.
+  /// The totals over the filtered rows that the grid's footer shows, for the
+  /// [columns] listed.
   final List<AggregateResult> aggregates;
 
   /// The number of rows that match the filters, on every page.
