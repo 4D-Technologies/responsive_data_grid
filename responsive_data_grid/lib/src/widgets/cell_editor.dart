@@ -170,7 +170,7 @@ bool _isEditDraftDirty<TItem extends Object>(
 }
 
 /// Copied numbers carry the locale's grouping and decimal marks, which the
-/// parser does not read. Text that is exactly such a number is made plain.
+/// parser does not read. Text that is such a number is made plain.
 String _plainNumberText<TItem extends Object>(
   GridColumn<TItem, dynamic> column,
   String text,
@@ -180,24 +180,42 @@ String _plainNumberText<TItem extends Object>(
       column is! NumColumn<TItem>) {
     return text;
   }
-  final symbols = intl.NumberFormat.decimalPattern(
-    intl.Intl.defaultLocale,
-  ).symbols;
-  final group = RegExp.escape(symbols.GROUP_SEP);
-  final decimal = RegExp.escape(symbols.DECIMAL_SEP);
-  // Digits in groups of three, or a locale decimal with no grouping.
+  final plain = _plainNumber(text.trim());
+  if (plain == null) return text;
+  // An int column takes a whole number written with zero decimals.
+  return column is IntColumn<TItem>
+      ? plain.replaceFirst(RegExp(r'\.0+$'), '')
+      : plain;
+}
+
+/// [text] without the locale's number marks, or null if it is not a number
+/// written with them.
+String? _plainNumber(String text) {
+  final format = intl.NumberFormat.decimalPattern(intl.Intl.defaultLocale);
+  // Exactly as the grid copies it, whatever the locale's digits, signs and
+  // group sizes are.
+  try {
+    final number = format.parse(text);
+    if (format.format(number) == text) {
+      // intl reads a whole number as a double, which an int column refuses.
+      return number == number.truncateToDouble()
+          ? number.toStringAsFixed(0)
+          : number.toString();
+    }
+  } on FormatException {
+    // Not one; the check below takes what a spreadsheet writes.
+  }
+  // Trailing zeros or more decimals than the grid shows: digits in groups of
+  // three, or a locale decimal with no grouping.
+  final group = RegExp.escape(format.symbols.GROUP_SEP);
+  final decimal = RegExp.escape(format.symbols.DECIMAL_SEP);
   final match = RegExp(
     '^(-?(?:[1-9]\\d{0,2}(?:$group\\d{3})+|\\d+(?=$decimal)))'
     '(?:$decimal(\\d+))?\$',
-  ).firstMatch(text.trim());
-  if (match == null) return text;
-  final whole = match[1]!.replaceAll(symbols.GROUP_SEP, '');
-  var fraction = match[2] ?? '';
-  // An int column takes a whole number written with zero decimals.
-  if (column is IntColumn<TItem> && !fraction.contains(RegExp('[1-9]'))) {
-    fraction = '';
-  }
-  return fraction.isEmpty ? whole : '$whole.$fraction';
+  ).firstMatch(text);
+  if (match == null) return null;
+  final whole = match[1]!.replaceAll(format.symbols.GROUP_SEP, '');
+  return match[2] == null ? whole : '$whole.${match[2]}';
 }
 
 /// The dashed forms `DateTime.tryParse` takes, with each field captured so it

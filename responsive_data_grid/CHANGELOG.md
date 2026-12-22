@@ -2,7 +2,7 @@
 
 ## [3.4.0] - December 22nd, 2026
 
-- Paste from the clipboard into editable cells (#55): `Ctrl+V` / `Cmd+V` when selection and editing are enabled and the grid body has focus, and a localized **Paste** context menu item. Spreadsheet TSV fills a rectangle from the current cell over the displayed rows and columns, and is saved through `onCellCommit` or `onRowEdit`. One value that does not parse saves nothing.
+- Paste from the clipboard into editable cells (#55): `Ctrl+V` / `Cmd+V` when selection and editing are enabled and the grid body has focus, and a localized **Paste** context menu item. Spreadsheet TSV, or CSV, fills a rectangle from the current cell over the displayed rows and columns, and is saved through `onCellCommit` or `onRowEdit`. One value that does not parse saves nothing.
 - `GridLocalizations` adds `paste`, `close`, `invalidValue` and `clipboardUnavailable` (`en`, `es`).
 
 ## [3.3.0] - December 22nd, 2026

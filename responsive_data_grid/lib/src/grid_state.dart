@@ -54,6 +54,10 @@ class ResponsiveDataGridState<TItem extends Object>
   var _editGeneration = 0;
   String? _pasteError;
   var _pasteInProgress = false;
+
+  /// What this grid last put on the clipboard. It is TSV, so pasting it is
+  /// never read as CSV.
+  String? _copiedText;
   GridCell<TItem>? _tappedCell;
   Timer? _doubleTapTimer;
   ModalRoute<void>? _contextMenuRoute;
@@ -586,6 +590,7 @@ class ResponsiveDataGridState<TItem extends Object>
   void _copyToClipboard(String? text) {
     // The rows under the loading scrim or the error are stale.
     if (text == null || isLoading || loadError != null) return;
+    _copiedText = text;
     unawaited(Clipboard.setData(ClipboardData(text: text)));
   }
 
@@ -685,7 +690,11 @@ class ResponsiveDataGridState<TItem extends Object>
 
       // Every value is read before any is saved, so a bad one saves nothing.
       final l10n = GridLocalizations.of(context);
-      final matrix = _parseTsv(data?.text ?? '');
+      final text = data?.text ?? '';
+      final matrix = _parseDelimited(
+        text,
+        text == _copiedText ? '\t' : _pasteSeparator(text),
+      );
       // Each write carries the values it replaces, to spot a row that changed
       // under it.
       final writes = <(TItem, Map<String, dynamic>, Map<String, dynamic>)>[];

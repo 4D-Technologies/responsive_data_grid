@@ -435,6 +435,8 @@ void main() {
     ('es', '1.5', 'price', '1.5'),
     ('en', '1,234.50', 'price', '1234.5'),
     ('en', '-1,234.5678', 'price', '-1234.5678'),
+    ('en_IN', '12,34,567', 'count', '1234567'),
+    ('sv', '\u22125\u00a0000', 'count', '-5000'),
   ]) {
     testWidgets('$locale reads $text into $field', (tester) async {
       final previous = intl.Intl.defaultLocale;
@@ -450,6 +452,61 @@ void main() {
       expect(saved, ['1.$field=$expected']);
     });
   }
+
+  for (final (locale, text, expected) in [
+    (
+      'en',
+      'A,7\r\nB,8\r\n',
+      ['1.name=A', '1.count=7', '2.name=B', '2.count=8'],
+    ),
+    ('en', '"Doe, John",7', ['1.name=Doe, John', '1.count=7']),
+    ('en', 'Doe, John\t7', ['1.name=Doe, John', '1.count=7']),
+    ('es', 'A;7', ['1.name=A', '1.count=7']),
+    ('es', 'Doe, John', ['1.name=Doe, John']),
+    ('en', '1,234', ['1.name=1,234']),
+  ]) {
+    testWidgets('$locale splits ${text.trim()} as expected', (tester) async {
+      final previous = intl.Intl.defaultLocale;
+      intl.Intl.defaultLocale = locale;
+      addTearDown(() => intl.Intl.defaultLocale = previous);
+      final saved = <String>[];
+      _clipboard(tester, text);
+      await _pump(tester, items: _rows(), onCellCommit: _record(saved));
+      await _select(tester, 1, 'name');
+      await _paste(tester);
+      expect(saved, expected);
+    });
+  }
+
+  testWidgets('text the grid copied itself is not read as CSV', (tester) async {
+    String? clipboard;
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') {
+        clipboard = (call.arguments as Map)['text'] as String;
+      }
+      if (call.method == 'Clipboard.getData') {
+        return <String, dynamic>{'text': clipboard};
+      }
+      return null;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    final saved = <String>[];
+    await _pump(
+      tester,
+      items: _rows()..first.name = 'Doe, John',
+      onCellCommit: _record(saved),
+    );
+    await _select(tester, 1, 'name');
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await _select(tester, 2, 'name');
+    await _paste(tester);
+    expect(saved, ['2.name=Doe, John']);
+  });
 
   testWidgets('inline mode saves each row once', (tester) async {
     final saved = <(int, Map<String, dynamic>)>[];

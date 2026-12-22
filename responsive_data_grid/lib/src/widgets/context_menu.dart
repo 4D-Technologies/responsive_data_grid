@@ -35,14 +35,27 @@ String _pastedText<TItem extends Object>(
   return _plainNumberText(column, text.replaceAll(_tsvBreakPattern, ' '));
 }
 
-/// Reads TSV as spreadsheets write it: tabs between cells, CRLF, LF or CR
-/// between rows, and quotes around a cell that holds any of those. A quote
-/// that does not wrap a whole cell is part of its text.
-List<List<String>> _parseTsv(String input) {
+/// The separator of [text]: a tab, or else the locale's CSV separator, which
+/// is `;` where `,` marks decimals. Lines that are each one number are not CSV.
+String _pasteSeparator(String text) {
+  if (text.contains('\t')) return '\t';
+  final lines = text.split(_tsvBreakPattern).where((line) => line.isNotEmpty);
+  if (lines.every((line) => _plainNumber(line.trim()) != null)) return '\t';
+  final symbols = intl.NumberFormat.decimalPattern(
+    intl.Intl.defaultLocale,
+  ).symbols;
+  return symbols.DECIMAL_SEP == ',' ? ';' : ',';
+}
+
+/// Reads TSV or CSV as spreadsheets write it: [separator] between cells, CRLF,
+/// LF or CR between rows, and quotes around a cell that holds any of those. A
+/// quote that does not wrap a whole cell is part of its text.
+List<List<String>> _parseDelimited(String input, String separator) {
   final rows = <List<String>>[];
   var row = <String>[];
   var i = 0;
-  bool endsCell(int at) => at >= input.length || '\t\r\n'.contains(input[at]);
+  bool endsCell(int at) =>
+      at >= input.length || '$separator\r\n'.contains(input[at]);
 
   /// The text of the quoted cell at [i], or null if none is there.
   String? quoted() {
@@ -74,9 +87,9 @@ List<List<String>> _parseTsv(String input) {
       cell = input.substring(start, i);
     }
     row.add(cell);
-    if (i < input.length && input[i] == '\t') {
+    if (i < input.length && input[i] == separator) {
       i++;
-      // A tab at the very end leaves one more, empty, cell.
+      // A separator at the very end leaves one more, empty, cell.
       if (i < input.length) continue;
       row.add('');
     } else if (input.startsWith('\r\n', i)) {
