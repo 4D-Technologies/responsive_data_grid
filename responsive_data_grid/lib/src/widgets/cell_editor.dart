@@ -81,6 +81,11 @@ bool _isEditDraftDirty<TItem extends Object>(
   }
   final trimmed = draft.text.trim();
   if (trimmed.isEmpty) {
+    // The checkbox and the dropdown cannot clear a value either.
+    if ((column is BoolColumn<TItem> || column is EnumColumn<TItem, Enum>) &&
+        draft.originalValue != null) {
+      return (ok: false, value: null, error: l10n.invalidValue);
+    }
     return (ok: true, value: null, error: null);
   }
   if (column is IntColumn<TItem>) {
@@ -139,7 +144,54 @@ bool _isEditDraftDirty<TItem extends Object>(
     }
     return (ok: true, value: parsed, error: null);
   }
+  if (column is BoolColumn<TItem>) {
+    final lower = trimmed.toLowerCase();
+    final trueLabel = column.format(true)?.trim().toLowerCase();
+    final falseLabel = column.format(false)?.trim().toLowerCase();
+    if (lower == 'true' || (trueLabel != null && lower == trueLabel)) {
+      return (ok: true, value: true, error: null);
+    }
+    if (lower == 'false' || (falseLabel != null && lower == falseLabel)) {
+      return (ok: true, value: false, error: null);
+    }
+    return (ok: false, value: null, error: l10n.invalidValue);
+  }
+  if (column is EnumColumn<TItem, Enum>) {
+    final lower = trimmed.toLowerCase();
+    for (final v in column.values) {
+      if (v.name.toLowerCase() == lower ||
+          column.labelFor(v).trim().toLowerCase() == lower) {
+        return (ok: true, value: v, error: null);
+      }
+    }
+    return (ok: false, value: null, error: l10n.invalidValue);
+  }
   return (ok: true, value: draft.text, error: null);
+}
+
+/// Copied numbers carry the locale's grouping and decimal marks, which the
+/// parser does not read. Text that is exactly such a number is made plain.
+String _plainNumberText<TItem extends Object>(
+  GridColumn<TItem, dynamic> column,
+  String text,
+) {
+  if (column is! IntColumn<TItem> &&
+      column is! DoubleColumn<TItem> &&
+      column is! NumColumn<TItem>) {
+    return text;
+  }
+  final format = intl.NumberFormat.decimalPattern(intl.Intl.defaultLocale);
+  final trimmed = text.trim();
+  try {
+    final number = format.parse(trimmed);
+    if (format.format(number) != trimmed) return text;
+    // intl reads a whole number as a double, which an int column refuses.
+    return number == number.truncateToDouble()
+        ? number.toStringAsFixed(0)
+        : number.toString();
+  } on FormatException {
+    return text;
+  }
 }
 
 /// The dashed forms `DateTime.tryParse` takes, with each field captured so it
@@ -618,6 +670,76 @@ class _InlineEditBar<TItem extends Object> extends StatelessWidget {
                     label: Text(l10n.save),
                   ),
                 ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    return PinToHorizontalViewport(
+      child: Align(alignment: AlignmentDirectional.centerStart, child: content),
+    );
+  }
+}
+
+/// Error strip pinned to the horizontal viewport when a clipboard paste fails
+/// validation or is rejected by the commit callback.
+class _PasteErrorBar extends StatelessWidget {
+  final String message;
+  final VoidCallback onDismiss;
+
+  const _PasteErrorBar({required this.message, required this.onDismiss});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = GridLocalizations.of(context);
+    final gridTheme = ResponsiveDataGridTheme.of(context);
+    final layout = GridTableLayout.of(context);
+    final scrollable = Scrollable.maybeOf(context, axis: Axis.horizontal);
+    final viewportWidth =
+        scrollable != null && scrollable.position.hasViewportDimension
+        ? scrollable.position.viewportDimension
+        : layout.contentWidth;
+    final width = math.min(layout.contentWidth, viewportWidth);
+
+    final content = SizedBox(
+      width: width,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: gridTheme.body.editBackground ?? gridTheme.body.background,
+          border: Border(
+            bottom: BorderSide(color: gridTheme.body.editErrorColor, width: 1),
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  message,
+                  key: const ValueKey('rdg-paste-error'),
+                  style: gridTheme.body.textStyle.copyWith(
+                    color: gridTheme.body.editErrorColor,
+                  ),
+                ),
+              ),
+              IconButton(
+                key: const ValueKey('rdg-paste-error-dismiss'),
+                tooltip: l10n.cancel,
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                constraints: BoxConstraints.tightFor(
+                  width: gridTheme.body.editActionExtent,
+                  height: gridTheme.body.editActionExtent,
+                ),
+                icon: Icon(
+                  Icons.close,
+                  size: 16,
+                  color: gridTheme.body.editErrorColor,
+                ),
+                onPressed: onDismiss,
               ),
             ],
           ),

@@ -61,12 +61,15 @@ class GridLocalizations {
   final String copyRow;
   final String copySelection;
   final String copyColumnValues;
+  final String paste;
+  final String clipboardUnavailable;
   final String contextMenu;
   final String invalidInteger;
   final String invalidNumber;
   final String invalidDate;
   final String invalidTime;
   final String invalidDuration;
+  final String invalidValue;
   final String firstPage;
   final String previousPage;
   final String nextPage;
@@ -141,12 +144,15 @@ class GridLocalizations {
     this.copyRow = 'Copy row',
     this.copySelection = 'Copy selection',
     this.copyColumnValues = 'Copy column values',
+    this.paste = 'Paste',
+    this.clipboardUnavailable = 'Unable to read the clipboard.',
     this.contextMenu = 'Context menu',
     this.invalidInteger = 'Enter a whole number.',
     this.invalidNumber = 'Enter a valid number.',
     this.invalidDate = 'Enter a valid date.',
     this.invalidTime = 'Enter a valid time.',
     this.invalidDuration = 'Enter a valid duration.',
+    this.invalidValue = 'Enter a valid value.',
     required this.firstPage,
     required this.previousPage,
     required this.nextPage,
@@ -215,12 +221,15 @@ class GridLocalizations {
     copyRow: 'Copy row',
     copySelection: 'Copy selection',
     copyColumnValues: 'Copy column values',
+    paste: 'Paste',
+    clipboardUnavailable: 'Unable to read the clipboard.',
     contextMenu: 'Context menu',
     invalidInteger: 'Enter a whole number.',
     invalidNumber: 'Enter a valid number.',
     invalidDate: 'Enter a valid date.',
     invalidTime: 'Enter a valid time.',
     invalidDuration: 'Enter a valid duration.',
+    invalidValue: 'Enter a valid value.',
     firstPage: 'First page',
     previousPage: 'Previous page',
     nextPage: 'Next page',
@@ -291,12 +300,15 @@ class GridLocalizations {
     copyRow: 'Copiar fila',
     copySelection: 'Copiar selección',
     copyColumnValues: 'Copiar valores de la columna',
+    paste: 'Pegar',
+    clipboardUnavailable: 'No se puede leer el portapapeles.',
     contextMenu: 'Menú contextual',
     invalidInteger: 'Ingrese un número entero.',
     invalidNumber: 'Ingrese un número válido.',
     invalidDate: 'Ingrese una fecha válida.',
     invalidTime: 'Ingrese una hora válida.',
     invalidDuration: 'Ingrese una duración válida.',
+    invalidValue: 'Ingrese un valor válido.',
     firstPage: 'Primera página',
     previousPage: 'Página anterior',
     nextPage: 'Página siguiente',

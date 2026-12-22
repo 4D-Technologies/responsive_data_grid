@@ -1,5 +1,10 @@
 # Change Log
 
+## [3.4.0] - December 22nd, 2026
+
+- Paste from the clipboard into editable cells (#55): `Ctrl+V` / `Cmd+V` when selection and editing are enabled and the grid body has focus, and a localized **Paste** context menu item. Spreadsheet TSV fills a rectangle from the current cell over the displayed rows and columns, and is saved through `onCellCommit` or `onRowEdit`. One value that does not parse saves nothing.
+- `GridLocalizations` adds `paste`, `invalidValue` and `clipboardUnavailable` (`en`, `es`).
+
 ## [3.3.0] - December 22nd, 2026
 
 - Opt-in row/cell context menu via `allowContextMenu` (default `false`), `contextMenuBuilder`, `GridContextMenuBuilder`, and `GridContextMenuItem` (#39). Right-click opens it on desktop, long-press on touch, and `Shift+F10` / context menu key when selection is enabled and the body has focus. When `allowContextMenu` is `true`, long-press opens the menu instead of starting an edit (the menu offers **Edit** for editable cells and double-tap still edits).
