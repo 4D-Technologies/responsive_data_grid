@@ -180,18 +180,24 @@ String _plainNumberText<TItem extends Object>(
       column is! NumColumn<TItem>) {
     return text;
   }
-  final format = intl.NumberFormat.decimalPattern(intl.Intl.defaultLocale);
-  final trimmed = text.trim();
-  try {
-    final number = format.parse(trimmed);
-    if (format.format(number) != trimmed) return text;
-    // intl reads a whole number as a double, which an int column refuses.
-    return number == number.truncateToDouble()
-        ? number.toStringAsFixed(0)
-        : number.toString();
-  } on FormatException {
-    return text;
+  final symbols = intl.NumberFormat.decimalPattern(
+    intl.Intl.defaultLocale,
+  ).symbols;
+  final group = RegExp.escape(symbols.GROUP_SEP);
+  final decimal = RegExp.escape(symbols.DECIMAL_SEP);
+  // Digits in groups of three, or a locale decimal with no grouping.
+  final match = RegExp(
+    '^(-?(?:[1-9]\\d{0,2}(?:$group\\d{3})+|\\d+(?=$decimal)))'
+    '(?:$decimal(\\d+))?\$',
+  ).firstMatch(text.trim());
+  if (match == null) return text;
+  final whole = match[1]!.replaceAll(symbols.GROUP_SEP, '');
+  var fraction = match[2] ?? '';
+  // An int column takes a whole number written with zero decimals.
+  if (column is IntColumn<TItem> && !fraction.contains(RegExp('[1-9]'))) {
+    fraction = '';
   }
+  return fraction.isEmpty ? whole : '$whole.$fraction';
 }
 
 /// The dashed forms `DateTime.tryParse` takes, with each field captured so it
@@ -727,7 +733,7 @@ class _PasteErrorBar extends StatelessWidget {
               ),
               IconButton(
                 key: const ValueKey('rdg-paste-error-dismiss'),
-                tooltip: l10n.cancel,
+                tooltip: l10n.close,
                 visualDensity: VisualDensity.compact,
                 padding: EdgeInsets.zero,
                 constraints: BoxConstraints.tightFor(

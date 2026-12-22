@@ -686,10 +686,13 @@ class ResponsiveDataGridState<TItem extends Object>
       // Every value is read before any is saved, so a bad one saves nothing.
       final l10n = GridLocalizations.of(context);
       final matrix = _parseTsv(data?.text ?? '');
-      final writes = <(TItem, Map<String, dynamic>)>[];
+      // Each write carries the values it replaces, to spot a row that changed
+      // under it.
+      final writes = <(TItem, Map<String, dynamic>, Map<String, dynamic>)>[];
       for (var r = 0; r < matrix.length && startRow + r < rows.length; r++) {
         final row = rows[startRow + r];
         final changes = <String, dynamic>{};
+        final originals = <String, dynamic>{};
         final cells = matrix[r];
         for (
           var c = 0;
@@ -716,14 +719,15 @@ class ResponsiveDataGridState<TItem extends Object>
           }
           if (parsed.value != original) {
             changes[column.fieldName] = parsed.value;
+            originals[column.fieldName] = original;
           }
         }
         if (changes.isEmpty) continue;
         if (editMode == GridEditMode.inline) {
-          writes.add((row, changes));
+          writes.add((row, changes, originals));
         } else {
           for (final change in changes.entries) {
-            writes.add((row, {change.key: change.value}));
+            writes.add((row, {change.key: change.value}, originals));
           }
         }
       }
@@ -737,7 +741,7 @@ class ResponsiveDataGridState<TItem extends Object>
           } while (mounted && isLoading);
           if (!mounted) return;
         }
-        final (target, changes) = writes[i];
+        final (target, changes, originals) = writes[i];
         // The row as the source holds it now, which an earlier save may have
         // replaced.
         final row = (widget.items ?? _dataCache.items)
@@ -748,15 +752,18 @@ class ResponsiveDataGridState<TItem extends Object>
             widget.editMode != editMode ||
             !changes.keys.every((field) {
               final column = _findColumn(field);
-              return column != null && canEditCell(column, row);
+              // Another source may hold an equal row with other values.
+              return column != null &&
+                  canEditCell(column, row) &&
+                  column.value(row) == originals[field];
             })) {
           _setPasteError(l10n.editFailed);
           return;
         }
-        final result = await _invokeCommit(row, changes, l10n);
+        final error = await _invokeCommit(row, changes, l10n);
         if (!mounted) return;
-        if (!result.ok) {
-          _setPasteError(result.error);
+        if (error != null) {
+          _setPasteError(error);
           return;
         }
       }
@@ -835,7 +842,7 @@ class ResponsiveDataGridState<TItem extends Object>
 
     final l10n = GridLocalizations.of(cellContext);
     final hasCopyableColumn = layoutColumns.any(_isCopyableColumn);
-    final copyItems = <GridContextMenuItem>{};
+    final keepsFocus = <GridContextMenuItem>{};
     final defaultItems = <GridContextMenuItem>[];
 
     if (_isCopyableColumn(column)) {
@@ -844,7 +851,7 @@ class ResponsiveDataGridState<TItem extends Object>
         icon: Icons.content_copy_outlined,
         onPressed: () => _copyToClipboard(_copyCellText(column, item)),
       );
-      copyItems.add(copyCell);
+      keepsFocus.add(copyCell);
       defaultItems.add(copyCell);
     }
     if (hasCopyableColumn) {
@@ -853,7 +860,7 @@ class ResponsiveDataGridState<TItem extends Object>
         icon: Icons.copy_all_outlined,
         onPressed: () => _copyToClipboard(_copyRowText(item)),
       );
-      copyItems.add(copyRow);
+      keepsFocus.add(copyRow);
       defaultItems.add(copyRow);
     }
     if (mode != GridSelectionMode.none &&
@@ -864,17 +871,19 @@ class ResponsiveDataGridState<TItem extends Object>
         icon: Icons.select_all_outlined,
         onPressed: () => _copyToClipboard(_copySelectionText()),
       );
-      copyItems.add(copySelection);
+      keepsFocus.add(copySelection);
       defaultItems.add(copySelection);
     }
     // A copied row starts at its first column, which may be read-only.
-    if (hasEditableColumns && _isCopyableColumn(column) && !isEditing) {
+    if (hasEditableColumns &&
+        (_isCopyableColumn(column) || canEditCell(column, item)) &&
+        !isEditing) {
       final pasteItem = GridContextMenuItem(
         label: l10n.paste,
         icon: Icons.content_paste_outlined,
         onPressed: () => unawaited(_pasteAt(item, column.fieldName)),
       );
-      copyItems.add(pasteItem);
+      keepsFocus.add(pasteItem);
       defaultItems.add(pasteItem);
     }
     final canEdit =
@@ -918,12 +927,13 @@ class ResponsiveDataGridState<TItem extends Object>
     ).modalBarrierDismissLabel;
     final screen = MediaQuery.sizeOf(cellContext);
     // The menu was opened on a cell, so dismissing it, copying or pasting
-    // leaves the keyboard on that cell. Other actions take focus where they need it.
+    // leaves the keyboard on that cell. Other actions take focus where they
+    // need it.
     var shouldRestoreFocus = true;
     final navigator = Navigator.of(cellContext, rootNavigator: true);
 
     void selectItem(BuildContext menuContext, GridContextMenuItem selected) {
-      shouldRestoreFocus = shouldRestoreFocus && copyItems.contains(selected);
+      shouldRestoreFocus = shouldRestoreFocus && keepsFocus.contains(selected);
       Navigator.of(menuContext).pop();
       selected.onPressed?.call();
     }
@@ -1740,12 +1750,12 @@ class ResponsiveDataGridState<TItem extends Object>
       _editError = null;
     });
     widget.controller?._emit();
-    final result = await _invokeCommit(item, changes, l10n);
+    final errorMessage = await _invokeCommit(item, changes, l10n);
     if (!mounted || generation != _editGeneration) return false;
-    if (!result.ok) {
+    if (errorMessage != null) {
       setState(() {
         _editSaving = false;
-        _editError = result.error;
+        _editError = errorMessage;
       });
       widget.controller?._emit();
       return false;
@@ -1754,28 +1764,21 @@ class ResponsiveDataGridState<TItem extends Object>
     return true;
   }
 
-  Future<({bool ok, String? error})> _invokeCommit(
+  /// Saves [changes] through the host. Returns its error, or null if accepted.
+  Future<String?> _invokeCommit(
     TItem item,
     Map<String, dynamic> changes,
     GridLocalizations l10n,
   ) async {
-    final FutureOr<String?> Function() save;
-    if (widget.editMode == GridEditMode.inCell) {
-      final callback = widget.onCellCommit;
-      if (callback == null) return (ok: false, error: null);
-      final change = changes.entries.single;
-      save = () => callback(item, change.key, change.value);
-    } else {
-      final callback = widget.onRowEdit;
-      if (callback == null) return (ok: false, error: null);
-      save = () => callback(item, changes);
-    }
     try {
-      final errorMessage = await save();
-      return (ok: errorMessage == null, error: errorMessage);
+      if (widget.editMode == GridEditMode.inCell) {
+        final change = changes.entries.single;
+        return await widget.onCellCommit!(item, change.key, change.value);
+      }
+      return await widget.onRowEdit!(item, changes);
     } catch (error, stack) {
       _reportCommitError(error, stack);
-      return (ok: false, error: l10n.editFailed);
+      return l10n.editFailed;
     }
   }
 

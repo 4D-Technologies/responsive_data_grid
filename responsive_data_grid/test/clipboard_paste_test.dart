@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:client_filtering/client_filtering.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -206,27 +207,72 @@ void main() {
       });
     }
 
-    testWidgets('a failed paste shows its error in ${mode.name} on a phone', (
-      tester,
-    ) async {
-      _clipboard(tester, 'x');
-      await _pump(
+    for (final width in const [390.0, 1200.0]) {
+      testWidgets('a failed paste shows its error in ${mode.name} at $width', (
         tester,
-        items: _rows(),
-        onCellCommit: (row, field, value) => 'Not allowed',
-        layoutMode: mode,
-        size: const Size(390, 700),
-      );
-      await _select(tester, 1, 'name');
-      await _paste(tester);
-      expect(find.text('Not allowed'), findsOneWidget);
-      final dismiss = find.byKey(const ValueKey('rdg-paste-error-dismiss'));
-      expect(tester.getRect(dismiss).right, lessThanOrEqualTo(390));
-      await tester.tap(dismiss);
-      await tester.pumpAndSettle();
-      expect(_error, findsNothing);
-    });
+      ) async {
+        _clipboard(tester, 'x');
+        await _pump(
+          tester,
+          items: _rows(),
+          onCellCommit: (row, field, value) => 'Not allowed',
+          layoutMode: mode,
+          size: Size(width, 700),
+        );
+        await _select(tester, 1, 'name');
+        await _paste(tester);
+        expect(find.text('Not allowed'), findsOneWidget);
+        final dismiss = find.byKey(const ValueKey('rdg-paste-error-dismiss'));
+        final message = tester.getRect(_error);
+        expect(message.left, greaterThanOrEqualTo(0));
+        expect(
+          message.bottom,
+          lessThanOrEqualTo(tester.getRect(_cell(1, 'name')).top),
+        );
+        expect(tester.getRect(dismiss).right, lessThanOrEqualTo(width));
+        await tester.tap(dismiss);
+        await tester.pumpAndSettle();
+        expect(_error, findsNothing);
+      });
+    }
   }
+
+  testWidgets('a cell that is editable but not copyable offers Paste', (
+    tester,
+  ) async {
+    final saved = <String>[];
+    _clipboard(tester, 'Secret');
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ResponsiveDataGrid<_Row>.clientSide(
+            items: _rows(),
+            columns: [
+              StringColumn<_Row>(
+                fieldName: 'name',
+                header: ColumnHeader(text: 'Name'),
+                value: (r) => r.name,
+                copyable: false,
+                editable: true,
+              ),
+            ],
+            editMode: GridEditMode.inCell,
+            onCellCommit: _record(saved),
+            allowContextMenu: true,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tapAt(
+      tester.getCenter(_cell(1, 'name')),
+      buttons: kSecondaryMouseButton,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Paste'));
+    await tester.pumpAndSettle();
+    expect(saved, ['1.name=Secret']);
+  });
 
   testWidgets('skips read-only columns by position and clips the rest', (
     tester,
@@ -297,6 +343,113 @@ void main() {
     expect(find.text('Unable to read the clipboard.'), findsOneWidget);
     expect(saved, isEmpty);
   });
+
+  for (final server in [false, true]) {
+    testWidgets('a source swapped during a save takes no more values '
+        '(${server ? 'loadData' : 'items'})', (tester) async {
+      final saved = <String>[];
+      final gate = Completer<void>();
+      final first = _rows();
+      final other = [for (final r in _rows()) r..name = 'Other ${r.id}'];
+      _clipboard(tester, 'x\ny\nz');
+      Widget grid(List<_Row> rows) {
+        Future<String?> commit(_Row row, String field, dynamic value) async {
+          saved.add('${row.name}=$value');
+          await gate.future;
+          return null;
+        }
+
+        return MaterialApp(
+          home: Scaffold(
+            body: server
+                ? ResponsiveDataGrid<_Row>.serverSide(
+                    loadData: (criteria) async => ListResponse<_Row>(
+                      items: rows,
+                      totalCount: rows.length,
+                      groups: const [],
+                      aggregates: const [],
+                    ),
+                    columns: _columns(),
+                    selectionMode: GridSelectionMode.cell,
+                    editMode: GridEditMode.inCell,
+                    onCellCommit: commit,
+                  )
+                : ResponsiveDataGrid<_Row>.clientSide(
+                    items: rows,
+                    columns: _columns(),
+                    selectionMode: GridSelectionMode.cell,
+                    editMode: GridEditMode.inCell,
+                    onCellCommit: commit,
+                  ),
+          ),
+        );
+      }
+
+      tester.view.physicalSize = const Size(1200, 700);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(grid(first));
+      await tester.pumpAndSettle();
+      await _select(tester, 1, 'name');
+      await _paste(tester);
+      await tester.pumpWidget(grid(other));
+      await tester.pumpAndSettle();
+      gate.complete();
+      await tester.pumpAndSettle();
+
+      expect(saved, ['Item 1=x']);
+      expect(_error, findsOneWidget);
+    });
+  }
+
+  testWidgets('booleans and enums reject other text', (tester) async {
+    for (final (field, label) in [('active', 'Active'), ('status', 'Status')]) {
+      final saved = <String>[];
+      _clipboard(tester, 'maybe');
+      await _pump(tester, items: _rows(), onCellCommit: _record(saved));
+      await _select(tester, 1, field);
+      await _paste(tester);
+      expect(find.text('$label: Enter a valid value.'), findsOneWidget);
+      expect(saved, isEmpty);
+    }
+  });
+
+  testWidgets('the false text of a checkbox unticks it', (tester) async {
+    final saved = <String>[];
+    _clipboard(tester, 'No');
+    await _pump(
+      tester,
+      items: _rows()..first.active = true,
+      onCellCommit: _record(saved),
+    );
+    await _select(tester, 1, 'active');
+    await _paste(tester);
+    expect(saved, ['1.active=false']);
+  });
+
+  for (final (locale, text, field, expected) in [
+    ('es', '2,50', 'price', '2.5'),
+    ('es', '1.234,00', 'price', '1234.0'),
+    ('es', '1.234,00', 'count', '1234'),
+    ('es', '0,1234', 'price', '0.1234'),
+    ('es', '1.5', 'price', '1.5'),
+    ('en', '1,234.50', 'price', '1234.5'),
+    ('en', '-1,234.5678', 'price', '-1234.5678'),
+  ]) {
+    testWidgets('$locale reads $text into $field', (tester) async {
+      final previous = intl.Intl.defaultLocale;
+      intl.Intl.defaultLocale = locale;
+      addTearDown(() => intl.Intl.defaultLocale = previous);
+      final saved = <String>[];
+      _clipboard(tester, text);
+      final rows = _rows();
+      rows.first.price = 9;
+      await _pump(tester, items: rows, onCellCommit: _record(saved));
+      await _select(tester, 1, field);
+      await _paste(tester);
+      expect(saved, ['1.$field=$expected']);
+    });
+  }
 
   testWidgets('inline mode saves each row once', (tester) async {
     final saved = <(int, Map<String, dynamic>)>[];

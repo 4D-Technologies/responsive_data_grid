@@ -62,6 +62,7 @@ class GridLocalizations {
   final String copySelection;
   final String copyColumnValues;
   final String paste;
+  final String close;
   final String clipboardUnavailable;
   final String contextMenu;
   final String invalidInteger;
@@ -145,6 +146,7 @@ class GridLocalizations {
     this.copySelection = 'Copy selection',
     this.copyColumnValues = 'Copy column values',
     this.paste = 'Paste',
+    this.close = 'Close',
     this.clipboardUnavailable = 'Unable to read the clipboard.',
     this.contextMenu = 'Context menu',
     this.invalidInteger = 'Enter a whole number.',
@@ -222,6 +224,7 @@ class GridLocalizations {
     copySelection: 'Copy selection',
     copyColumnValues: 'Copy column values',
     paste: 'Paste',
+    close: 'Close',
     clipboardUnavailable: 'Unable to read the clipboard.',
     contextMenu: 'Context menu',
     invalidInteger: 'Enter a whole number.',
@@ -301,6 +304,7 @@ class GridLocalizations {
     copySelection: 'Copiar selección',
     copyColumnValues: 'Copiar valores de la columna',
     paste: 'Pegar',
+    close: 'Cerrar',
     clipboardUnavailable: 'No se puede leer el portapapeles.',
     contextMenu: 'Menú contextual',
     invalidInteger: 'Ingrese un número entero.',
