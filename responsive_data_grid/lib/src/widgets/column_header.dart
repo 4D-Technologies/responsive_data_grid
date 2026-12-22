@@ -15,8 +15,24 @@ class ColumnHeaderWidget<TItem extends Object, TValue extends dynamic>
 
 class ColumnHeaderState<TItem extends Object, TValue extends dynamic>
     extends State<ColumnHeaderWidget<TItem, TValue>> {
+  final GlobalKey<_DropDownViewState> _menuKey =
+      GlobalKey<_DropDownViewState>();
+
   ColumnHeaderState() {
     assert(TItem != dynamic);
+  }
+
+  void _openColumnMenu({Offset? globalPosition}) {
+    final menuState = _menuKey.currentState;
+    if (menuState == null) return;
+    Offset? local;
+    if (globalPosition != null) {
+      final box = _menuKey.currentContext?.findRenderObject() as RenderBox?;
+      if (box != null && box.hasSize && box.attached) {
+        local = box.globalToLocal(globalPosition);
+      }
+    }
+    menuState.open(position: local);
   }
 
   void toggleOrder() async {
@@ -116,19 +132,22 @@ class ColumnHeaderState<TItem extends Object, TValue extends dynamic>
               ),
             ],
           );
-    final menuButton = ColumnMenu(
+    final menuButton = KeyedSubtree(
       key: ValueKey('rdg-header-menu-${widget.definition.fieldName}'),
-      column: widget.definition,
-      theme: Theme.of(context),
-      gridState: widget.gridState,
-      sheetBreakpoint: widget.gridState.widget.menuSheetBreakpoint,
-      icon: gridTheme.header.menuIcon,
-      iconColor:
-          header.menuColor ??
-          (menuActive
-              ? gridTheme.header.menuActiveColor
-              : gridTheme.header.menuColor),
-      iconSize: iconSize,
+      child: ColumnMenu(
+        key: _menuKey,
+        column: widget.definition,
+        theme: Theme.of(context),
+        gridState: widget.gridState,
+        sheetBreakpoint: widget.gridState.widget.menuSheetBreakpoint,
+        icon: gridTheme.header.menuIcon,
+        iconColor:
+            header.menuColor ??
+            (menuActive
+                ? gridTheme.header.menuActiveColor
+                : gridTheme.header.menuColor),
+        iconSize: iconSize,
+      ),
     );
 
     final title = Align(
@@ -165,6 +184,14 @@ class ColumnHeaderState<TItem extends Object, TValue extends dynamic>
       label: headerLabel.toString(),
       onTap: showSort ? toggleOrder : null,
       child: FocusableActionDetector(
+        shortcuts: showMenu
+            ? const {
+                SingleActivator(LogicalKeyboardKey.f10, shift: true):
+                    _OpenContextMenuIntent(),
+                SingleActivator(LogicalKeyboardKey.contextMenu):
+                    _OpenContextMenuIntent(),
+              }
+            : null,
         actions: {
           ActivateIntent: CallbackAction<ActivateIntent>(
             onInvoke: (_) {
@@ -172,8 +199,25 @@ class ColumnHeaderState<TItem extends Object, TValue extends dynamic>
               return null;
             },
           ),
+          if (showMenu)
+            _OpenContextMenuIntent: CallbackAction<_OpenContextMenuIntent>(
+              onInvoke: (_) {
+                _openColumnMenu();
+                return null;
+              },
+            ),
         },
-        child: ColoredBox(
+        child: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onSecondaryTapUp: showMenu
+              ? (details) =>
+                    _openColumnMenu(globalPosition: details.globalPosition)
+              : null,
+          onLongPressStart: showMenu
+              ? (details) =>
+                    _openColumnMenu(globalPosition: details.globalPosition)
+              : null,
+          child: ColoredBox(
       color:
           header.backgroundColor ??
           widget.definition.backgroundColor ??
@@ -209,6 +253,7 @@ class ColumnHeaderState<TItem extends Object, TValue extends dynamic>
           },
         ),
       ),
+        ),
         ),
       ),
     );

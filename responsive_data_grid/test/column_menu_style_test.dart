@@ -109,9 +109,9 @@ void main() {
     final decorator = tester.widget<InputDecorator>(anyField);
     expect(decorator.decoration.filled, isFalse);
 
-    final autosizeButton = tester.getRect(
+    final copyColumnButton = tester.getRect(
       find.ancestor(
-        of: find.text(GridLocalizations.en.autosizeColumn),
+        of: find.text(GridLocalizations.en.copyColumnValues),
         matching: find.byType(TextButton),
       ),
     );
@@ -121,7 +121,7 @@ void main() {
         matching: find.byType(TextButton),
       ),
     );
-    expect(clearButton.top - autosizeButton.bottom, lessThan(16));
+    expect(clearButton.top - copyColumnButton.bottom, lessThan(16));
     expect(find.text(GridLocalizations.en.aggregates), findsNothing);
   });
 
@@ -223,6 +223,8 @@ void main() {
 
       expect(find.text(GridLocalizations.en.aggregates), findsOneWidget);
       expect(find.byType(Switch), findsOneWidget);
+      await tester.ensureVisible(find.byType(Switch));
+      await tester.pumpAndSettle();
       final section = tester.getRect(
         find.text(GridLocalizations.en.aggregates),
       );

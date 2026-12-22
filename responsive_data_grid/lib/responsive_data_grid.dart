@@ -23,6 +23,7 @@ part './src/widgets/aggregation_chooser.dart';
 
 part './src/widgets/dropdown_view_widget.dart';
 part './src/widgets/column_menu.dart';
+part './src/widgets/context_menu.dart';
 part './src/widgets/group_menu.dart';
 
 part './src/filters/column_filter.dart';
@@ -291,6 +292,32 @@ typedef GridCellCommit<TItem extends Object> =
 /// Return null to accept, or an error message to keep the row open.
 typedef GridRowEdit<TItem extends Object> =
     FutureOr<String?> Function(TItem item, Map<String, dynamic> values);
+
+/// One action shown in the row/cell context menu.
+class GridContextMenuItem {
+  final String label;
+  final IconData? icon;
+  final VoidCallback? onPressed;
+  final bool destructive;
+
+  const GridContextMenuItem({
+    required this.label,
+    this.icon,
+    this.onPressed,
+    this.destructive = false,
+  });
+}
+
+/// Builds the items for the row/cell context menu. [defaultItems] holds the
+/// grid's built-in actions (copy cell, copy row, copy selection, edit) so a
+/// caller can add to, reorder, or replace them.
+typedef GridContextMenuBuilder<TItem extends Object> =
+    List<GridContextMenuItem> Function(
+      BuildContext context,
+      TItem item,
+      GridColumn<TItem, dynamic> column,
+      List<GridContextMenuItem> defaultItems,
+    );
 
 /// How the grid chooses its vertical size.
 enum GridSizing {

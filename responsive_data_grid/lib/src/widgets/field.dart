@@ -135,19 +135,42 @@ class DataGridFieldWidget<TItem extends Object, TValue extends dynamic>
         child: content,
       );
     }
+    final allowContextMenu = grid?.allowContextMenu ?? false;
     if (gridState != null &&
-        (selectionMode != GridSelectionMode.none || canTriggerEdit)) {
+        (selectionMode != GridSelectionMode.none ||
+            canTriggerEdit ||
+            allowContextMenu)) {
       content = GestureDetector(
         behavior: HitTestBehavior.opaque,
         // Not onDoubleTap, which would hold every tap back until it had
         // waited for a second one.
-        onTap: () => gridState!.handleCellPress(
-          item,
-          definition.fieldName,
-          canEdit: canTriggerEdit,
-        ),
-        onLongPress: canTriggerEdit
-            ? () => gridState!.handleCellEditTrigger(item, definition.fieldName)
+        onTap: selectionMode != GridSelectionMode.none || canTriggerEdit
+            ? () => gridState!.handleCellPress(
+                item,
+                definition.fieldName,
+                canEdit: canTriggerEdit,
+              )
+            : null,
+        onLongPressStart: allowContextMenu
+            ? (details) => gridState!.showCellContextMenu(
+                context,
+                item,
+                definition,
+                globalPosition: details.globalPosition,
+              )
+            : (canTriggerEdit
+                  ? (_) => gridState!.handleCellEditTrigger(
+                      item,
+                      definition.fieldName,
+                    )
+                  : null),
+        onSecondaryTapUp: allowContextMenu
+            ? (details) => gridState!.showCellContextMenu(
+                context,
+                item,
+                definition,
+                globalPosition: details.globalPosition,
+              )
             : null,
         child: content,
       );

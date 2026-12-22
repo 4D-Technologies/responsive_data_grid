@@ -54,6 +54,7 @@ class ResponsiveDataGridState<TItem extends Object>
   var _editGeneration = 0;
   GridCell<TItem>? _tappedCell;
   Timer? _doubleTapTimer;
+  ModalRoute<void>? _contextMenuRoute;
   var _lastDirtyEmitted = false;
   final Set<TItem> _pinnedTop = <TItem>{};
   final Set<TItem> _pinnedBottom = <TItem>{};
@@ -527,6 +528,282 @@ class ResponsiveDataGridState<TItem extends Object>
       HardwareKeyboard.instance.isControlPressed ||
       HardwareKeyboard.instance.isMetaPressed;
 
+  bool _isCopyableColumn(GridColumn<TItem, dynamic> column) =>
+      column is! WidgetColumn<TItem> && column is! CommandColumn<TItem>;
+
+  String _formatCopyCell(GridColumn<TItem, dynamic> column, TItem item) {
+    final raw = column.value(item);
+    final formatted = column.getFormattedValue(item) ?? '';
+    return _sanitizeTsvCell(formatted, isNumber: raw is num);
+  }
+
+  String? _copyCellText(GridColumn<TItem, dynamic> column, TItem item) {
+    if (!_isCopyableColumn(column)) return null;
+    return _formatCopyCell(column, item);
+  }
+
+  String? _copyRowText(TItem item) {
+    final cols = layoutColumns.where(_isCopyableColumn).toList();
+    if (cols.isEmpty) return null;
+    return cols.map((col) => _formatCopyCell(col, item)).join('\t');
+  }
+
+  String? _copySelectionText() {
+    final selected = currentSelectedItems;
+    if (selected.isEmpty) return null;
+    final cols = layoutColumns.where(_isCopyableColumn).toList();
+    if (cols.isEmpty) return null;
+    final rows = <TItem>[];
+    final seen = <TItem>{};
+    for (final item in displayedItems) {
+      if (selected.contains(item) && seen.add(item)) {
+        rows.add(item);
+      }
+    }
+    for (final item in selected) {
+      if (seen.add(item)) {
+        rows.add(item);
+      }
+    }
+    return rows
+        .map((row) => cols.map((col) => _formatCopyCell(col, row)).join('\t'))
+        .join('\n');
+  }
+
+  String? _copyColumnText(GridColumn<TItem, dynamic> column) {
+    if (!_isCopyableColumn(column)) return null;
+    return displayedItems
+        .map((item) => _formatCopyCell(column, item))
+        .join('\n');
+  }
+
+  void _copyToClipboard(String? text) {
+    if (text == null) return;
+    unawaited(Clipboard.setData(ClipboardData(text: text)));
+  }
+
+  void copyColumnValues(GridColumn<TItem, dynamic> column) {
+    _copyToClipboard(_copyColumnText(column));
+  }
+
+  KeyEventResult _handleCopyShortcut() {
+    if (widget.selectionMode == GridSelectionMode.cell) {
+      final cell = _currentCell;
+      if (cell == null) return KeyEventResult.ignored;
+      final column = _findColumn(cell.fieldName);
+      if (column == null || !column.visible || !_isCopyableColumn(column)) {
+        return KeyEventResult.ignored;
+      }
+      _copyToClipboard(_copyCellText(column, cell.item));
+      return KeyEventResult.handled;
+    }
+    final text = _copySelectionText();
+    if (text == null) return KeyEventResult.ignored;
+    _copyToClipboard(text);
+    return KeyEventResult.handled;
+  }
+
+  Offset? _cellAnchorPosition(GridCell<TItem> cell) {
+    final body = _bodyFocusNode.context;
+    if (body == null || !body.mounted) return null;
+    Offset? found;
+    void visit(Element element) {
+      if (found != null) return;
+      final nodeWidget = element.widget;
+      if (nodeWidget is DataGridFieldWidget<TItem, dynamic> &&
+          nodeWidget.item == cell.item &&
+          nodeWidget.definition.fieldName == cell.fieldName) {
+        final box = element.renderObject as RenderBox?;
+        if (box != null && box.hasSize && box.attached) {
+          found = box.localToGlobal(Offset(0, box.size.height));
+        }
+        return;
+      }
+      element.visitChildren(visit);
+    }
+
+    body.visitChildElements(visit);
+    if (found != null) return found;
+    final box = body.findRenderObject() as RenderBox?;
+    if (box != null && box.hasSize && box.attached) {
+      return box.localToGlobal(box.size.center(Offset.zero));
+    }
+    return null;
+  }
+
+  KeyEventResult _openCurrentCellContextMenu() {
+    if (!widget.allowContextMenu) return KeyEventResult.ignored;
+    final items = displayedItems;
+    final columns = layoutColumns;
+    if (items.isEmpty || columns.isEmpty) return KeyEventResult.ignored;
+    var cell = _currentCell;
+    if (cell == null ||
+        !items.contains(cell.item) ||
+        !columns.any((c) => c.fieldName == cell!.fieldName)) {
+      cell = GridCell<TItem>(items.first, columns.first.fieldName);
+      _setCurrentCell(cell);
+    }
+    final column = columns.firstWhere((c) => c.fieldName == cell!.fieldName);
+    showCellContextMenu(
+      _bodyFocusNode.context ?? context,
+      cell.item,
+      column,
+      globalPosition: _cellAnchorPosition(cell),
+    );
+    return KeyEventResult.handled;
+  }
+
+  void showCellContextMenu(
+    BuildContext cellContext,
+    TItem item,
+    GridColumn<TItem, dynamic> column, {
+    Offset? globalPosition,
+  }) {
+    if (!widget.allowContextMenu || isLoading || loadError != null) return;
+    final mode = widget.selectionMode;
+    if (mode == GridSelectionMode.single ||
+        (mode == GridSelectionMode.multiple &&
+            !currentSelectedItems.contains(item))) {
+      _selectionAnchor = item;
+      _applySelection(<TItem>{item});
+    }
+    if (mode != GridSelectionMode.none) {
+      _setCurrentCell(GridCell<TItem>(item, column.fieldName));
+    }
+
+    final l10n = GridLocalizations.of(cellContext);
+    final hasCopyableColumn = layoutColumns.any(_isCopyableColumn);
+    final copyItems = <GridContextMenuItem>{};
+    final defaultItems = <GridContextMenuItem>[];
+
+    if (_isCopyableColumn(column)) {
+      final copyCell = GridContextMenuItem(
+        label: l10n.copyCell,
+        icon: Icons.content_copy_outlined,
+        onPressed: () => _copyToClipboard(_copyCellText(column, item)),
+      );
+      copyItems.add(copyCell);
+      defaultItems.add(copyCell);
+    }
+    if (hasCopyableColumn) {
+      final copyRow = GridContextMenuItem(
+        label: l10n.copyRow,
+        icon: Icons.copy_all_outlined,
+        onPressed: () => _copyToClipboard(_copyRowText(item)),
+      );
+      copyItems.add(copyRow);
+      defaultItems.add(copyRow);
+    }
+    if (mode != GridSelectionMode.none &&
+        currentSelectedItems.isNotEmpty &&
+        hasCopyableColumn) {
+      final copySelection = GridContextMenuItem(
+        label: l10n.copySelection,
+        icon: Icons.select_all_outlined,
+        onPressed: () => _copyToClipboard(_copySelectionText()),
+      );
+      copyItems.add(copySelection);
+      defaultItems.add(copySelection);
+    }
+    final canEdit =
+        widget.editMode != GridEditMode.none &&
+        column is! WidgetColumn<TItem> &&
+        column is! CommandColumn<TItem> &&
+        (widget.editMode == GridEditMode.inline
+            ? hasEditableColumns
+            : canEditCell(column, item)) &&
+        !isEditingField(item, column.fieldName);
+    if (canEdit) {
+      defaultItems.add(
+        GridContextMenuItem(
+          label: l10n.edit,
+          icon: Icons.edit_outlined,
+          onPressed: () => handleCellEditTrigger(item, column.fieldName),
+        ),
+      );
+    }
+
+    final menuItems =
+        widget.contextMenuBuilder?.call(
+          cellContext,
+          item,
+          column,
+          defaultItems,
+        ) ??
+        defaultItems;
+    if (menuItems.isEmpty) return;
+
+    final previousRoute = _contextMenuRoute;
+    if (previousRoute != null && previousRoute.isActive) {
+      previousRoute.navigator?.removeRoute(previousRoute);
+    }
+
+    final theme = Theme.of(cellContext);
+    final gridMenuTheme = ResponsiveDataGridTheme.of(cellContext).menu;
+    final direction = Directionality.of(cellContext);
+    final barrierLabel = MaterialLocalizations.of(
+      cellContext,
+    ).modalBarrierDismissLabel;
+    final screen = MediaQuery.sizeOf(cellContext);
+    // The menu was opened on a cell, so dismissing it or copying leaves the
+    // keyboard on that cell. Other actions take focus where they need it.
+    var shouldRestoreFocus = true;
+    final navigator = Navigator.of(cellContext, rootNavigator: true);
+
+    void selectItem(BuildContext menuContext, GridContextMenuItem selected) {
+      shouldRestoreFocus = shouldRestoreFocus && copyItems.contains(selected);
+      Navigator.of(menuContext).pop();
+      selected.onPressed?.call();
+    }
+
+    void finish() {
+      _contextMenuRoute = null;
+      if (mounted &&
+          shouldRestoreFocus &&
+          !isEditing &&
+          widget.selectionMode != GridSelectionMode.none) {
+        _bodyFocusNode.requestFocus();
+      }
+    }
+
+    if (screen.width < widget.menuSheetBreakpoint) {
+      _showGridBottomSheet(
+        context: cellContext,
+        theme: theme,
+        direction: direction,
+        onRoute: (route) => _contextMenuRoute = route,
+        builder: (sheetContext, maxHeight) {
+          if (!mounted) return const SizedBox.shrink();
+          return _GridContextMenu(
+            items: menuItems,
+            semanticLabel: l10n.contextMenu,
+            maxHeight: maxHeight,
+            onClose: () => Navigator.of(sheetContext).pop(),
+            onSelect: (selected) => selectItem(sheetContext, selected),
+          );
+        },
+      ).whenComplete(finish);
+      return;
+    }
+
+    final anchor = globalPosition ?? screen.center(Offset.zero);
+    final route = _GridContextMenuRoute(
+      anchor: anchor,
+      theme: theme,
+      direction: direction,
+      barrierLabel: barrierLabel,
+      menuBuilder: (menuContext) => _GridContextMenu(
+        items: menuItems,
+        semanticLabel: l10n.contextMenu,
+        width: math.min(gridMenuTheme.width, math.max(0.0, screen.width - 16)),
+        onClose: () => Navigator.of(menuContext).pop(),
+        onSelect: (selected) => selectItem(menuContext, selected),
+      ),
+    );
+    _contextMenuRoute = route;
+    navigator.push(route).whenComplete(finish);
+  }
+
   ({List<TItem> top, List<TItem> rest, List<TItem> bottom}) partitionPageRows(
     List<TItem> items,
   ) {
@@ -907,14 +1184,32 @@ class ResponsiveDataGridState<TItem extends Object>
     }
     // The rows under the loading scrim or the error are stale. The grid's
     // keys are still taken, or they would move focus off the body.
+    final isCopy =
+        key == LogicalKeyboardKey.keyC &&
+        _isPrimaryModifierPressed &&
+        !HardwareKeyboard.instance.isAltPressed &&
+        !HardwareKeyboard.instance.isShiftPressed;
+    final isContextMenuKey =
+        widget.allowContextMenu &&
+        (key == LogicalKeyboardKey.contextMenu ||
+            (key == LogicalKeyboardKey.f10 &&
+                HardwareKeyboard.instance.isShiftPressed));
     if (isLoading || loadError != null) {
       final selectsAll =
           key == LogicalKeyboardKey.keyA &&
           _isPrimaryModifierPressed &&
           widget.selectionMode == GridSelectionMode.multiple;
-      return selectsAll || _gridKeys.contains(key)
+      return selectsAll || isCopy || isContextMenuKey || _gridKeys.contains(key)
           ? KeyEventResult.handled
           : KeyEventResult.ignored;
+    }
+
+    if (isCopy) {
+      return _handleCopyShortcut();
+    }
+
+    if (isContextMenuKey) {
+      return _openCurrentCellContextMenu();
     }
 
     if (key == LogicalKeyboardKey.keyA && _isPrimaryModifierPressed) {
@@ -1853,6 +2148,12 @@ class ResponsiveDataGridState<TItem extends Object>
     widget.controller?._detach(this);
     _searchDebounce?.cancel();
     _doubleTapTimer?.cancel();
+    final route = _contextMenuRoute;
+    if (route != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (route.isActive) route.navigator!.removeRoute(route);
+      });
+    }
     _dataCache.dispose();
     _viewportChanges.dispose();
     _horizontalScroll.dispose();
