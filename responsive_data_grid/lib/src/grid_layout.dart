@@ -96,10 +96,14 @@ double gridRowExtent({
   required ResponsiveDataGridTheme theme,
   required EdgeInsets contentPadding,
   required double rowSpacing,
+  double leadingExtent = 0,
 }) {
   final padding = theme.resolvePadding(contentPadding);
   final text = _textBlockHeight(theme.body.textStyle);
-  return math.max(32, text + padding.vertical + rowSpacing);
+  return math.max(
+    math.max(32, leadingExtent),
+    text + padding.vertical + rowSpacing,
+  );
 }
 
 double gridHeaderExtent({
@@ -223,6 +227,7 @@ double gridMinHeightFromTheme({
   required EdgeInsets contentPadding,
   required double rowSpacing,
   required EdgeInsets padding,
+  double leadingExtent = 0,
   bool hasTitle = false,
   bool hasToolbar = false,
   bool hasGroupChooser = false,
@@ -242,6 +247,7 @@ double gridMinHeightFromTheme({
       theme: theme,
       contentPadding: contentPadding,
       rowSpacing: rowSpacing,
+      leadingExtent: leadingExtent,
     ),
     headerExtent: gridHeaderExtent(theme: theme, stacked: hasStackedHeaders),
     filterRowExtent: hasFilterRow ? gridFilterRowExtent(theme) : 0,

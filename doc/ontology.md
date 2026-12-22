@@ -101,6 +101,7 @@ Paths are in `responsive_data_grid/`.
 - Taking focus makes the first displayed cell current when none is, and scrolls the current cell into view. While loading or after a load error the grid takes its keys and does nothing.
 - Selected rows are matched by `==`. They persist across pages, sorts, filters and server loads; client-side rows removed from `items` are dropped from an uncontrolled selection and the cursor, on a new list or a refresh. A mode change keeps at most what the new mode allows. To switch a server grid to other data, call `clearSelection()` or give it a new `key`.
 - `multiple` adds the checkbox gutter to `detailGutter` so header, stacked header groups, filter row, body rows, group footers and footer stay aligned.
+- In a grid with a selection checkbox, detail rows or reordering, every row, sticky ones included, is at least as tall as those controls (`expandExtent`, `dragHandleHeight`), cells included, also a row `isRowExpandable` rejects. Pinned rows have no drag handle. Other grids follow the theme's padding and visual density. `leadingExtent` in `lib/src/grid_state.dart` is the one source, fill sizing included.
 - The header checkbox selects or clears all rows loaded on the page (or loaded pages in infinite scroll).
 - Shift-click range selection and Up/Down follow `displayedItems`, which skips collapsed groups and respects pinned rows.
 - Moving the current cell scrolls it into view in both axes, including unbuilt columns in `fixed` mode and columns that would sit behind frozen columns.

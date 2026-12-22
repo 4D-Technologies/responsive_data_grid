@@ -1,5 +1,9 @@
 # Change Log
 
+## [3.6.1] - December 22nd, 2026
+
+- Fixed: the selection checkbox, row expander and reorder handle were squeezed when the cells were shorter than they are, as with text-only columns on web and desktop. Rows of a grid with these controls are now at least as tall as them, 32px by default (#186).
+
 ## [3.6.0] - December 22nd, 2026
 
 - `GridViewData.groupColumns` lists the columns the rows are grouped by, and `GridLocalizations` adds `print` (`en`, `es`), for the new `responsive_data_grid_print` package (#54).

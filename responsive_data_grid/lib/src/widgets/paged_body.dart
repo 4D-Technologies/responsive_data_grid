@@ -244,13 +244,17 @@ class ResponsiveDataGridPagedBodyWidget<TItem extends Object>
                 SliverPersistentHeader(
                   pinned: true,
                   delegate: _StickyRowHeaderDelegate(
-                    height:
-                        24 +
-                        gridState.widget
-                            .contentPaddingOf(
-                              ResponsiveDataGridTheme.of(gridState.context),
-                            )
-                            .vertical,
+                    height: math.max(
+                      24 +
+                          gridState.widget
+                              .contentPaddingOf(
+                                ResponsiveDataGridTheme.of(gridState.context),
+                              )
+                              .vertical,
+                      gridState.leadingExtent(
+                        ResponsiveDataGridTheme.of(gridState.context),
+                      ),
+                    ),
                     background: ResponsiveDataGridTheme.of(
                       gridState.context,
                     ).body.background,
@@ -301,6 +305,7 @@ class ResponsiveDataGridPagedBodyWidget<TItem extends Object>
       theme: theme,
       contentPadding: gridState.widget.contentPaddingOf(theme),
       rowSpacing: gridState.widget.rowSpacingOf(theme),
+      leadingExtent: gridState.leadingExtent(theme),
     );
     return rowHeight + gridState.widget.separatorThicknessOf(theme);
   }

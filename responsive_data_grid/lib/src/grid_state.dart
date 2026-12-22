@@ -362,6 +362,19 @@ class ResponsiveDataGridState<TItem extends Object>
   bool _overflows(double contentWidth, double maxWidth) =>
       contentWidth > maxWidth + precisionErrorTolerance;
 
+  /// Height of the tallest row-leading control, which a row with them cannot
+  /// be shorter than; 0 when rows have none. Pinned rows have no drag handle.
+  double leadingExtent(
+    ResponsiveDataGridTheme theme, {
+    bool draggable = true,
+  }) => math.max(
+    widget.selectionMode == GridSelectionMode.multiple ||
+            widget.detailBuilder != null
+        ? theme.body.expandExtent
+        : 0,
+    draggable && canReorderRows ? theme.body.dragHandleHeight : 0,
+  );
+
   double _minContentHeight(BuildContext context) {
     final theme = ResponsiveDataGridTheme.of(context);
     final page = _dataCache.pageMap[pageNumber];
@@ -375,6 +388,7 @@ class ResponsiveDataGridState<TItem extends Object>
           pageSize: rowCount,
           contentPadding: widget.contentPaddingOf(theme),
           rowSpacing: widget.rowSpacingOf(theme),
+          leadingExtent: leadingExtent(theme),
           padding: EdgeInsets.zero,
           hasTitle: widget.title != null,
           hasToolbar: widget.toolbar != null && !widget.toolbar!.isEmpty,

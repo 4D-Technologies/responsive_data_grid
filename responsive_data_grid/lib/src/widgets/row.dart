@@ -242,18 +242,27 @@ class DataGridRowWidget<TItem extends Object> extends StatelessWidget {
                   ),
           );
     final layout = GridTableLayout.of(context);
+    // The leading controls are pinned inside the row, so the cells have to be
+    // at least as tall as they are.
+    final minHeight =
+        gridState?.leadingExtent(gridTheme, draggable: rowIndex != null) ?? 0;
     return GridTableRow(
       cellCount: columns.length,
       cellBuilder: (i) {
         final span = cellRowspans != null && i < cellRowspans!.length
             ? cellRowspans![i]
             : 1;
-        if (span == 0) return const SizedBox.shrink();
-        return DataGridFieldWidget<TItem, dynamic>(
-          columns[i],
-          item,
-          key: ValueKey('rdg-cell-${columns[i].fieldName}-$item'),
-          gridState: gridState,
+        // A covered cell keeps the height too: a row can be covered in full.
+        return ConstrainedBox(
+          constraints: BoxConstraints(minHeight: minHeight),
+          child: span == 0
+              ? const SizedBox.shrink()
+              : DataGridFieldWidget<TItem, dynamic>(
+                  columns[i],
+                  item,
+                  key: ValueKey('rdg-cell-${columns[i].fieldName}-$item'),
+                  gridState: gridState,
+                ),
         );
       },
       widths: layout.columnWidths,
