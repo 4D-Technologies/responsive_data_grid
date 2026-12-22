@@ -15,6 +15,7 @@
 - Keyboard and touch triggers: double-tap or long-press starts editing in any selection mode; Enter/F2 start editing when selection is enabled; Enter commits, Escape cancels, and Tab/Shift+Tab commit and advance across editable cells in `inCell` mode. Both modes show Save/Cancel below the row, pinned so it fits a 390px phone in `fixed` and `responsive`.
 - An edit lasts while its row and editor are on screen: paging, filtering, reload, item removal, a hidden column, `editMode` change or a lost callback cancel it unsaved. Multi-line strings are read-only.
 - Fixed: `IntColumn`, `DoubleColumn` and `NumColumn` show a `null` value as blank instead of throwing.
+- Fixed: in infinite scroll, `refresh()` calls `loadData` once per page instead of twice for page 1.
 - `GridBodyTheme` adds `editBorderColor`, `editErrorColor`, `editBackground`, `editPadding`, and `editActionExtent` with Material and Cupertino defaults, `copyWith`, and `lerp`.
 
 ## [3.1.0] - December 21st, 2026

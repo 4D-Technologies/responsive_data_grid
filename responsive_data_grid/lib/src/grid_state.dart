@@ -2183,7 +2183,19 @@ class ResponsiveDataGridState<TItem extends Object>
     }
   }
 
-  Future<ListResponse<TItem>> fetchPage(
+  /// The pages being loaded, by load and page number.
+  final _pendingPages = <(int, int), Future<ListResponse<TItem>>>{};
+
+  Future<ListResponse<TItem>> fetchPage(int pageNumber, bool updateState) {
+    // A refresh and the scroll list it restarts both ask for page 1.
+    final key = (_loadId, pageNumber);
+    return _pendingPages[key] ??= _fetchPage(pageNumber, updateState)
+        .whenComplete(() {
+          _pendingPages.remove(key);
+        });
+  }
+
+  Future<ListResponse<TItem>> _fetchPage(
     int pageNumber,
     bool updateState,
   ) async {
