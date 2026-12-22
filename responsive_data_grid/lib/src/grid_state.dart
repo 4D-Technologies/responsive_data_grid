@@ -749,6 +749,10 @@ class ResponsiveDataGridState<TItem extends Object>
     if (_bodyFocusNode.hasPrimaryFocus) return;
     _focusFromPointer = true;
     _bodyFocusNode.requestFocus();
+    // The tap handler may focus something else, and the body never hears.
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) => _focusFromPointer = false)
+      ..ensureVisualUpdate();
   }
 
   void handleRowCheckboxToggle(TItem item) {

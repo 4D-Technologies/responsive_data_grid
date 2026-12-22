@@ -1376,6 +1376,43 @@ void main() {
       });
     }
 
+    testWidgets('after a tap handler took focus elsewhere', (tester) async {
+      final other = FocusNode();
+      addTearDown(other.dispose);
+      await _pumpGrid(
+        tester,
+        grid: Column(
+          children: [
+            Focus(focusNode: other, child: const SizedBox(height: 10)),
+            ResponsiveDataGrid<_Person>.clientSide(
+              items: _sampleRows(100),
+              columns: _basicColumns(),
+              height: 350,
+              pageSize: 100,
+              pagingMode: PagingMode.pager,
+              selectionMode: GridSelectionMode.cell,
+              itemTapped: (_) => other.requestFocus(),
+            ),
+          ],
+        ),
+      );
+      await tester.tap(find.text('Person 2'));
+      await tester.pumpAndSettle();
+      await tester.drag(
+        find.byKey(const ValueKey('rdg-body-scroll')),
+        const Offset(0, -2500),
+      );
+      await tester.pumpAndSettle();
+
+      tester
+          .widgetList<Focus>(find.byType(Focus))
+          .firstWhere((f) => f.focusNode?.debugLabel == 'rdg-body')
+          .focusNode!
+          .requestFocus();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('rdg-cell-name-P2')), findsOneWidget);
+    });
+
     testWidgets('when focus returns to the body', (tester) async {
       await _pumpGrid(
         tester,
