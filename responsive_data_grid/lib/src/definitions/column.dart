@@ -31,6 +31,10 @@ abstract class GridColumn<TItem extends Object, TValue extends dynamic> {
   final bool rowspan;
   final int Function(TItem item, int rowIndex)? rowspanFor;
 
+  /// Whether this column can be edited when the grid enables editing and
+  /// supplies a commit callback.
+  final bool editable;
+
   /// Occupies this many adjacent body cells in table layout (headers stay 1:1).
   final int Function(TItem item)? colspan;
   final int? xlCols;
@@ -62,6 +66,7 @@ abstract class GridColumn<TItem extends Object, TValue extends dynamic> {
     this.autoSize = false,
     this.rowspan = false,
     this.rowspanFor,
+    this.editable = false,
     this.colspan,
     required this.xlCols,
     required this.largeCols,
@@ -93,6 +98,8 @@ abstract class GridColumn<TItem extends Object, TValue extends dynamic> {
   bool get hasAggregations;
 
   bool get participatesInGrouping => true;
+
+  bool get canEdit => editable;
 
   String? getFormattedValue(TItem item) {
     return format(value(item));

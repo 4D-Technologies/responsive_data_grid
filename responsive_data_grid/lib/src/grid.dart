@@ -94,6 +94,18 @@ class ResponsiveDataGrid<TItem extends Object> extends StatefulWidget {
 
   /// Called when the current cell moves, with null when it is cleared.
   final void Function(GridCell<TItem>? cell)? onCurrentCellChanged;
+
+  /// How rows or cells are edited.
+  final GridEditMode editMode;
+
+  /// Commits a single cell change in [GridEditMode.inCell].
+  /// Return null to accept, or an error message to keep the editor open.
+  final GridCellCommit<TItem>? onCellCommit;
+
+  /// Commits changed editable fields of a row in [GridEditMode.inline].
+  /// Return null to accept, or an error message to keep the row open.
+  final GridRowEdit<TItem>? onRowEdit;
+
   /// When true, a drag handle reorders rows on the current page. Disabled
   /// while sorted, grouped, in infinite scroll, or in reflow layout.
   final bool allowRowReorder;
@@ -175,6 +187,9 @@ class ResponsiveDataGrid<TItem extends Object> extends StatefulWidget {
     this.selectedItems,
     this.onSelectionChanged,
     this.onCurrentCellChanged,
+    this.editMode = GridEditMode.none,
+    this.onCellCommit,
+    this.onRowEdit,
     this.allowRowReorder = false,
     this.onRowReorder,
     this.rowPin,
@@ -233,6 +248,9 @@ class ResponsiveDataGrid<TItem extends Object> extends StatefulWidget {
     this.selectedItems,
     this.onSelectionChanged,
     this.onCurrentCellChanged,
+    this.editMode = GridEditMode.none,
+    this.onCellCommit,
+    this.onRowEdit,
     this.allowRowReorder = false,
     this.onRowReorder,
     this.rowPin,

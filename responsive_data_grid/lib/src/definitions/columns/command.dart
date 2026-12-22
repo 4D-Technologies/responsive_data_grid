@@ -49,6 +49,9 @@ class CommandColumn<TItem extends Object> extends GridColumn<TItem, void> {
 
   @override
   bool get participatesInGrouping => false;
+
+  @override
+  bool get canEdit => false;
 }
 
 class CommandColumnHeader extends ColumnHeader {

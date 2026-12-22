@@ -43,6 +43,9 @@ class WidgetColumn<TItem extends Object> extends GridColumn<TItem, void> {
 
   @override
   bool get hasAggregations => false;
+
+  @override
+  bool get canEdit => false;
 }
 
 class WidgetColumnHeader extends ColumnHeader {

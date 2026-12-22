@@ -73,6 +73,24 @@ class ResponsiveDataGridController<TItem extends Object>
     _client?.clearSelection();
   }
 
+  bool get isEditing => _client?.isEditing ?? false;
+
+  bool get hasUncommittedChanges => _client?.hasUncommittedChanges ?? false;
+
+  TItem? get editingItem => _client?.editingItem;
+
+  String? get editingFieldName => _client?.editingFieldName;
+
+  void startEdit(TItem item, {String? fieldName}) {
+    _client?.startEdit(item, fieldName: fieldName);
+  }
+
+  Future<bool> commitEdit() async => await _client?.commitEdit() ?? false;
+
+  void cancelEdit() {
+    _client?.cancelEdit();
+  }
+
   void toggleRowExpanded(TItem item) {
     _client?.toggleRowExpanded(item);
     _emit();

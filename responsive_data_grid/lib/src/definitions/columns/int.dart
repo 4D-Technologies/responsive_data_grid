@@ -19,6 +19,7 @@ class IntColumn<TItem extends Object> extends GridColumn<TItem, int> {
     super.autoSize,
     super.rowspan,
     super.rowspanFor,
+    super.editable,
     super.colspan,
     super.xlCols,
     super.largeCols,
@@ -31,11 +32,12 @@ class IntColumn<TItem extends Object> extends GridColumn<TItem, int> {
     super.accentColor,
     AlignmentGeometry super.alignment = AlignmentDirectional.centerEnd,
   }) : super(
-         format: (value) =>
-             format?.format(value) ??
-             intl.NumberFormat.decimalPattern(
-               intl.Intl.defaultLocale,
-             ).format(value),
+         format: (value) => value == null
+             ? null
+             : format?.format(value) ??
+                   intl.NumberFormat.decimalPattern(
+                     intl.Intl.defaultLocale,
+                   ).format(value),
          header: header ?? ColumnHeader(),
          filterRules: filterRules ?? IntFilterRules<TItem>(),
        );

@@ -22,6 +22,7 @@ class EnumColumn<TItem extends Object, TValue extends Enum>
     super.autoSize,
     super.rowspan,
     super.rowspanFor,
+    super.editable,
     super.colspan,
     super.xlCols,
     super.largeCols,
@@ -67,4 +68,7 @@ class EnumColumn<TItem extends Object, TValue extends Enum>
 
   @override
   bool get hasAggregations => true;
+
+  /// Formats an enum value without requiring the caller to know [TValue].
+  String labelFor(Enum value) => format(value as TValue) ?? value.name;
 }
