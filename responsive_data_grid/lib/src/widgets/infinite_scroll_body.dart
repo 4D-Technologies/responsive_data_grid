@@ -117,6 +117,8 @@ class _ResponsiveGridInfiniteScrollBodyWidgetState<TItem extends Object>
         _rowController.value = _rowController.value.copyWith(
           hasNextPage: page < _pageCount(),
         );
+        // More rows are loaded.
+        widget.gridState.widget.controller?._emit();
       }
       return response.items;
     } catch (_) {
@@ -133,6 +135,8 @@ class _ResponsiveGridInfiniteScrollBodyWidgetState<TItem extends Object>
         _groupController.value = _groupController.value.copyWith(
           hasNextPage: page < _pageCount(),
         );
+        // More rows are loaded.
+        widget.gridState.widget.controller?._emit();
       }
       return [
         for (final group in response.groups)

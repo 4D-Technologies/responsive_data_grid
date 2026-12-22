@@ -224,6 +224,44 @@ With an `editMode` and its commit callback set, `Ctrl+V` / `Cmd+V` pastes into t
 - Every value is read first. If one does not parse, an error naming the column is shown and nothing is saved.
 - Changes are saved with `onCellCommit` (one call per changed cell) or `onRowEdit` (one call per changed row), one after another, each with the row the source holds at that time, matched with `==`. A returned error or a throw stops the paste and shows the message; earlier saves stay. The paste also stops if a row it still has to save is gone, or a cell it has yet to write no longer holds the value it held when you pasted (a host that recalculates that column, or another source). A replaced source is caught only where its values differ: if rows from different sources can be `==`, wrap the grid in `KeyedSubtree(key: ValueKey(parentId), child: ...)`, so switching sources ends the paste. If the clipboard cannot be read, for example when a browser denies access, a message says so.
 
+## Charts and summaries
+
+The package draws no charts. `controller.viewData` hands what the grid is showing to yours. The controller notifies when it changes, so listen to it around the chart only:
+
+```dart
+final controller = ResponsiveDataGridController<Sale>();
+
+Column(
+  children: [
+    Expanded(
+      child: ResponsiveDataGrid<Sale>.clientSide(
+        controller: controller,
+        items: sales,
+        columns: columns,
+      ),
+    ),
+    ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) {
+        final view = controller.viewData;
+        if (view == null) return const SizedBox.shrink();
+        return SalesChart(view.items); // your chart widget
+      },
+    ),
+  ],
+)
+```
+
+| `GridViewData` | Holds |
+| --- | --- |
+| `items` | The rows loaded for the view, in grid order: the current page, or every page loaded so far with infinite scroll, including rows in collapsed groups |
+| `selectedItems`, `currentCell` | The selection. In `cell` mode it is `currentCell` |
+| `columns` | The columns not hidden, in display order, whatever the breakpoint. `column.value(item)` reads a cell |
+| `aggregates` | The totals over the filtered rows that the footer shows |
+| `totalCount` | The rows that match the filters, on every page |
+
+After a failed load `items` and `aggregates` are empty. The lists are copies you cannot change; the rows and columns in them are the grid's own. Columns marked `copyable: false` are included, so leave masked values out of what you draw. Keep the controller in a `State` and dispose it.
+
 ## Theming
 
 Package defaults look like Kendo Grid. Set the look once on `ThemeData.extensions`; widget constructor values still override, same as `AppBar` vs `AppBarTheme`.

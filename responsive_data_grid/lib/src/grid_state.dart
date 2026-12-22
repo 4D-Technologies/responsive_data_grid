@@ -780,6 +780,8 @@ class ResponsiveDataGridState<TItem extends Object>
           _setPasteError(error);
           return;
         }
+        // The host changed a row.
+        widget.controller?._emit();
       }
     } finally {
       _pasteInProgress = false;
@@ -1107,6 +1109,26 @@ class ResponsiveDataGridState<TItem extends Object>
     if (page.groups.isNotEmpty) return page.items;
     final parts = partitionPageRows(page.items);
     return [...parts.top, ...parts.rest, ...parts.bottom];
+  }
+
+  GridViewData<TItem> get viewData {
+    final failed = loadError != null;
+    final ordered = [
+      for (final name in _columnOrder)
+        for (final column in widget.columns)
+          if (column.fieldName == name && column.visible) column,
+    ];
+    return GridViewData<TItem>(
+      items: List.unmodifiable(failed ? const [] : loadedItems),
+      selectedItems: Set.unmodifiable(currentSelectedItems),
+      currentCell: currentCell,
+      columns: List.unmodifiable([
+        ...ordered.where((c) => c.frozen),
+        ...ordered.where((c) => !c.frozen),
+      ]),
+      aggregates: List.unmodifiable(failed ? const [] : _dataCache.aggregates),
+      totalCount: failed ? 0 : _dataCache.totalCount,
+    );
   }
 
   bool? get headerCheckboxValue {
@@ -2394,6 +2416,13 @@ class ResponsiveDataGridState<TItem extends Object>
     }
 
     _carryColumnChoices();
+    if (!setEquals(oldWidget.selectedItems, widget.selectedItems) ||
+        !listEquals(
+          _visibleFields(oldWidget.columns),
+          _visibleFields(widget.columns),
+        )) {
+      _emitPostFrame();
+    }
     _applyModeChange(oldWidget.selectionMode);
     _applyEditUpdate(oldWidget);
     if (oldWidget.pageSize != widget.pageSize) {
@@ -2442,6 +2471,13 @@ class ResponsiveDataGridState<TItem extends Object>
     }
     return true;
   }
+
+  static List<String> _visibleFields<T extends Object>(
+    List<GridColumn<T, dynamic>> columns,
+  ) => [
+    for (final column in columns)
+      if (column.visible) column.fieldName,
+  ];
 
   bool _columnsChanged(
     List<GridColumn<TItem, dynamic>> oldColumns,
@@ -2598,6 +2634,7 @@ class ResponsiveDataGridState<TItem extends Object>
           loadError = error;
           _retryLoad = _reloadSnapshotPage;
         });
+        widget.controller?._emit();
       }
       return;
     } finally {
@@ -2614,6 +2651,7 @@ class ResponsiveDataGridState<TItem extends Object>
         : (pageCount > 0 && target > pageCount ? pageCount : target);
     if (page == 1) {
       setState(() => isLoading = false);
+      widget.controller?._emit();
       return;
     }
     await setPage(page);
@@ -2712,6 +2750,7 @@ class ResponsiveDataGridState<TItem extends Object>
         setState(() {
           isLoading = false;
         });
+        widget.controller?._emit();
       }
     }
   }

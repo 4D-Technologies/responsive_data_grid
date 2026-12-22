@@ -1,5 +1,38 @@
 part of '../responsive_data_grid.dart';
 
+/// What a [ResponsiveDataGrid] is showing, for a host to feed a chart or a
+/// summary. Read it from [ResponsiveDataGridController.viewData].
+class GridViewData<TItem extends Object> {
+  /// The rows loaded for the current view, in grid order: the current page, or
+  /// every page loaded so far with infinite scroll. Rows in collapsed groups
+  /// are included. Empty after a failed load.
+  final List<TItem> items;
+
+  final Set<TItem> selectedItems;
+
+  /// The current cell, which is the selection in [GridSelectionMode.cell].
+  final GridCell<TItem>? currentCell;
+
+  /// The columns not hidden, in display order. A breakpoint that leaves a
+  /// column out of the layout does not remove it here.
+  final List<GridColumn<TItem, dynamic>> columns;
+
+  /// The totals over the filtered rows that the grid's footer shows.
+  final List<AggregateResult> aggregates;
+
+  /// The number of rows that match the filters, on every page.
+  final int totalCount;
+
+  const GridViewData({
+    required this.items,
+    required this.selectedItems,
+    required this.currentCell,
+    required this.columns,
+    required this.aggregates,
+    required this.totalCount,
+  });
+}
+
 /// Imperative API for a [ResponsiveDataGrid]. Optional; the grid still works
 /// without one. Do not use after [dispose].
 class ResponsiveDataGridController<TItem extends Object>
@@ -64,6 +97,10 @@ class ResponsiveDataGridController<TItem extends Object>
       Set<TItem>.unmodifiable(_client?.currentSelectedItems ?? const {});
 
   GridCell<TItem>? get currentCell => _client?.currentCell;
+
+  /// The current view, or null while no grid is attached. The controller
+  /// notifies its listeners when it changes, so read it in a listener.
+  GridViewData<TItem>? get viewData => _client?.viewData;
 
   void selectItems(Set<TItem> items) {
     _client?.selectItems(items);
