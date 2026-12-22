@@ -105,7 +105,7 @@ class _DropDownViewState extends State<DropDownViewWidget> {
           ),
         );
       },
-    );
+    ).whenComplete(() => _sheet = null);
   }
 
   double _panelMaxHeight(BuildContext context, GridMenuTheme menu) {
