@@ -1,5 +1,18 @@
 # Change Log
 
+## [3.3.0] - December 22nd, 2026
+
+- Opt-in row/cell context menu via `allowContextMenu` (default `false`), `contextMenuBuilder`, `GridContextMenuBuilder`, and `GridContextMenuItem` (#39). Right-click opens it on desktop, long-press on touch, and `Shift+F10` / context menu key when selection is enabled and the body has focus. When `allowContextMenu` is `true`, long-press opens the menu instead of starting an edit (the menu offers **Edit** for editable cells and double-tap still edits).
+- Default context menu items: **Copy cell**, **Copy row**, **Copy selection**, and **Edit** (when applicable). `contextMenuBuilder` receives `defaultItems` so callers can add to (e.g. a destructive Delete item), reorder, or replace them, or return an empty list to suppress the menu.
+- Fixed: after a reload failed, going back to page 1 showed the old rows with no error. The page is now loaded again.
+- Fixed: on phones the column and group menu sheets now keep their last row above the home indicator.
+- Menus use `GridMenuTheme`, open as a bottom sheet below `menuSheetBreakpoint`, support keyboard navigation (`ArrowUp`, `ArrowDown`, `Enter`, `Escape`), localize in `en` and `es` via `GridLocalizations`, and run in both Material and Cupertino hosts.
+- Right-click, long-press, or `Shift+F10` / context menu key on a column header opens the existing `ColumnMenu`, which now includes **Copy column values** for data columns.
+- `Ctrl+C` / `Cmd+C`, when `selectionMode` is not `GridSelectionMode.none` and the grid body has primary focus, copies the current cell (`cell` mode, or when no row is selected) or the selected rows as TSV without stealing copy from focused text editors.
+- `GridColumn.copyable` (default `true`) keeps a column off the clipboard. Set it on masked or secret values: a copy takes the column's value, not what `customFieldWidget` draws.
+- On Flutter web, call `BrowserContextMenu.disableContextMenu()` so the browser menu does not open over the grid's.
+- TSV copy includes visible columns in display order with formatted values, skips `WidgetColumn` and `CommandColumn`, flattens embedded tabs and newlines to spaces, and prefixes formula-leading text values (`=`, `+`, `-`, `@`, `"`, and their full-width forms) with `'`; numeric values are left untouched.
+
 ## [3.2.0] - December 21st, 2026
 
 - Row and cell selection via `selectionMode` (`GridSelectionMode.none`, `single`, `multiple`, `cell`), `selectedItems`, `onSelectionChanged`, `GridCell`, and `onCurrentCellChanged` (#12).

@@ -35,6 +35,11 @@ abstract class GridColumn<TItem extends Object, TValue extends dynamic> {
   /// supplies a commit callback.
   final bool editable;
 
+  /// Whether the column's values may be put on the clipboard. Set to `false`
+  /// for a value the cell masks or hides: a copy takes the column's own
+  /// value, not what a custom widget draws.
+  final bool copyable;
+
   /// Occupies this many adjacent body cells in table layout (headers stay 1:1).
   final int Function(TItem item)? colspan;
   final int? xlCols;
@@ -67,6 +72,7 @@ abstract class GridColumn<TItem extends Object, TValue extends dynamic> {
     this.rowspan = false,
     this.rowspanFor,
     this.editable = false,
+    this.copyable = true,
     this.colspan,
     required this.xlCols,
     required this.largeCols,

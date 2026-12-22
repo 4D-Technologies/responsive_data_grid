@@ -106,6 +106,16 @@ class ResponsiveDataGrid<TItem extends Object> extends StatefulWidget {
   /// Return null to accept, or an error message to keep the row open.
   final GridRowEdit<TItem>? onRowEdit;
 
+  /// Enables the row/cell context menu (right-click on desktop, long-press
+  /// on touch, Shift+F10 / menu key when selection is enabled). Off by default.
+  /// When true, long-press on a cell opens this menu instead of starting an
+  /// edit; double-tap still edits.
+  final bool allowContextMenu;
+
+  /// Adds to, reorders, or replaces the row/cell context menu items when
+  /// [allowContextMenu] is true.
+  final GridContextMenuBuilder<TItem>? contextMenuBuilder;
+
   /// When true, a drag handle reorders rows on the current page. Disabled
   /// while sorted, grouped, in infinite scroll, or in reflow layout.
   final bool allowRowReorder;
@@ -190,6 +200,8 @@ class ResponsiveDataGrid<TItem extends Object> extends StatefulWidget {
     this.editMode = GridEditMode.none,
     this.onCellCommit,
     this.onRowEdit,
+    this.allowContextMenu = false,
+    this.contextMenuBuilder,
     this.allowRowReorder = false,
     this.onRowReorder,
     this.rowPin,
@@ -251,6 +263,8 @@ class ResponsiveDataGrid<TItem extends Object> extends StatefulWidget {
     this.editMode = GridEditMode.none,
     this.onCellCommit,
     this.onRowEdit,
+    this.allowContextMenu = false,
+    this.contextMenuBuilder,
     this.allowRowReorder = false,
     this.onRowReorder,
     this.rowPin,

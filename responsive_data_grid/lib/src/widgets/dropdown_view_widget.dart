@@ -47,6 +47,15 @@ class _DropDownViewState extends State<DropDownViewWidget> {
     _controller.close();
   }
 
+  void open({Offset? position}) {
+    if (MediaQuery.sizeOf(context).width < widget.sheetBreakpoint) {
+      _controller.close();
+      _showSheet();
+    } else {
+      _controller.open(position: position);
+    }
+  }
+
   @override
   void deactivate() {
     _detached = true;
@@ -73,35 +82,19 @@ class _DropDownViewState extends State<DropDownViewWidget> {
 
   void _showSheet() {
     final direction = Directionality.of(context);
-    showModalBottomSheet<void>(
+    final hostTheme = Theme.of(context);
+    _showGridBottomSheet(
       context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      useRootNavigator: true,
-      clipBehavior: Clip.antiAlias,
-      constraints: const BoxConstraints(maxWidth: double.infinity),
-      builder: (sheetContext) {
-        _sheet = ModalRoute.of(sheetContext);
+      theme: hostTheme,
+      direction: direction,
+      onRoute: (route) => _sheet = route,
+      builder: (sheetContext, maxHeight) {
         if (_detached) return const SizedBox.shrink();
-        final keyboard = MediaQuery.viewInsetsOf(sheetContext).bottom;
-        final maxHeight = math.max(
-          120.0,
-          (MediaQuery.sizeOf(sheetContext).height - keyboard) * 0.85,
-        );
-        return Directionality(
-          textDirection: direction,
-          child: Padding(
-            padding: EdgeInsets.only(bottom: keyboard),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: maxHeight),
-              child: SingleChildScrollView(
-                child: widget.build(
-                  sheetContext,
-                  (context) => Navigator.of(context).pop(),
-                  maxHeight: maxHeight,
-                ),
-              ),
-            ),
+        return SingleChildScrollView(
+          child: widget.build(
+            sheetContext,
+            (context) => Navigator.of(context).pop(),
+            maxHeight: maxHeight,
           ),
         );
       },
@@ -152,13 +145,11 @@ class _DropDownViewState extends State<DropDownViewWidget> {
       builder: (context, controller, child) {
         final gridTheme = ResponsiveDataGridTheme.of(context);
         void toggle() {
-          if (MediaQuery.sizeOf(context).width < widget.sheetBreakpoint) {
-            controller.close();
-            _showSheet();
-          } else if (controller.isOpen) {
+          if (MediaQuery.sizeOf(context).width >= widget.sheetBreakpoint &&
+              controller.isOpen) {
             controller.close();
           } else {
-            controller.open();
+            open();
           }
         }
 
@@ -185,17 +176,20 @@ class _DropDownViewState extends State<DropDownViewWidget> {
         Builder(
           builder: (overlayContext) {
             final maxHeight = _panelMaxHeight(context, menu);
-            return ConstrainedBox(
-              constraints: BoxConstraints(
-                maxWidth: maxWidth,
-                maxHeight: maxHeight,
-              ),
-              child: SizedBox(
-                width: maxWidth,
-                child: widget.build(
-                  overlayContext,
-                  close,
+            return FocusScope(
+              autofocus: true,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: maxWidth,
                   maxHeight: maxHeight,
+                ),
+                child: SizedBox(
+                  width: maxWidth,
+                  child: widget.build(
+                    overlayContext,
+                    close,
+                    maxHeight: maxHeight,
+                  ),
                 ),
               ),
             );

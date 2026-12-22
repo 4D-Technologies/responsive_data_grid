@@ -19,6 +19,7 @@ class DurationColumn<TItem extends Object> extends GridColumn<TItem, Duration> {
     super.rowspan,
     super.rowspanFor,
     super.editable,
+    super.copyable,
     super.colspan,
     super.xlCols,
     super.largeCols,

@@ -15,8 +15,25 @@ class ColumnHeaderWidget<TItem extends Object, TValue extends dynamic>
 
 class ColumnHeaderState<TItem extends Object, TValue extends dynamic>
     extends State<ColumnHeaderWidget<TItem, TValue>> {
+  final GlobalKey<_DropDownViewState> _menuKey =
+      GlobalKey<_DropDownViewState>();
+
   ColumnHeaderState() {
     assert(TItem != dynamic);
+  }
+
+  void _openColumnMenu({Offset? globalPosition}) {
+    final menuState = _menuKey.currentState;
+    if (menuState == null) return;
+    Offset? local;
+    // A screen reader's long-press has no pointer: it reports the origin.
+    if (globalPosition != null && globalPosition != Offset.zero) {
+      final box = _menuKey.currentContext?.findRenderObject() as RenderBox?;
+      if (box != null && box.hasSize && box.attached) {
+        local = box.globalToLocal(globalPosition);
+      }
+    }
+    menuState.open(position: local);
   }
 
   void toggleOrder() async {
@@ -116,19 +133,22 @@ class ColumnHeaderState<TItem extends Object, TValue extends dynamic>
               ),
             ],
           );
-    final menuButton = ColumnMenu(
+    final menuButton = KeyedSubtree(
       key: ValueKey('rdg-header-menu-${widget.definition.fieldName}'),
-      column: widget.definition,
-      theme: Theme.of(context),
-      gridState: widget.gridState,
-      sheetBreakpoint: widget.gridState.widget.menuSheetBreakpoint,
-      icon: gridTheme.header.menuIcon,
-      iconColor:
-          header.menuColor ??
-          (menuActive
-              ? gridTheme.header.menuActiveColor
-              : gridTheme.header.menuColor),
-      iconSize: iconSize,
+      child: ColumnMenu(
+        key: _menuKey,
+        column: widget.definition,
+        theme: Theme.of(context),
+        gridState: widget.gridState,
+        sheetBreakpoint: widget.gridState.widget.menuSheetBreakpoint,
+        icon: gridTheme.header.menuIcon,
+        iconColor:
+            header.menuColor ??
+            (menuActive
+                ? gridTheme.header.menuActiveColor
+                : gridTheme.header.menuColor),
+        iconSize: iconSize,
+      ),
     );
 
     final title = Align(
@@ -152,7 +172,9 @@ class ColumnHeaderState<TItem extends Object, TValue extends dynamic>
     );
 
     final l10n = GridLocalizations.of(context);
-    final headerLabel = StringBuffer(header.text ?? widget.definition.fieldName);
+    final headerLabel = StringBuffer(
+      header.text ?? widget.definition.fieldName,
+    );
     if (widget.definition.sortDirection == OrderDirections.ascending) {
       headerLabel.write(', ${l10n.sortAscending}');
     } else if (widget.definition.sortDirection == OrderDirections.descending) {
@@ -165,6 +187,14 @@ class ColumnHeaderState<TItem extends Object, TValue extends dynamic>
       label: headerLabel.toString(),
       onTap: showSort ? toggleOrder : null,
       child: FocusableActionDetector(
+        shortcuts: showMenu
+            ? const {
+                SingleActivator(LogicalKeyboardKey.f10, shift: true):
+                    _OpenContextMenuIntent(),
+                SingleActivator(LogicalKeyboardKey.contextMenu):
+                    _OpenContextMenuIntent(),
+              }
+            : null,
         actions: {
           ActivateIntent: CallbackAction<ActivateIntent>(
             onInvoke: (_) {
@@ -172,43 +202,61 @@ class ColumnHeaderState<TItem extends Object, TValue extends dynamic>
               return null;
             },
           ),
+          if (showMenu)
+            _OpenContextMenuIntent: CallbackAction<_OpenContextMenuIntent>(
+              onInvoke: (_) {
+                _openColumnMenu();
+                return null;
+              },
+            ),
         },
-        child: ColoredBox(
-      color:
-          header.backgroundColor ??
-          widget.definition.backgroundColor ??
-          const Color(0x00000000),
-      child: Padding(
-        padding: padding,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            if (!showSort && !showMenu) {
-              return title;
-            }
-            final actionExtent =
-                (showSort ? gridTheme.header.actionExtent : 0.0) +
-                (showSort && sortIndex != null ? 10.0 : 0.0) +
-                (showMenu ? gridTheme.header.actionExtent : 0.0) +
-                (showSort && showMenu ? gridTheme.header.actionGap : 0.0);
-            final maxActions = math.max(0.0, constraints.maxWidth * 0.65);
-            final actionsWidth = math.min(actionExtent, maxActions);
-            return Row(
-              children: [
-                Expanded(child: title),
-                SizedBox(
-                  width: actionsWidth,
-                  height: gridTheme.header.actionExtent,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerRight,
-                    child: actions,
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
-      ),
+        child: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onSecondaryTapUp: showMenu
+              ? (details) =>
+                    _openColumnMenu(globalPosition: details.globalPosition)
+              : null,
+          onLongPressStart: showMenu
+              ? (details) =>
+                    _openColumnMenu(globalPosition: details.globalPosition)
+              : null,
+          child: ColoredBox(
+            color:
+                header.backgroundColor ??
+                widget.definition.backgroundColor ??
+                const Color(0x00000000),
+            child: Padding(
+              padding: padding,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  if (!showSort && !showMenu) {
+                    return title;
+                  }
+                  final actionExtent =
+                      (showSort ? gridTheme.header.actionExtent : 0.0) +
+                      (showSort && sortIndex != null ? 10.0 : 0.0) +
+                      (showMenu ? gridTheme.header.actionExtent : 0.0) +
+                      (showSort && showMenu ? gridTheme.header.actionGap : 0.0);
+                  final maxActions = math.max(0.0, constraints.maxWidth * 0.65);
+                  final actionsWidth = math.min(actionExtent, maxActions);
+                  return Row(
+                    children: [
+                      Expanded(child: title),
+                      SizedBox(
+                        width: actionsWidth,
+                        height: gridTheme.header.actionExtent,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: actions,
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ),
         ),
       ),
     );

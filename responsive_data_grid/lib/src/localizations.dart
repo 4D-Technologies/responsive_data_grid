@@ -55,7 +55,13 @@ class GridLocalizations {
   final String selectAllRows;
   final String selectRow;
   final String save;
+  final String edit;
   final String editFailed;
+  final String copyCell;
+  final String copyRow;
+  final String copySelection;
+  final String copyColumnValues;
+  final String contextMenu;
   final String invalidInteger;
   final String invalidNumber;
   final String invalidDate;
@@ -129,7 +135,13 @@ class GridLocalizations {
     this.selectAllRows = 'Select all rows',
     this.selectRow = 'Select row',
     this.save = 'Save',
+    this.edit = 'Edit',
     this.editFailed = 'Unable to save changes.',
+    this.copyCell = 'Copy cell',
+    this.copyRow = 'Copy row',
+    this.copySelection = 'Copy selection',
+    this.copyColumnValues = 'Copy column values',
+    this.contextMenu = 'Context menu',
     this.invalidInteger = 'Enter a whole number.',
     this.invalidNumber = 'Enter a valid number.',
     this.invalidDate = 'Enter a valid date.',
@@ -197,7 +209,13 @@ class GridLocalizations {
     selectAllRows: 'Select all rows',
     selectRow: 'Select row',
     save: 'Save',
+    edit: 'Edit',
     editFailed: 'Unable to save changes.',
+    copyCell: 'Copy cell',
+    copyRow: 'Copy row',
+    copySelection: 'Copy selection',
+    copyColumnValues: 'Copy column values',
+    contextMenu: 'Context menu',
     invalidInteger: 'Enter a whole number.',
     invalidNumber: 'Enter a valid number.',
     invalidDate: 'Enter a valid date.',
@@ -267,7 +285,13 @@ class GridLocalizations {
     selectAllRows: 'Seleccionar todas las filas',
     selectRow: 'Seleccionar fila',
     save: 'Guardar',
+    edit: 'Editar',
     editFailed: 'No se pudieron guardar los cambios.',
+    copyCell: 'Copiar celda',
+    copyRow: 'Copiar fila',
+    copySelection: 'Copiar selección',
+    copyColumnValues: 'Copiar valores de la columna',
+    contextMenu: 'Menú contextual',
     invalidInteger: 'Ingrese un número entero.',
     invalidNumber: 'Ingrese un número válido.',
     invalidDate: 'Ingrese una fecha válida.',

@@ -78,14 +78,21 @@ Paths are in `responsive_data_grid/`.
 
 ## Menus
 
-- Below `menuSheetBreakpoint`, measured on the screen width, the column and
-  group menus are a bottom sheet that stays above the keyboard. Any action
-  that ends the menu closes the sheet.
+- Below `menuSheetBreakpoint`, measured on the screen width, the column,
+  group, and row/cell context menus are a bottom sheet that stays above
+  the keyboard. Any action that ends the menu closes the sheet.
+- Right-clicking, long-pressing, or pressing `Shift+F10` / the context
+  menu key on a header opens the existing column menu, which includes
+  **Copy column values** for non-widget/non-command columns. Header
+  long-press coexists with `Draggable` reorder (drag slop wins on
+  movement) and the resize handle (stacked above with opaque hit-test).
 
 | What | Where |
 | --- | --- |
 | Anchored menu or sheet | `lib/src/widgets/dropdown_view_widget.dart` |
-| Tests | `test/adaptive_menu_test.dart` |
+| Row/cell context menu and TSV sanitizer | `lib/src/widgets/context_menu.dart` |
+| Header menu triggers | `lib/src/widgets/column_header.dart` |
+| Tests | `test/adaptive_menu_test.dart`, `test/context_menu_copy_test.dart` |
 
 ## Selection
 
@@ -115,7 +122,7 @@ Paths are in `responsive_data_grid/`.
 - Editing is opt-in per column via `editable: true` and requires a commit callback for the active mode (`onCellCommit` for `inCell`, `onRowEdit` for `inline`). `WidgetColumn` and `CommandColumn` always return `canEdit == false`.
 - The grid never mutates items. Returning a string from `onCellCommit` or `onRowEdit` keeps the editor open with that message; throwing keeps the editor open with localized `editFailed` copy. Parse errors keep the editor open with localized validation copy.
 - Unchanged edits close without calling the commit callback. Duplicate commits while saving and stale completions after cancel or mode change are ignored. `_commitEdit` is the one save path for both modes.
-- Double-tap or long-press starts editing in any `selectionMode` (including `none`). `handleCellPress` counts the two taps itself, because `onDoubleTap` would delay every tap and lose Shift/Ctrl. Enter or F2 starts editing when selection is enabled. Enter commits, Escape cancels, and Tab/Shift+Tab commit and advance in `inCell` mode. Starting an edit elsewhere commits a changed draft first.
+- Double-tap or long-press starts editing in any `selectionMode` (including `none`). When `allowContextMenu` is `true`, long-press opens the row/cell context menu instead and offers Edit; double-tap still edits. `handleCellPress` counts the two taps itself, because `onDoubleTap` would delay every tap and lose Shift/Ctrl. Enter or F2 starts editing when selection is enabled. Enter commits, Escape cancels, and Tab/Shift+Tab commit and advance in `inCell` mode. Starting an edit elsewhere commits a changed draft first.
 - Both modes render Save/Cancel and errors below the row via `PinToHorizontalViewport`, so touch users can finish any editor at 390px in both `fixed` and `responsive`.
 - An edit lasts only while its row and an editor of it are on screen (`_reconcileEdit`, after each build): paging, filtering, reload, group collapse or a hidden column cancel it unsaved; a sort or replaced equal row keeps it, and the commit gets the row on screen. A replaced row is followed by `_followRow`, which refreshes clean drafts and cancels on a conflict. `_commitEdit` refuses while loading or after a load error. Multi-line strings are read-only (`canEditCell`).
 - Editing a cell reuses `revealIfPending` / `_scrollHorizontallyToColumn` so off-screen cells scroll into view.
@@ -131,6 +138,28 @@ Paths are in `responsive_data_grid/`.
 | Localized copy | `GridLocalizations` in `lib/src/localizations.dart` |
 | Row/cell integration | `lib/src/widgets/row.dart`, `field.dart` |
 | Tests | `test/editing_test.dart` |
+
+## Context menu and clipboard copy
+
+- Row/cell context menu is opt-in via `allowContextMenu` (default `false`). When enabled, right-click opens it on desktop, long-press on touch, and `Shift+F10` / context menu key when `selectionMode != GridSelectionMode.none` and the grid body has primary focus.
+- `contextMenuBuilder(context, item, column, defaultItems)` receives the built-in items (copy cell, copy row, copy selection, edit) so callers can add, reorder, replace, or suppress them. Delete is implemented through `contextMenuBuilder`.
+- Right-click/long-press/menu-key in `single` or `multiple` selects the row when it is not already selected (preserving existing multi-selection when right-clicking a selected row) and moves the current cell.
+- `Ctrl/Cmd+C` copies the current cell (`cell` mode) or selected rows (`single`/`multiple` mode, falling back to the current cell) as TSV when `selectionMode != GridSelectionMode.none` and `_bodyFocusNode.hasPrimaryFocus`, so it never steals copy from a focused text editor.
+- TSV output uses visible columns in display order (`layoutColumns`) with formatted values, omits `WidgetColumn`, `CommandColumn`, and `copyable: false` columns, flattens `\r\n`/`\r`/`\n`/`\t` to spaces, and prefixes non-numeric values whose trimmed start is `=`, `+`, `-`, `@`, `"`, or a full-width form with `'`. Numbers (`raw is num`) are left untouched.
+- While loading or after a load error nothing is copied by any path (`_copyToClipboard`), and `Ctrl/Cmd+C` and `Shift+F10` / menu key are consumed. A copy takes only rows the current source has loaded.
+- The browser context menu on web is the app's to disable (`BrowserContextMenu`); it is global.
+
+| What | Where |
+| --- | --- |
+| Public types | `GridContextMenuItem`, `GridContextMenuBuilder` in `lib/responsive_data_grid.dart` |
+| Widget props | `allowContextMenu`, `contextMenuBuilder` in `lib/src/grid.dart` |
+| Menu widget, route, TSV sanitizer | `lib/src/widgets/context_menu.dart` |
+| Header column menu action | `lib/src/widgets/column_menu.dart` |
+| State, clipboard copy, shortcuts | `lib/src/grid_state.dart` |
+| Theme tokens | `GridMenuTheme` in `lib/src/theme.dart` |
+| Localized copy | `GridLocalizations` in `lib/src/localizations.dart` |
+| Cell/header triggers | `lib/src/widgets/field.dart`, `column_header.dart` |
+| Tests | `test/context_menu_copy_test.dart` |
 
 ## Filters
 
