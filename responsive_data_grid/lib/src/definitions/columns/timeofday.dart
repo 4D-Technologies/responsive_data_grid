@@ -19,6 +19,7 @@ class TimeOfDayColumn<TItem extends Object>
     super.autoSize,
     super.rowspan,
     super.rowspanFor,
+    super.editable,
     super.colspan,
     super.xlCols,
     super.largeCols,

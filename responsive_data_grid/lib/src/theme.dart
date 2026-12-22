@@ -215,6 +215,11 @@ class GridBodyTheme {
   final Color selectedColor;
   final Color currentCellBorderColor;
   final double currentCellBorderWidth;
+  final Color editBorderColor;
+  final Color editErrorColor;
+  final Color? editBackground;
+  final EdgeInsets editPadding;
+  final double editActionExtent;
   final TextStyle textStyle;
   final EdgeInsets contentPadding;
   final double separatorThickness;
@@ -234,6 +239,11 @@ class GridBodyTheme {
     this.selectedColor = const Color(0x24000000),
     this.currentCellBorderColor = const Color(0xFF000000),
     this.currentCellBorderWidth = 2,
+    this.editBorderColor = const Color(0xFF000000),
+    this.editErrorColor = const Color(0xFFD32F2F),
+    this.editBackground,
+    this.editPadding = const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+    this.editActionExtent = 32,
     required this.textStyle,
     required this.contentPadding,
     required this.separatorThickness,
@@ -262,6 +272,11 @@ class GridBodyTheme {
     Color? selectedColor,
     Color? currentCellBorderColor,
     double? currentCellBorderWidth,
+    Color? editBorderColor,
+    Color? editErrorColor,
+    Color? editBackground,
+    EdgeInsets? editPadding,
+    double? editActionExtent,
     TextStyle? textStyle,
     EdgeInsets? contentPadding,
     double? separatorThickness,
@@ -283,6 +298,11 @@ class GridBodyTheme {
           currentCellBorderColor ?? this.currentCellBorderColor,
       currentCellBorderWidth:
           currentCellBorderWidth ?? this.currentCellBorderWidth,
+      editBorderColor: editBorderColor ?? this.editBorderColor,
+      editErrorColor: editErrorColor ?? this.editErrorColor,
+      editBackground: editBackground ?? this.editBackground,
+      editPadding: editPadding ?? this.editPadding,
+      editActionExtent: editActionExtent ?? this.editActionExtent,
       textStyle: textStyle ?? this.textStyle,
       contentPadding: contentPadding ?? this.contentPadding,
       separatorThickness: separatorThickness ?? this.separatorThickness,
@@ -314,6 +334,11 @@ class GridBodyTheme {
         b.currentCellBorderWidth,
         t,
       ),
+      editBorderColor: Color.lerp(a.editBorderColor, b.editBorderColor, t)!,
+      editErrorColor: Color.lerp(a.editErrorColor, b.editErrorColor, t)!,
+      editBackground: Color.lerp(a.editBackground, b.editBackground, t),
+      editPadding: EdgeInsets.lerp(a.editPadding, b.editPadding, t)!,
+      editActionExtent: _lerpDouble(a.editActionExtent, b.editActionExtent, t),
       textStyle: TextStyle.lerp(a.textStyle, b.textStyle, t)!,
       contentPadding: EdgeInsets.lerp(a.contentPadding, b.contentPadding, t)!,
       separatorThickness: _lerpDouble(
@@ -954,6 +979,11 @@ class ResponsiveDataGridTheme extends ThemeExtension<ResponsiveDataGridTheme> {
         selectedColor: scheme.primary.withValues(alpha: 0.14),
         currentCellBorderColor: scheme.primary,
         currentCellBorderWidth: 2,
+        editBorderColor: scheme.primary,
+        editErrorColor: scheme.error,
+        editBackground: scheme.surface,
+        editPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        editActionExtent: 32,
         textStyle: bodyStyle,
         contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         separatorThickness: borderWidth,
@@ -1164,6 +1194,11 @@ class ResponsiveDataGridTheme extends ThemeExtension<ResponsiveDataGridTheme> {
         selectedColor: theme.primaryColor.withValues(alpha: 0.14),
         currentCellBorderColor: theme.primaryColor,
         currentCellBorderWidth: 2,
+        editBorderColor: theme.primaryColor,
+        editErrorColor: scheme.error,
+        editBackground: rowBg,
+        editPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        editActionExtent: 32,
         textStyle: bodyStyle,
         contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         separatorThickness: 0.5,

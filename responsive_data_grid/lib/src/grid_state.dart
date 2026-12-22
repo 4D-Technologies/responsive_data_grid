@@ -47,6 +47,14 @@ class ResponsiveDataGridState<TItem extends Object>
   var _revealPending = false;
   var _focusFromPointer = false;
   late final FocusNode _bodyFocusNode;
+  TItem? _editingItem;
+  String? _editingFieldName;
+  String? _editFocusFieldName;
+  final Map<String, _EditDraft> _editDrafts = {};
+  String? _editError;
+  var _editSaving = false;
+  var _editGeneration = 0;
+  var _lastDirtyEmitted = false;
   final Set<TItem> _pinnedTop = <TItem>{};
   final Set<TItem> _pinnedBottom = <TItem>{};
   final Set<TItem> _unpinned = <TItem>{};
@@ -812,6 +820,7 @@ class ResponsiveDataGridState<TItem extends Object>
     LogicalKeyboardKey.space,
     LogicalKeyboardKey.enter,
     LogicalKeyboardKey.numpadEnter,
+    LogicalKeyboardKey.f2,
   };
 
   /// Shows where the keyboard is when the body takes focus.
@@ -958,10 +967,32 @@ class ResponsiveDataGridState<TItem extends Object>
       }
       return KeyEventResult.handled;
     }
+    if (key == LogicalKeyboardKey.f2) {
+      if (widget.editMode == GridEditMode.none || rowIndex < 0) {
+        return KeyEventResult.ignored;
+      }
+      final col = colIndex >= 0 ? columns[colIndex] : null;
+      if (col != null && canEditColumn(col)) {
+        startEdit(items[rowIndex], fieldName: col.fieldName);
+        return KeyEventResult.handled;
+      }
+      if (widget.editMode == GridEditMode.inline && hasEditableColumns) {
+        startEdit(items[rowIndex]);
+        return KeyEventResult.handled;
+      }
+      return KeyEventResult.ignored;
+    }
     if (key == LogicalKeyboardKey.enter ||
         key == LogicalKeyboardKey.numpadEnter) {
       if (rowIndex < 0) return KeyEventResult.ignored;
       final item = items[rowIndex];
+      final col = colIndex >= 0 ? columns[colIndex] : null;
+      if (widget.editMode != GridEditMode.none &&
+          ((col != null && canEditColumn(col)) ||
+              (widget.editMode == GridEditMode.inline && hasEditableColumns))) {
+        startEdit(item, fieldName: col?.fieldName);
+        return KeyEventResult.handled;
+      }
       if (canExpandRow(item)) {
         toggleRowExpanded(item);
       } else {
@@ -972,6 +1003,458 @@ class ResponsiveDataGridState<TItem extends Object>
 
     return KeyEventResult.ignored;
   }
+
+  bool get isEditing =>
+      _editingItem != null && widget.editMode != GridEditMode.none;
+
+  TItem? get editingItem => isEditing ? _editingItem : null;
+
+  String? get editingFieldName => isEditing ? _editingFieldName : null;
+
+  bool get hasEditableColumns => layoutColumns.any(canEditColumn);
+
+  bool canEditColumn(GridColumn<TItem, dynamic> column) {
+    if (!column.canEdit) return false;
+    return switch (widget.editMode) {
+      GridEditMode.inCell => widget.onCellCommit != null,
+      GridEditMode.inline => widget.onRowEdit != null,
+      GridEditMode.none => false,
+    };
+  }
+
+  bool isEditingRow(TItem item) =>
+      isEditing &&
+      widget.editMode == GridEditMode.inline &&
+      _editingItem == item;
+
+  bool isEditingField(TItem item, String fieldName) {
+    if (!isEditing || _editingItem != item) return false;
+    return switch (widget.editMode) {
+      GridEditMode.inCell => _editingFieldName == fieldName,
+      GridEditMode.inline => _editDrafts.containsKey(fieldName),
+      GridEditMode.none => false,
+    };
+  }
+
+  bool get hasUncommittedChanges {
+    if (!isEditing) return false;
+    for (final entry in _editDrafts.entries) {
+      final column = _findColumn(entry.key);
+      if (column != null && _isEditDraftDirty(column, entry.value)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  GridColumn<TItem, dynamic>? _findColumn(String fieldName) {
+    for (final column in widget.columns) {
+      if (column.fieldName == fieldName) return column;
+    }
+    return null;
+  }
+
+  _EditDraft _createEditDraft(
+    GridColumn<TItem, dynamic> column,
+    TItem item,
+  ) {
+    final original = column.value(item);
+    if (_isTextEditedColumn(column)) {
+      return _EditDraft.text(
+        original,
+        _formatEditInitialText(column, original),
+      );
+    }
+    return _EditDraft.value(original, original);
+  }
+
+  void handleCellEditTrigger(TItem item, String fieldName) {
+    if (widget.editMode == GridEditMode.none) return;
+    // The two taps never reach onTap, so select the row here, leaving a
+    // multiple selection that already holds it alone.
+    final mode = widget.selectionMode;
+    if (mode == GridSelectionMode.single ||
+        (mode == GridSelectionMode.multiple &&
+            !currentSelectedItems.contains(item))) {
+      _selectionAnchor = item;
+      _applySelection(<TItem>{item});
+    }
+    _setCurrentCell(GridCell<TItem>(item, fieldName));
+    startEdit(item, fieldName: fieldName);
+  }
+
+  void startEdit(TItem item, {String? fieldName}) {
+    final mode = widget.editMode;
+    if (mode == GridEditMode.none || isLoading || loadError != null) return;
+    if (_editSaving) return;
+    final columns = layoutColumns;
+    final editableCols = [
+      for (final column in columns)
+        if (canEditColumn(column)) column,
+    ];
+    if (editableCols.isEmpty) return;
+
+    if (isEditing) {
+      final sameTarget =
+          _editingItem == item &&
+          (mode == GridEditMode.inline ||
+              fieldName == null ||
+              _editingFieldName == fieldName);
+      if (sameTarget) return;
+      // Never silently discard uncommitted changes when switching targets.
+      if (hasUncommittedChanges) return;
+    }
+
+    final items = displayedItems;
+    final rowIndex = items.indexOf(item);
+    if (rowIndex < 0) return;
+
+    if (mode == GridEditMode.inCell) {
+      GridColumn<TItem, dynamic>? target;
+      if (fieldName != null) {
+        for (final column in editableCols) {
+          if (column.fieldName == fieldName) {
+            target = column;
+            break;
+          }
+        }
+      } else {
+        target = editableCols.first;
+      }
+      if (target == null) return;
+      _editGeneration++;
+      _editingItem = item;
+      _editingFieldName = target.fieldName;
+      _editFocusFieldName = target.fieldName;
+      _editError = null;
+      _editSaving = false;
+      _lastDirtyEmitted = false;
+      _editDrafts
+        ..clear()
+        ..[target.fieldName] = _createEditDraft(target, item);
+      if (widget.selectionMode != GridSelectionMode.none) {
+        _setCurrentCell(GridCell<TItem>(item, target.fieldName));
+      }
+      final colIndex = columns.indexOf(target);
+      _scrollHorizontallyToColumn(colIndex);
+      _revealCurrentRow(rowIndex, items.length);
+    } else {
+      final focusCol = fieldName != null &&
+              editableCols.any((c) => c.fieldName == fieldName)
+          ? fieldName
+          : editableCols.first.fieldName;
+      _editGeneration++;
+      _editingItem = item;
+      _editingFieldName = null;
+      _editFocusFieldName = focusCol;
+      _editError = null;
+      _editSaving = false;
+      _lastDirtyEmitted = false;
+      _editDrafts.clear();
+      for (final column in editableCols) {
+        _editDrafts[column.fieldName] = _createEditDraft(column, item);
+      }
+      final focusIndex = columns.indexWhere((c) => c.fieldName == focusCol);
+      if (focusIndex >= 0) {
+        _scrollHorizontallyToColumn(focusIndex);
+      }
+      _revealCurrentRow(rowIndex, items.length);
+    }
+    setState(() {});
+    widget.controller?._emit();
+  }
+
+  void _updateEditText(String fieldName, String text) {
+    final draft = _editDrafts[fieldName];
+    if (draft == null) return;
+    draft.text = text;
+    _onEditDraftChanged(rebuildAlways: false);
+  }
+
+  void _updateEditValue(String fieldName, dynamic value) {
+    final draft = _editDrafts[fieldName];
+    if (draft == null) return;
+    draft.value = value;
+    _onEditDraftChanged(rebuildAlways: true);
+  }
+
+  void _onEditDraftChanged({required bool rebuildAlways}) {
+    final clearedError = _editError != null;
+    if (clearedError) _editError = null;
+    final dirty = hasUncommittedChanges;
+    final dirtyChanged = dirty != _lastDirtyEmitted;
+    if (dirtyChanged) _lastDirtyEmitted = dirty;
+    if (rebuildAlways || clearedError) {
+      setState(() {});
+    }
+    if (dirtyChanged || clearedError) {
+      widget.controller?._emit();
+    }
+  }
+
+  Future<bool> commitEdit() => _commitEdit(restoreFocus: true);
+
+  Future<bool> _commitEdit({required bool restoreFocus}) async {
+    if (!isEditing || _editSaving) return false;
+    final mode = widget.editMode;
+    final l10n = GridLocalizations.of(context);
+    final item = _editingItem!;
+    final generation = _editGeneration;
+
+    if (mode == GridEditMode.inCell) {
+      final field = _editingFieldName;
+      final column = field == null ? null : _findColumn(field);
+      final draft = field == null ? null : _editDrafts[field];
+      final callback = widget.onCellCommit;
+      if (field == null || column == null || draft == null || callback == null) {
+        return false;
+      }
+      final parsed = _parseEditDraft(column, draft, l10n);
+      if (!parsed.ok) {
+        setState(() => _editError = parsed.error);
+        widget.controller?._emit();
+        return false;
+      }
+      if (!_isEditDraftDirty(column, draft)) {
+        _finishEdit(restoreFocus: restoreFocus);
+        return true;
+      }
+      setState(() {
+        _editSaving = true;
+        _editError = null;
+      });
+      widget.controller?._emit();
+      String? errorMessage;
+      try {
+        errorMessage = await callback(item, field, parsed.value);
+      } catch (error, stack) {
+        _reportCommitError(error, stack);
+        if (!mounted || generation != _editGeneration) return false;
+        setState(() {
+          _editSaving = false;
+          _editError = l10n.editFailed;
+        });
+        widget.controller?._emit();
+        return false;
+      }
+      if (!mounted || generation != _editGeneration) return false;
+      if (errorMessage != null) {
+        setState(() {
+          _editSaving = false;
+          _editError = errorMessage;
+        });
+        widget.controller?._emit();
+        return false;
+      }
+      _finishEdit(restoreFocus: restoreFocus);
+      return true;
+    }
+
+    if (mode == GridEditMode.inline) {
+      final callback = widget.onRowEdit;
+      if (callback == null) return false;
+      final orderedKeys = <String>[
+        for (final column in layoutColumns)
+          if (_editDrafts.containsKey(column.fieldName)) column.fieldName,
+        for (final key in _editDrafts.keys)
+          if (!layoutColumns.any((c) => c.fieldName == key)) key,
+      ];
+      final changes = <String, dynamic>{};
+      for (final key in orderedKeys) {
+        final column = _findColumn(key);
+        final draft = _editDrafts[key];
+        if (column == null || draft == null) continue;
+        if (!_isEditDraftDirty(column, draft)) continue;
+        final parsed = _parseEditDraft(column, draft, l10n);
+        if (!parsed.ok) {
+          setState(() => _editError = parsed.error);
+          widget.controller?._emit();
+          return false;
+        }
+        changes[key] = parsed.value;
+      }
+      if (changes.isEmpty) {
+        _finishEdit(restoreFocus: restoreFocus);
+        return true;
+      }
+      setState(() {
+        _editSaving = true;
+        _editError = null;
+      });
+      widget.controller?._emit();
+      String? errorMessage;
+      try {
+        errorMessage = await callback(item, changes);
+      } catch (error, stack) {
+        _reportCommitError(error, stack);
+        if (!mounted || generation != _editGeneration) return false;
+        setState(() {
+          _editSaving = false;
+          _editError = l10n.editFailed;
+        });
+        widget.controller?._emit();
+        return false;
+      }
+      if (!mounted || generation != _editGeneration) return false;
+      if (errorMessage != null) {
+        setState(() {
+          _editSaving = false;
+          _editError = errorMessage;
+        });
+        widget.controller?._emit();
+        return false;
+      }
+      _finishEdit(restoreFocus: restoreFocus);
+      return true;
+    }
+    return false;
+  }
+
+  /// The user sees a plain message; the app still gets the error.
+  void _reportCommitError(Object error, StackTrace stack) {
+    FlutterError.reportError(
+      FlutterErrorDetails(
+        exception: error,
+        stack: stack,
+        library: 'responsive_data_grid',
+        context: ErrorDescription('while committing an edit'),
+      ),
+    );
+  }
+
+  Future<bool> moveEdit({required bool forward}) async {
+    if (!isEditing || widget.editMode != GridEditMode.inCell) return false;
+    final currentItem = _editingItem!;
+    final currentField = _editingFieldName!;
+    final items = displayedItems;
+    final columns = layoutColumns;
+    final rowIndex = items.indexOf(currentItem);
+    final colIndex = columns.indexWhere((c) => c.fieldName == currentField);
+
+    final ok = await _commitEdit(restoreFocus: false);
+    if (!ok || !mounted || widget.editMode != GridEditMode.inCell) return false;
+
+    final nextItems = displayedItems;
+    final nextCols = layoutColumns;
+    if (nextItems.isEmpty || nextCols.isEmpty) return true;
+    var r = rowIndex >= 0 ? nextItems.indexOf(currentItem) : -1;
+    if (r < 0) r = rowIndex.clamp(0, nextItems.length - 1);
+    var c = colIndex >= 0
+        ? nextCols.indexWhere((col) => col.fieldName == currentField)
+        : -1;
+    if (c < 0) c = colIndex.clamp(0, nextCols.length - 1);
+
+    final step = forward ? 1 : -1;
+    c += step;
+    while (r >= 0 && r < nextItems.length) {
+      while (c >= 0 && c < nextCols.length) {
+        if (canEditColumn(nextCols[c])) {
+          startEdit(nextItems[r], fieldName: nextCols[c].fieldName);
+          return true;
+        }
+        c += step;
+      }
+      r += step;
+      c = forward ? 0 : nextCols.length - 1;
+    }
+    if (widget.selectionMode != GridSelectionMode.none) {
+      _focusBodyFromPointer();
+    }
+    return true;
+  }
+
+  void cancelEdit() {
+    if (!isEditing) return;
+    _finishEdit(restoreFocus: true);
+  }
+
+  void _clearEditFields() {
+    _editGeneration++;
+    _editingItem = null;
+    _editingFieldName = null;
+    _editFocusFieldName = null;
+    _editDrafts.clear();
+    _editError = null;
+    _editSaving = false;
+    _lastDirtyEmitted = false;
+  }
+
+  void _finishEdit({required bool restoreFocus}) {
+    _clearEditFields();
+    if (mounted) {
+      setState(() {});
+      if (restoreFocus && widget.selectionMode != GridSelectionMode.none) {
+        _focusBodyFromPointer();
+      }
+    }
+    widget.controller?._emit();
+  }
+
+  void _cancelCleanEdit() {
+    if (isEditing && !hasUncommittedChanges) {
+      _clearEditFields();
+      _emitPostFrame();
+    }
+  }
+
+  void _dropEditIfItemRemoved(List<TItem> items, {bool postFrame = false}) {
+    final item = _editingItem;
+    if (item == null || items.contains(item)) return;
+    _clearEditFields();
+    if (postFrame) {
+      _emitPostFrame();
+    } else {
+      widget.controller?._emit();
+    }
+  }
+
+  void _applyEditUpdate(ResponsiveDataGrid<TItem> oldWidget) {
+    if (_editingItem == null) return;
+    final modeChanged = oldWidget.editMode != widget.editMode;
+    final callbackLost =
+        (widget.editMode == GridEditMode.inCell &&
+            widget.onCellCommit == null) ||
+        (widget.editMode == GridEditMode.inline && widget.onRowEdit == null);
+    if (modeChanged || callbackLost) {
+      _clearEditFields();
+      _emitPostFrame();
+      return;
+    }
+    if (widget.editMode == GridEditMode.inCell) {
+      final field = _editingFieldName;
+      final column = field == null ? null : _findColumn(field);
+      if (column == null || !canEditColumn(column)) {
+        _clearEditFields();
+        _emitPostFrame();
+      }
+    } else if (widget.editMode == GridEditMode.inline) {
+      final removed = [
+        for (final key in _editDrafts.keys)
+          if (_findColumn(key) == null || !canEditColumn(_findColumn(key)!))
+            key,
+      ];
+      for (final key in removed) {
+        _editDrafts.remove(key);
+      }
+      if (_editDrafts.isEmpty) {
+        _clearEditFields();
+        _emitPostFrame();
+      }
+    }
+  }
+
+  void _emitPostFrame() {
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        if (!mounted) return;
+        widget.controller?._emit();
+      })
+      ..ensureVisualUpdate();
+  }
+
+  void _revealColumn(String fieldName) => _scrollHorizontallyToColumn(
+    layoutColumns.indexWhere((column) => column.fieldName == fieldName),
+  );
 
   void _scrollHorizontallyToColumn(int colIndex) {
     if (widget.layoutMode != GridLayoutMode.fixed) return;
@@ -1383,6 +1866,10 @@ class ResponsiveDataGridState<TItem extends Object>
 
     _carryColumnChoices();
     _applyModeChange(oldWidget.selectionMode);
+    _applyEditUpdate(oldWidget);
+    if (widget.items != null && !_sameRows(oldWidget.items, widget.items)) {
+      _dropEditIfItemRemoved(widget.items!, postFrame: true);
+    }
     if (oldWidget.pageSize != widget.pageSize) {
       _pageSize = widget.pageSize;
     }
@@ -1500,7 +1987,11 @@ class ResponsiveDataGridState<TItem extends Object>
 
   FutureOr<void> refreshData() async {
     final items = widget.items;
-    if (items != null) _dropRemovedRows(items);
+    if (items != null) {
+      _dropRemovedRows(items);
+      _dropEditIfItemRemoved(items);
+    }
+    _cancelCleanEdit();
     setState(() {
       isLoading = true;
       loadError = null;
@@ -1657,6 +2148,9 @@ class ResponsiveDataGridState<TItem extends Object>
       loadError = null;
     });
 
+    if (pageNumber != this.pageNumber) {
+      _cancelCleanEdit();
+    }
     this.pageNumber = pageNumber;
 
     criteria = criteria.copyWith(

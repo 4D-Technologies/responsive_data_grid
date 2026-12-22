@@ -56,6 +56,7 @@ part './src/widgets/group_section.dart';
 part './src/widgets/infinite_scroll_body.dart';
 part './src/widgets/no_records.dart';
 part './src/widgets/field.dart';
+part './src/widgets/cell_editor.dart';
 part './src/widgets/header_row.dart';
 part './src/widgets/filter_row.dart';
 part './src/widgets/title_row.dart';
@@ -266,6 +267,29 @@ enum GridSelectionMode {
   /// One cell at a time; the current cell is the selection.
   cell,
 }
+
+/// How rows or cells are edited.
+enum GridEditMode {
+  /// Read-only (default).
+  none,
+
+  /// One cell at a time.
+  inCell,
+
+  /// All editable cells of one row, committed or cancelled together.
+  inline,
+}
+
+/// Callback invoked when committing a single cell in [GridEditMode.inCell].
+/// Return null to accept, or an error message to keep the editor open.
+typedef GridCellCommit<TItem extends Object> =
+    FutureOr<String?> Function(TItem item, String fieldName, dynamic value);
+
+/// Callback invoked when committing a row in [GridEditMode.inline].
+/// [values] holds the changed editable fields keyed by `fieldName`.
+/// Return null to accept, or an error message to keep the row open.
+typedef GridRowEdit<TItem extends Object> =
+    FutureOr<String?> Function(TItem item, Map<String, dynamic> values);
 
 /// How the grid chooses its vertical size.
 enum GridSizing {

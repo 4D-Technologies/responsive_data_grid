@@ -174,6 +174,26 @@ When selection is enabled, the grid body is one focus stop (buttons in cells and
 
 Theme colors live on `GridBodyTheme`: `selectedColor`, `currentCellBorderColor`, and `currentCellBorderWidth`.
 
+## Editing
+
+Set `editMode` (default `GridEditMode.none`) and opt in per column with `editable: true` on `StringColumn`, `IntColumn`, `DoubleColumn`, `NumColumn`, `BoolColumn`, `DateTimeColumn`, `TimeOfDayColumn`, `DurationColumn`, or `EnumColumn`. `WidgetColumn` and `CommandColumn` are never editable.
+
+| Mode | Callback | Behavior |
+| --- | --- | --- |
+| `GridEditMode.none` | — | Default. Read-only |
+| `GridEditMode.inCell` | `onCellCommit(item, fieldName, value)` | One cell at a time. Enter commits, Escape cancels, Tab/Shift+Tab commit and move to the next/previous editable cell |
+| `GridEditMode.inline` | `onRowEdit(item, values)` | All editable cells of one row with viewport-pinned Save/Cancel controls that fit phone width; `values` holds only changed fields |
+
+The grid never mutates `TItem`. Return `null` from `onCellCommit` or `onRowEdit` to accept, or an error string to keep the editor open; thrown errors keep the editor open with localized `editFailed` copy. Both callbacks may be async. Invalid typed input keeps the editor open with a localized error message from `GridLocalizations`.
+
+Start editing by double-tapping or long-pressing an editable cell (works in every `selectionMode`, including `none`), pressing Enter or F2 on the current cell when selection is enabled, or calling `controller.startEdit(item, fieldName: ...)`. A double-tap or long-press also selects the row. `ResponsiveDataGridController` also exposes `isEditing`, `hasUncommittedChanges`, `editingItem`, `editingFieldName`, `commitEdit`, and `cancelEdit`.
+
+Typed values: numbers use a dot as the decimal separator. Dates are shown as `yyyy-MM-dd` with any time of day after it, and the locale's short date is accepted too; a UTC value stays UTC.
+
+Drafts live in grid state keyed by `TItem` (`==`), so vertical and horizontal virtualization preserve uncommitted input, and dirty edits follow the row across sort or stay bound off-screen across filter, page, and refresh. Clean edits close on sort, filter, page, and refresh. Removing the item from client-side `items`, changing `editMode`, or losing the commit callback cancels the edit.
+
+Theme tokens live on `GridBodyTheme`: `editBorderColor`, `editErrorColor`, `editBackground`, `editPadding`, and `editActionExtent`.
+
 ## Theming
 
 Package defaults look like Kendo Grid. Set the look once on `ThemeData.extensions`; widget constructor values still override, same as `AppBar` vs `AppBarTheme`.

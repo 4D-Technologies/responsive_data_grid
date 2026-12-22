@@ -20,6 +20,7 @@ class BoolColumn<TItem extends Object> extends GridColumn<TItem, bool> {
     super.autoSize,
     super.rowspan,
     super.rowspanFor,
+    super.editable,
     super.colspan,
     super.xlCols,
     super.largeCols,

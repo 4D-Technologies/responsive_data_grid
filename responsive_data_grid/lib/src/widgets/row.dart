@@ -53,15 +53,26 @@ class DataGridRowWidget<TItem extends Object> extends StatelessWidget {
       itemTapped?.call(item);
     }
 
+    final isEditingRow = gridState?.isEditingRow(item) ?? false;
+    final showEditBar =
+        gridState != null &&
+        (isEditingRow ||
+            (grid?.editMode == GridEditMode.inCell &&
+                gridState!.editingItem == item &&
+                gridState!._editError != null));
+
     Widget row = InkWell(
-      onTap: itemTapped == null ? null : () => itemTapped?.call(item),
-      canRequestFocus: selectionMode == GridSelectionMode.none,
+      onTap: itemTapped == null || isEditingRow
+          ? null
+          : () => itemTapped?.call(item),
+      canRequestFocus: selectionMode == GridSelectionMode.none && !isEditingRow,
       enableFeedback: true,
       excludeFromSemantics: false,
       hoverColor: gridTheme.body.hoverColor,
       focusColor: gridTheme.body.focusColor,
       mouseCursor:
-          itemTapped != null || selectionMode != GridSelectionMode.none
+          !isEditingRow &&
+              (itemTapped != null || selectionMode != GridSelectionMode.none)
           ? SystemMouseCursors.click
           : SystemMouseCursors.basic,
       child: DefaultTextStyle(
@@ -87,10 +98,12 @@ class DataGridRowWidget<TItem extends Object> extends StatelessWidget {
 
     Widget body = Semantics(
       selected: isRowSelectionMode ? selected : null,
-      button: itemTapped != null || expandable,
+      button: (itemTapped != null || expandable) && !isEditingRow,
       expanded: expandable ? expanded : null,
-      onTap: itemTapped == null && !expandable ? null : activate,
-      child: selectionMode == GridSelectionMode.none
+      onTap: (itemTapped == null && !expandable) || isEditingRow
+          ? null
+          : activate,
+      child: selectionMode == GridSelectionMode.none && !isEditingRow
           ? FocusableActionDetector(
               onShowFocusHighlight: (_) {},
               shortcuts: const {
@@ -110,8 +123,10 @@ class DataGridRowWidget<TItem extends Object> extends StatelessWidget {
           : row,
     );
 
-    if (grid.detailBuilder == null) return body;
-    final detail = expanded
+    if (!showEditBar && grid.detailBuilder == null) return body;
+    final detail = grid.detailBuilder == null
+        ? null
+        : expanded
         ? Padding(
             padding: gridTheme.body.detailPadding,
             child: grid.detailBuilder!(context, item),
@@ -121,12 +136,18 @@ class DataGridRowWidget<TItem extends Object> extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         body,
-        AnimatedSize(
-          duration: gridTheme.body.expandAnimationDuration,
-          curve: Curves.easeInOut,
-          alignment: Alignment.topCenter,
-          child: detail,
-        ),
+        if (showEditBar)
+          _InlineEditBar<TItem>(
+            gridState: gridState!,
+            showActions: grid.editMode == GridEditMode.inline,
+          ),
+        if (detail != null)
+          AnimatedSize(
+            duration: gridTheme.body.expandAnimationDuration,
+            curve: Curves.easeInOut,
+            alignment: Alignment.topCenter,
+            child: detail,
+          ),
       ],
     );
   }

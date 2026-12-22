@@ -19,6 +19,7 @@ class DoubleColumn<TItem extends Object> extends GridColumn<TItem, double> {
     super.autoSize,
     super.rowspan,
     super.rowspanFor,
+    super.editable,
     super.colspan,
     super.xlCols,
     super.largeCols,

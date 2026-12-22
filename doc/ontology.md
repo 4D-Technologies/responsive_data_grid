@@ -109,6 +109,29 @@ Paths are in `responsive_data_grid/`.
 | Row/cell/header UI | `lib/src/widgets/row.dart`, `field.dart`, `header_row.dart` |
 | Tests | `test/selection_test.dart` |
 
+## Editing
+
+- `GridEditMode.none` (default) leaves the grid read-only.
+- Editing is opt-in per column via `editable: true` and requires a commit callback for the active mode (`onCellCommit` for `inCell`, `onRowEdit` for `inline`). `WidgetColumn` and `CommandColumn` always return `canEdit == false`.
+- The grid never mutates items. Returning a string from `onCellCommit` or `onRowEdit` keeps the editor open with that message; throwing keeps the editor open with localized `editFailed` copy. Parse errors keep the editor open with localized validation copy.
+- Unchanged edits close without calling the commit callback. Duplicate commits while saving and stale completions after cancel or mode change are ignored.
+- Double-tap or long-press starts editing in any `selectionMode` (including `none`). Enter or F2 starts editing when selection is enabled. Enter commits, Escape cancels, and Tab/Shift+Tab commit and advance to the next/previous editable cell in `inCell` mode (stopping if commit fails).
+- `inline` renders viewport-pinned Save/Cancel controls and errors below the row via `PinToHorizontalViewport`, keeping columns on one line and controls reachable at 390px phone width in both `fixed` and `responsive` modes.
+- Drafts live on `ResponsiveDataGridState` keyed by `item` (`==`). Virtualization preserves drafts. Clean edits close on sort, filter, page, and refresh; dirty edits stay bound to `item` across sort, filter, page, and refresh. Removing `item` from client-side `items`, changing `editMode`, losing the commit callback, or removing all editable columns cancels the edit.
+- Editing a cell reuses `revealIfPending` / `_scrollHorizontallyToColumn` so off-screen cells scroll into view.
+
+| What | Where |
+| --- | --- |
+| Modes and callbacks | `GridEditMode`, `GridCellCommit`, `GridRowEdit` in `lib/responsive_data_grid.dart` |
+| Column opt-in | `editable`, `canEdit` in `lib/src/definitions/column.dart` and `columns/*.dart` |
+| Typed editors, parsing, inline bar | `lib/src/widgets/cell_editor.dart` |
+| State, keyboard, lifecycle | `lib/src/grid_state.dart` |
+| Controller API | `lib/src/grid_controller.dart` |
+| Theme tokens | `GridBodyTheme` in `lib/src/theme.dart` |
+| Localized copy | `GridLocalizations` in `lib/src/localizations.dart` |
+| Row/cell integration | `lib/src/widgets/row.dart`, `field.dart` |
+| Tests | `test/editing_test.dart` |
+
 ## Filters
 
 - The grid, the .NET library and `toOdata()` must select the same rows

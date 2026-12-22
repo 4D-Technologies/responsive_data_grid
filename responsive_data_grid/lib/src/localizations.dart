@@ -54,6 +54,15 @@ class GridLocalizations {
   final String reorderRow;
   final String selectAllRows;
   final String selectRow;
+  final String edit;
+  final String save;
+  final String editFailed;
+  final String invalidInteger;
+  final String invalidNumber;
+  final String invalidDate;
+  final String invalidTime;
+  final String invalidDuration;
+  final String unsavedChanges;
   final String firstPage;
   final String previousPage;
   final String nextPage;
@@ -121,6 +130,15 @@ class GridLocalizations {
     this.reorderRow = 'Reorder row',
     this.selectAllRows = 'Select all rows',
     this.selectRow = 'Select row',
+    this.edit = 'Edit',
+    this.save = 'Save',
+    this.editFailed = 'Unable to save changes.',
+    this.invalidInteger = 'Enter a whole number.',
+    this.invalidNumber = 'Enter a valid number.',
+    this.invalidDate = 'Enter a valid date.',
+    this.invalidTime = 'Enter a valid time.',
+    this.invalidDuration = 'Enter a valid duration.',
+    this.unsavedChanges = 'Unsaved changes',
     required this.firstPage,
     required this.previousPage,
     required this.nextPage,
@@ -182,6 +200,15 @@ class GridLocalizations {
     reorderRow: 'Reorder row',
     selectAllRows: 'Select all rows',
     selectRow: 'Select row',
+    edit: 'Edit',
+    save: 'Save',
+    editFailed: 'Unable to save changes.',
+    invalidInteger: 'Enter a whole number.',
+    invalidNumber: 'Enter a valid number.',
+    invalidDate: 'Enter a valid date.',
+    invalidTime: 'Enter a valid time.',
+    invalidDuration: 'Enter a valid duration.',
+    unsavedChanges: 'Unsaved changes',
     firstPage: 'First page',
     previousPage: 'Previous page',
     nextPage: 'Next page',
@@ -245,6 +272,15 @@ class GridLocalizations {
     reorderRow: 'Reordenar fila',
     selectAllRows: 'Seleccionar todas las filas',
     selectRow: 'Seleccionar fila',
+    edit: 'Editar',
+    save: 'Guardar',
+    editFailed: 'No se pudieron guardar los cambios.',
+    invalidInteger: 'Ingrese un número entero.',
+    invalidNumber: 'Ingrese un número válido.',
+    invalidDate: 'Ingrese una fecha válida.',
+    invalidTime: 'Ingrese una hora válida.',
+    invalidDuration: 'Ingrese una duración válida.',
+    unsavedChanges: 'Cambios sin guardar',
     firstPage: 'Primera página',
     previousPage: 'Página anterior',
     nextPage: 'Página siguiente',
