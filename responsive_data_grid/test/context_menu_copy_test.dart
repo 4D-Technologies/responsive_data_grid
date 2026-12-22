@@ -931,7 +931,7 @@ void main() {
     ) async {
       await _pumpGrid(
         tester,
-        size: const Size(700, 260),
+        size: const Size(700, 220),
         layoutMode: mode,
         allowContextMenu: true,
       );
@@ -943,7 +943,7 @@ void main() {
         find.byKey(const ValueKey('rdg-context-menu')),
       );
       expect(menu.right, click.dx);
-      expect(menu.bottom, lessThanOrEqualTo(260 - 8));
+      expect(menu.bottom, click.dy);
     });
   }
 
@@ -971,6 +971,25 @@ void main() {
     );
     expect(menu.dx, closeTo(cell.left, 16));
     expect(menu.dy, greaterThan(cell.top));
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+
+    final title = tester.getRect(find.text('Price'));
+    tester
+        .widget<GestureDetector>(
+          find
+              .ancestor(
+                of: find.text('Price'),
+                matching: find.byType(GestureDetector),
+              )
+              .first,
+        )
+        .onLongPressStart!(const LongPressStartDetails());
+    await tester.pumpAndSettle();
+
+    final columnMenu = tester.getTopLeft(find.text('Copy column values'));
+    expect(columnMenu.dy, greaterThan(title.top));
+    expect(columnMenu.dx, greaterThan(100));
     semantics.dispose();
   });
 

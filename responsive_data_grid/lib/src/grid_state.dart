@@ -2298,6 +2298,10 @@ class ResponsiveDataGridState<TItem extends Object>
   /// refresh reloads while the previous page stays painted (#135).
   bool _bypassPageCache = false;
 
+  /// A refresh failed, so the pages still cached and painted are from the
+  /// old criteria or source. They are never served again.
+  bool _pagesStale = false;
+
   /// Repeats the load that set [loadError].
   void Function()? _retryLoad;
 
@@ -2376,6 +2380,7 @@ class ResponsiveDataGridState<TItem extends Object>
     } catch (error) {
       // A newer load owns the grid; its result decides what is shown.
       if (mounted && loadId == _loadId) {
+        _pagesStale = true;
         setState(() {
           isLoading = false;
           loadError = error;
@@ -2484,6 +2489,7 @@ class ResponsiveDataGridState<TItem extends Object>
     } catch (error) {
       if (loadId == _loadId) {
         loadError = error;
+        _pagesStale |= refreshing;
         // A failed refresh retries as a refresh: the cached page is from the
         // old criteria.
         _retryLoad = refreshing ? refreshData : () => setPage(pageNumber);
@@ -2515,7 +2521,9 @@ class ResponsiveDataGridState<TItem extends Object>
   ) async {
     ListResponse<TItem> response;
 
-    if (!_bypassPageCache && _dataCache.pageMap.containsKey(pageNumber)) {
+    if (!_bypassPageCache &&
+        !_pagesStale &&
+        _dataCache.pageMap.containsKey(pageNumber)) {
       return _dataCache.pageMap[pageNumber]!;
     }
 
@@ -2565,6 +2573,12 @@ class ResponsiveDataGridState<TItem extends Object>
         return _dataCache.pageMap[pageNumber] ?? response;
       }
 
+      if (_pagesStale) {
+        _pagesStale = false;
+        _dataCache.pageMap.clear();
+        _dataCache.groups.clear();
+        _dataCache.aggregates.clear();
+      }
       if (updateState) {
         setState(() {
           _dataCache.addPage(response, pageNumber);

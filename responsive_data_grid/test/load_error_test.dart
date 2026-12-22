@@ -10,6 +10,57 @@ class _Person {
 }
 
 void main() {
+  testWidgets('rows from before a failed reload are never served again', (
+    tester,
+  ) async {
+    var secondCalls = 0;
+    Future<ListResponse<_Person>?> first(LoadCriteria criteria) async =>
+        ListResponse<_Person>(
+          totalCount: 1,
+          items: const [_Person('Ada')],
+          groups: const [],
+          aggregates: const [],
+        );
+    Future<ListResponse<_Person>?> second(LoadCriteria criteria) async {
+      secondCalls++;
+      throw StateError('forbidden');
+    }
+
+    Widget grid(Future<ListResponse<_Person>?> Function(LoadCriteria) load) =>
+        MaterialApp(
+          home: Scaffold(
+            body: ResponsiveDataGrid<_Person>.serverSide(
+              pagingMode: PagingMode.pager,
+              loadData: load,
+              columns: [
+                StringColumn<_Person>(
+                  fieldName: 'name',
+                  header: const ColumnHeader(text: 'Name'),
+                  value: (row) => row.name,
+                  xsCols: 12,
+                ),
+              ],
+            ),
+          ),
+        );
+
+    await tester.pumpWidget(grid(first));
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(grid(second));
+    await tester.pumpAndSettle();
+    expect(secondCalls, 1);
+
+    await tester
+        .state<ResponsiveDataGridState<_Person>>(
+          find.byType(ResponsiveDataGrid<_Person>),
+        )
+        .setPage(1);
+    await tester.pumpAndSettle();
+
+    expect(secondCalls, 2);
+    expect(find.text(LocalizedMessages.retry), findsOneWidget);
+  });
+
   testWidgets(
     'server load failure clears the spinner and shows retry',
     (tester) async {
