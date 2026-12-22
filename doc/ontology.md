@@ -144,9 +144,10 @@ Paths are in `responsive_data_grid/`.
 - Row/cell context menu is opt-in via `allowContextMenu` (default `false`). When enabled, right-click opens it on desktop, long-press on touch, and `Shift+F10` / context menu key when `selectionMode != GridSelectionMode.none` and the grid body has primary focus.
 - `contextMenuBuilder(context, item, column, defaultItems)` receives the built-in items (copy cell, copy row, copy selection, edit) so callers can add, reorder, replace, or suppress them. Delete is implemented through `contextMenuBuilder`.
 - Right-click/long-press/menu-key in `single` or `multiple` selects the row when it is not already selected (preserving existing multi-selection when right-clicking a selected row) and moves the current cell.
-- `Ctrl/Cmd+C` copies the current cell (`cell` mode) or selected rows (`single`/`multiple` mode) as TSV when `selectionMode != GridSelectionMode.none` and `_bodyFocusNode.hasPrimaryFocus`, so it never steals copy from a focused text editor.
-- TSV output uses visible columns in display order (`layoutColumns`) with formatted values, omits `WidgetColumn` and `CommandColumn`, flattens `\r\n`/`\r`/`\n`/`\t` to spaces, and prefixes non-numeric values whose trimmed start is `=`, `+`, `-`, or `@` with `'`. Numbers (`raw is num`) are left untouched.
-- While loading or after a load error, `Ctrl/Cmd+C` and `Shift+F10` / menu key are consumed without copying stale rows or opening a menu.
+- `Ctrl/Cmd+C` copies the current cell (`cell` mode) or selected rows (`single`/`multiple` mode, falling back to the current cell) as TSV when `selectionMode != GridSelectionMode.none` and `_bodyFocusNode.hasPrimaryFocus`, so it never steals copy from a focused text editor.
+- TSV output uses visible columns in display order (`layoutColumns`) with formatted values, omits `WidgetColumn`, `CommandColumn`, and `copyable: false` columns, flattens `\r\n`/`\r`/`\n`/`\t` to spaces, and prefixes non-numeric values whose trimmed start is `=`, `+`, `-`, `@`, `"`, or a full-width form with `'`. Numbers (`raw is num`) are left untouched.
+- While loading or after a load error nothing is copied by any path (`_copyToClipboard`), and `Ctrl/Cmd+C` and `Shift+F10` / menu key are consumed. A copy takes only rows the current source has loaded.
+- The browser context menu on web is the app's to disable (`BrowserContextMenu`); it is global.
 
 | What | Where |
 | --- | --- |

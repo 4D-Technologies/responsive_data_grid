@@ -181,7 +181,7 @@ class ColumnMenu<T extends Object> extends DropDownViewWidget {
           icon: Icons.content_copy_outlined,
           onPressed: () {
             close(context);
-            gridState.copyColumnValues(column);
+            gridState._copyColumnValues(column);
           },
         ),
       if (aggregates.isNotEmpty) ...[section(l10n.aggregates), ...aggregates],

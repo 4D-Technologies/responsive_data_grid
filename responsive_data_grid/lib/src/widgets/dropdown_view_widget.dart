@@ -178,32 +178,17 @@ class _DropDownViewState extends State<DropDownViewWidget> {
             final maxHeight = _panelMaxHeight(context, menu);
             return FocusScope(
               autofocus: true,
-              child: Shortcuts(
-                shortcuts: const {
-                  SingleActivator(LogicalKeyboardKey.escape): DismissIntent(),
-                },
-                child: Actions(
-                  actions: {
-                    DismissIntent: CallbackAction<DismissIntent>(
-                      onInvoke: (_) {
-                        close(overlayContext);
-                        return null;
-                      },
-                    ),
-                  },
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxWidth: maxWidth,
-                      maxHeight: maxHeight,
-                    ),
-                    child: SizedBox(
-                      width: maxWidth,
-                      child: widget.build(
-                        overlayContext,
-                        close,
-                        maxHeight: maxHeight,
-                      ),
-                    ),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: maxWidth,
+                  maxHeight: maxHeight,
+                ),
+                child: SizedBox(
+                  width: maxWidth,
+                  child: widget.build(
+                    overlayContext,
+                    close,
+                    maxHeight: maxHeight,
                   ),
                 ),
               ),

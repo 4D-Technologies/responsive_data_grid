@@ -152,7 +152,7 @@ class DataGridFieldWidget<TItem extends Object, TValue extends dynamic>
               )
             : null,
         onLongPressStart: allowContextMenu
-            ? (details) => gridState!.showCellContextMenu(
+            ? (details) => gridState!._showCellContextMenu(
                 context,
                 item,
                 definition,
@@ -165,7 +165,7 @@ class DataGridFieldWidget<TItem extends Object, TValue extends dynamic>
                     )
                   : null),
         onSecondaryTapUp: allowContextMenu
-            ? (details) => gridState!.showCellContextMenu(
+            ? (details) => gridState!._showCellContextMenu(
                 context,
                 item,
                 definition,

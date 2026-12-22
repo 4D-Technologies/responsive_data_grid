@@ -196,7 +196,9 @@ Theme tokens live on `GridBodyTheme`: `editBorderColor`, `editErrorColor`, `edit
 
 ## Context menu and clipboard copy
 
-Right-clicking or long-pressing a column header (or pressing `Shift+F10` / the context menu key while a header has focus) opens the existing column menu, which includes **Copy column values** for non-widget/non-command columns.
+Right-clicking or long-pressing a column header (or pressing `Shift+F10` / the context menu key while a header has focus) opens the existing column menu, which includes **Copy column values** for non-widget/non-command columns. It copies the rows the grid is showing (the current page, or the loaded rows when scrolling), not the whole data set.
+
+On Flutter web the browser shows its own context menu on a right-click too. Turn it off once, before `runApp`, with `if (kIsWeb) BrowserContextMenu.disableContextMenu();`. It applies to the whole app, so the grid does not do it for you.
 
 Set `allowContextMenu: true` (default `false`) to enable the row/cell context menu:
 
@@ -206,7 +208,9 @@ Set `allowContextMenu: true` (default `false`) to enable the row/cell context me
 - Arrow keys move focus between menu items, `Enter` activates the focused item, and `Escape` closes the menu and restores focus.
 - Default items: **Copy cell**, **Copy row**, **Copy selection** (when selection is enabled and non-empty), and **Edit** (when editable). Use `contextMenuBuilder(context, item, column, defaultItems)` with `GridContextMenuItem` to add to (for example, a destructive Delete action), reorder, or replace them. Returning an empty list suppresses the menu.
 
-When `selectionMode` is not `GridSelectionMode.none`, `Ctrl+C` / `Cmd+C` copies the current cell (`cell` mode) or the selected rows (`single`/`multiple` mode) as TSV when the grid body has focus (never stealing copy from a focused text editor). Copied TSV uses visible columns in display order with formatted values, skips `WidgetColumn` and `CommandColumn`, replaces tabs and newlines inside values with spaces, and prefixes text values starting with `=`, `+`, `-`, or `@` with `'` so spreadsheets do not treat them as formulas. Numbers are left alone.
+When `selectionMode` is not `GridSelectionMode.none`, `Ctrl+C` / `Cmd+C` copies the current cell (`cell` mode) or the selected rows (`single`/`multiple` mode; the current cell when no row is selected) as TSV when the grid body has focus (never stealing copy from a focused text editor). Only rows the grid has loaded from its current source are copied. Copied TSV uses visible columns in display order with formatted values, skips `WidgetColumn` and `CommandColumn`, replaces tabs and newlines inside values with spaces, and prefixes text values starting with `=`, `+`, `-`, `@`, `"`, or a full-width `＝＋－＠` with `'` so spreadsheets do not treat them as formulas. Numbers are left alone. Nothing is copied while loading or after a load error.
+
+A copy takes the column's value, not what `customFieldWidget` draws. Set `copyable: false` on a column whose value is masked or secret to keep it off the clipboard.
 
 ## Theming
 

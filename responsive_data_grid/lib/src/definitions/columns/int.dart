@@ -20,6 +20,7 @@ class IntColumn<TItem extends Object> extends GridColumn<TItem, int> {
     super.rowspan,
     super.rowspanFor,
     super.editable,
+    super.copyable,
     super.colspan,
     super.xlCols,
     super.largeCols,

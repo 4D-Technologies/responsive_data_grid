@@ -5,7 +5,9 @@ class _OpenContextMenuIntent extends Intent {
 }
 
 final _tsvBreakPattern = RegExp(r'\r\n|[\r\n\t]');
-const _tsvFormulaLeads = {'=', '+', '-', '@'};
+// A spreadsheet drops a leading quote and reads what follows, and some read
+// the full-width signs as formula leads too.
+const _tsvFormulaLeads = {'=', '+', '-', '@', '"', '＝', '＋', '－', '＠'};
 
 String _sanitizeTsvCell(String text, {required bool isNumber}) {
   final flattened = text.replaceAll(_tsvBreakPattern, ' ');
@@ -63,7 +65,9 @@ class _GridContextMenu extends StatelessWidget {
       maxHeight ?? menu.maxHeight,
       MediaQuery.sizeOf(context).height * 0.75,
     );
-    final firstEnabledIndex = items.indexWhere((item) => item.onPressed != null);
+    final firstEnabledIndex = items.indexWhere(
+      (item) => item.onPressed != null,
+    );
 
     Widget buildItem(int index) {
       final item = items[index];
@@ -159,10 +163,7 @@ class _ContextMenuPositionDelegate extends SingleChildLayoutDelegate {
   final Offset anchor;
   final EdgeInsets padding;
 
-  _ContextMenuPositionDelegate({
-    required this.anchor,
-    required this.padding,
-  });
+  _ContextMenuPositionDelegate({required this.anchor, required this.padding});
 
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) {
@@ -267,7 +268,6 @@ Future<void> _showGridBottomSheet({
     theme: theme,
     direction: direction,
     builder: buildContent,
-    onBuild: onRoute,
   );
   onRoute(route);
   return navigator.push(route);
@@ -277,7 +277,6 @@ class _GridBottomSheetRoute extends PopupRoute<void> {
   final ThemeData theme;
   final TextDirection direction;
   final WidgetBuilder builder;
-  final void Function(ModalRoute<void>? route) onBuild;
 
   @override
   final String barrierLabel;
@@ -287,7 +286,6 @@ class _GridBottomSheetRoute extends PopupRoute<void> {
     required this.theme,
     required this.direction,
     required this.builder,
-    required this.onBuild,
   });
 
   @override
@@ -305,7 +303,6 @@ class _GridBottomSheetRoute extends PopupRoute<void> {
     Animation<double> animation,
     Animation<double> secondaryAnimation,
   ) {
-    onBuild(this);
     return _withContextMenuHost(
       context: context,
       theme: theme,

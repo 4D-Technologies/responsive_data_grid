@@ -529,7 +529,14 @@ class ResponsiveDataGridState<TItem extends Object>
       HardwareKeyboard.instance.isMetaPressed;
 
   bool _isCopyableColumn(GridColumn<TItem, dynamic> column) =>
-      column is! WidgetColumn<TItem> && column is! CommandColumn<TItem>;
+      column.copyable &&
+      column is! WidgetColumn<TItem> &&
+      column is! CommandColumn<TItem>;
+
+  /// The row on screen that equals [item], so a copy never takes a row the
+  /// grid no longer shows.
+  TItem? _displayedRow(TItem item) =>
+      displayedItems.where((row) => row == item).firstOrNull;
 
   String _formatCopyCell(GridColumn<TItem, dynamic> column, TItem item) {
     final raw = column.value(item);
@@ -538,14 +545,15 @@ class ResponsiveDataGridState<TItem extends Object>
   }
 
   String? _copyCellText(GridColumn<TItem, dynamic> column, TItem item) {
-    if (!_isCopyableColumn(column)) return null;
-    return _formatCopyCell(column, item);
+    final row = _displayedRow(item);
+    return row == null ? null : _formatCopyCell(column, row);
   }
 
   String? _copyRowText(TItem item) {
+    final row = _displayedRow(item);
     final cols = layoutColumns.where(_isCopyableColumn).toList();
-    if (cols.isEmpty) return null;
-    return cols.map((col) => _formatCopyCell(col, item)).join('\t');
+    if (row == null || cols.isEmpty) return null;
+    return cols.map((col) => _formatCopyCell(col, row)).join('\t');
   }
 
   String? _copySelectionText() {
@@ -553,18 +561,14 @@ class ResponsiveDataGridState<TItem extends Object>
     if (selected.isEmpty) return null;
     final cols = layoutColumns.where(_isCopyableColumn).toList();
     if (cols.isEmpty) return null;
-    final rows = <TItem>[];
+    // Rows on screen first, then selected rows on other loaded pages. A
+    // selected row the current source never loaded is not copied.
     final seen = <TItem>{};
-    for (final item in displayedItems) {
-      if (selected.contains(item) && seen.add(item)) {
-        rows.add(item);
-      }
-    }
-    for (final item in selected) {
-      if (seen.add(item)) {
-        rows.add(item);
-      }
-    }
+    final rows = [
+      for (final item in [...displayedItems, ..._dataCache.items])
+        if (selected.contains(item) && seen.add(item)) item,
+    ];
+    if (rows.isEmpty) return null;
     return rows
         .map((row) => cols.map((col) => _formatCopyCell(col, row)).join('\t'))
         .join('\n');
@@ -578,26 +582,30 @@ class ResponsiveDataGridState<TItem extends Object>
   }
 
   void _copyToClipboard(String? text) {
-    if (text == null) return;
+    // The rows under the loading scrim or the error are stale.
+    if (text == null || isLoading || loadError != null) return;
     unawaited(Clipboard.setData(ClipboardData(text: text)));
   }
 
-  void copyColumnValues(GridColumn<TItem, dynamic> column) {
+  void _copyColumnValues(GridColumn<TItem, dynamic> column) {
     _copyToClipboard(_copyColumnText(column));
   }
 
+  String? _copyCurrentCellText() {
+    final cell = currentCell;
+    if (cell == null) return null;
+    final column = layoutColumns
+        .where((c) => c.fieldName == cell.fieldName && _isCopyableColumn(c))
+        .firstOrNull;
+    return column == null ? null : _copyCellText(column, cell.item);
+  }
+
   KeyEventResult _handleCopyShortcut() {
-    if (widget.selectionMode == GridSelectionMode.cell) {
-      final cell = _currentCell;
-      if (cell == null) return KeyEventResult.ignored;
-      final column = _findColumn(cell.fieldName);
-      if (column == null || !column.visible || !_isCopyableColumn(column)) {
-        return KeyEventResult.ignored;
-      }
-      _copyToClipboard(_copyCellText(column, cell.item));
-      return KeyEventResult.handled;
-    }
-    final text = _copySelectionText();
+    final text =
+        (widget.selectionMode == GridSelectionMode.cell
+            ? null
+            : _copySelectionText()) ??
+        _copyCurrentCellText();
     if (text == null) return KeyEventResult.ignored;
     _copyToClipboard(text);
     return KeyEventResult.handled;
@@ -644,7 +652,7 @@ class ResponsiveDataGridState<TItem extends Object>
       _setCurrentCell(cell);
     }
     final column = columns.firstWhere((c) => c.fieldName == cell!.fieldName);
-    showCellContextMenu(
+    _showCellContextMenu(
       _bodyFocusNode.context ?? context,
       cell.item,
       column,
@@ -653,7 +661,7 @@ class ResponsiveDataGridState<TItem extends Object>
     return KeyEventResult.handled;
   }
 
-  void showCellContextMenu(
+  void _showCellContextMenu(
     BuildContext cellContext,
     TItem item,
     GridColumn<TItem, dynamic> column, {
@@ -786,7 +794,12 @@ class ResponsiveDataGridState<TItem extends Object>
       return;
     }
 
-    final anchor = globalPosition ?? screen.center(Offset.zero);
+    // A screen reader's long-press has no pointer: it reports the origin.
+    var anchor = globalPosition;
+    if (anchor == null || anchor == Offset.zero) {
+      final box = cellContext.findRenderObject()! as RenderBox;
+      anchor = box.localToGlobal(Offset(0, box.size.height));
+    }
     final route = _GridContextMenuRoute(
       anchor: anchor,
       theme: theme,

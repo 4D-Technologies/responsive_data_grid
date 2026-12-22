@@ -45,22 +45,8 @@ const _sampleRows = [
     delta: 4,
     notes: '=SUM(A1:A2)',
   ),
-  _Row(
-    id: 3,
-    name: '+cmd',
-    count: 0,
-    price: 0,
-    delta: 0,
-    notes: '-danger',
-  ),
-  _Row(
-    id: 4,
-    name: '@at',
-    count: 2,
-    price: 1.0,
-    delta: 1,
-    notes: '\n=LEAD()',
-  ),
+  _Row(id: 3, name: '+cmd', count: 0, price: 0, delta: 0, notes: '-danger'),
+  _Row(id: 4, name: '@at', count: 2, price: 1.0, delta: 1, notes: '\n=LEAD()'),
 ];
 
 List<GridColumn<_Row, dynamic>> _columns({
@@ -122,10 +108,8 @@ List<GridColumn<_Row, dynamic>> _columns({
     CommandColumn<_Row>(
       fieldName: 'actions',
       header: CommandColumnHeader(text: 'Actions'),
-      builder: (context, row) => TextButton(
-        onPressed: () {},
-        child: const Text('Act'),
-      ),
+      builder: (context, row) =>
+          TextButton(onPressed: () {}, child: const Text('Act')),
       width: 80,
       xsCols: 2,
       mediumCols: 2,
@@ -142,9 +126,7 @@ List<String> _installClipboardMock(WidgetTester tester) {
       final args = call.arguments as Map<dynamic, dynamic>;
       writes.add(args['text'] as String);
     } else if (call.method == 'Clipboard.getData') {
-      return <String, dynamic>{
-        'text': writes.isEmpty ? null : writes.last,
-      };
+      return <String, dynamic>{'text': writes.isEmpty ? null : writes.last};
     }
     return null;
   });
@@ -367,63 +349,64 @@ void main() {
     expect(find.byKey(const ValueKey('rdg-context-menu')), findsNothing);
   });
 
-  testWidgets('contextMenuBuilder can add destructive Delete, replace, or suppress', (
-    tester,
-  ) async {
-    _Row? deleted;
-    await _pumpGrid(
-      tester,
-      allowContextMenu: true,
-      contextMenuBuilder: (context, item, column, defaults) => [
-        ...defaults,
-        GridContextMenuItem(
-          label: 'Delete',
-          icon: Icons.delete_outline,
-          destructive: true,
-          onPressed: () => deleted = item,
-        ),
-      ],
-    );
+  testWidgets(
+    'contextMenuBuilder can add destructive Delete, replace, or suppress',
+    (tester) async {
+      _Row? deleted;
+      await _pumpGrid(
+        tester,
+        allowContextMenu: true,
+        contextMenuBuilder: (context, item, column, defaults) => [
+          ...defaults,
+          GridContextMenuItem(
+            label: 'Delete',
+            icon: Icons.delete_outline,
+            destructive: true,
+            onPressed: () => deleted = item,
+          ),
+        ],
+      );
 
-    await _rightClick(
-      tester,
-      find.byKey(ValueKey('rdg-cell-name-${_sampleRows.first}')),
-    );
-    expect(find.text('Copy cell'), findsOneWidget);
-    expect(find.text('Delete'), findsOneWidget);
-    await tester.tap(find.text('Delete'));
-    await tester.pumpAndSettle();
-    expect(deleted, _sampleRows.first);
+      await _rightClick(
+        tester,
+        find.byKey(ValueKey('rdg-cell-name-${_sampleRows.first}')),
+      );
+      expect(find.text('Copy cell'), findsOneWidget);
+      expect(find.text('Delete'), findsOneWidget);
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      expect(deleted, _sampleRows.first);
 
-    // Replace items.
-    await _pumpGrid(
-      tester,
-      allowContextMenu: true,
-      contextMenuBuilder: (context, item, column, defaults) => [
-        GridContextMenuItem(label: 'Custom only', onPressed: () {}),
-      ],
-    );
-    await _rightClick(
-      tester,
-      find.byKey(ValueKey('rdg-cell-name-${_sampleRows.first}')),
-    );
-    expect(find.text('Copy cell'), findsNothing);
-    expect(find.text('Custom only'), findsOneWidget);
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pumpAndSettle();
+      // Replace items.
+      await _pumpGrid(
+        tester,
+        allowContextMenu: true,
+        contextMenuBuilder: (context, item, column, defaults) => [
+          GridContextMenuItem(label: 'Custom only', onPressed: () {}),
+        ],
+      );
+      await _rightClick(
+        tester,
+        find.byKey(ValueKey('rdg-cell-name-${_sampleRows.first}')),
+      );
+      expect(find.text('Copy cell'), findsNothing);
+      expect(find.text('Custom only'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
 
-    // Suppress menu with empty list.
-    await _pumpGrid(
-      tester,
-      allowContextMenu: true,
-      contextMenuBuilder: (context, item, column, defaults) => const [],
-    );
-    await _rightClick(
-      tester,
-      find.byKey(ValueKey('rdg-cell-name-${_sampleRows.first}')),
-    );
-    expect(find.byKey(const ValueKey('rdg-context-menu')), findsNothing);
-  });
+      // Suppress menu with empty list.
+      await _pumpGrid(
+        tester,
+        allowContextMenu: true,
+        contextMenuBuilder: (context, item, column, defaults) => const [],
+      );
+      await _rightClick(
+        tester,
+        find.byKey(ValueKey('rdg-cell-name-${_sampleRows.first}')),
+      );
+      expect(find.byKey(const ValueKey('rdg-context-menu')), findsNothing);
+    },
+  );
 
   testWidgets(
     'TSV sanitizes breaks and formula prefixes, leaves numbers alone, and omits widget/command columns',
@@ -529,7 +512,9 @@ void main() {
         ),
       );
 
-      await tester.tap(find.byKey(ValueKey('rdg-cell-notes-${_sampleRows[1]}')));
+      await tester.tap(
+        find.byKey(ValueKey('rdg-cell-notes-${_sampleRows[1]}')),
+      );
       await tester.pumpAndSettle();
       await _pressChord(
         tester,
@@ -600,7 +585,9 @@ void main() {
       allowContextMenu: true,
     );
 
-    await tester.tap(find.byKey(ValueKey('rdg-cell-name-${_sampleRows.first}')));
+    await tester.tap(
+      find.byKey(ValueKey('rdg-cell-name-${_sampleRows.first}')),
+    );
     await tester.pumpAndSettle();
 
     // Open with Shift+F10 and dismiss with Escape.
@@ -633,13 +620,13 @@ void main() {
     'header right-click, long-press, and Shift+F10 open existing ColumnMenu with Copy column values',
     (tester) async {
       final writes = _installClipboardMock(tester);
-      await _pumpGrid(
-        tester,
-        columns: _columns(includeWidgetAndCommand: true),
-      );
+      await _pumpGrid(tester, columns: _columns(includeWidgetAndCommand: true));
 
       // Right-click desktop header.
-      await _rightClick(tester, find.byKey(const ValueKey('rdg-header-cell-notes')));
+      await _rightClick(
+        tester,
+        find.byKey(const ValueKey('rdg-header-cell-notes')),
+      );
       expect(find.byKey(const ValueKey('rdg-column-menu')), findsOneWidget);
       expect(find.text('Copy column values'), findsOneWidget);
       await tester.tap(find.text('Copy column values'));
@@ -647,7 +634,10 @@ void main() {
       expect(writes, ["ok\n'=SUM(A1:A2)\n'-danger\n' =LEAD()"]);
 
       // Widget column menu omits Copy column values.
-      await _rightClick(tester, find.byKey(const ValueKey('rdg-header-cell-badge')));
+      await _rightClick(
+        tester,
+        find.byKey(const ValueKey('rdg-header-cell-badge')),
+      );
       expect(find.byKey(const ValueKey('rdg-column-menu')), findsOneWidget);
       expect(find.text('Copy column values'), findsNothing);
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
@@ -725,11 +715,7 @@ void main() {
   ) async {
     tester.view.padding = const FakeViewPadding(bottom: 34);
     tester.view.viewPadding = const FakeViewPadding(bottom: 34);
-    await _pumpGrid(
-      tester,
-      size: const Size(390, 800),
-      allowContextMenu: true,
-    );
+    await _pumpGrid(tester, size: const Size(390, 800), allowContextMenu: true);
 
     await tester.longPress(
       find.byKey(ValueKey('rdg-cell-name-${_sampleRows.first}')),
@@ -741,44 +727,298 @@ void main() {
     );
   });
 
-  testWidgets('header reorder and resize still work with header long-press bound', (
+  Finder cellOf(String field, int row) =>
+      find.byKey(ValueKey('rdg-cell-$field-${_sampleRows[row]}'));
+
+  Future<void> ctrlC(WidgetTester tester) => _pressChord(
+    tester,
+    key: LogicalKeyboardKey.keyC,
+    modifier: LogicalKeyboardKey.controlLeft,
+  );
+
+  testWidgets('nothing is copied from rows left behind by a failed reload', (
     tester,
   ) async {
-    final key = GlobalKey<ResponsiveDataGridState<_Row>>();
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: ResponsiveDataGrid<_Row>.clientSide(
-            key: key,
-            items: _sampleRows,
-            columns: _columns(),
-            layoutMode: GridLayoutMode.fixed,
+    final writes = _installClipboardMock(tester);
+    var fail = false;
+    final controller = ResponsiveDataGridController<_Row>();
+    await _pumpGrid(
+      tester,
+      allowContextMenu: true,
+      controller: controller,
+      loadData: (criteria) async => fail
+          ? throw StateError('forbidden')
+          : ListResponse<_Row>(
+              items: _sampleRows,
+              totalCount: 4,
+              groups: const [],
+              aggregates: const [],
+            ),
+    );
+
+    await _rightClick(tester, cellOf('name', 0));
+    fail = true;
+    unawaited(controller.refresh());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Copy row'));
+    await tester.pumpAndSettle();
+
+    await _rightClick(tester, find.text('Count'));
+    await tester.ensureVisible(find.text('Copy column values'));
+    await tester.tap(find.text('Copy column values'));
+    await tester.pumpAndSettle();
+
+    expect(writes, isEmpty);
+  });
+
+  for (final mode in [GridSelectionMode.cell, GridSelectionMode.multiple]) {
+    testWidgets('${mode.name}: Ctrl+C never copies a replaced source', (
+      tester,
+    ) async {
+      final writes = _installClipboardMock(tester);
+      Future<ListResponse<_Row>?> first(LoadCriteria criteria) async =>
+          ListResponse<_Row>(
+            items: [_sampleRows[0]],
+            totalCount: 1,
+            groups: const [],
+            aggregates: const [],
+          );
+      Future<ListResponse<_Row>?> second(LoadCriteria criteria) async =>
+          ListResponse<_Row>(
+            items: [_sampleRows[2]],
+            totalCount: 1,
+            groups: const [],
+            aggregates: const [],
+          );
+
+      await _pumpGrid(tester, selectionMode: mode, loadData: first);
+      await tester.tap(cellOf('name', 0));
+      await tester.pumpAndSettle();
+      await _pumpGrid(tester, selectionMode: mode, loadData: second);
+      await ctrlC(tester);
+
+      expect(writes, isEmpty);
+    });
+  }
+
+  testWidgets('Ctrl+C skips a current cell hidden by the breakpoint', (
+    tester,
+  ) async {
+    final writes = _installClipboardMock(tester);
+    final columns = _columns(hideNotesOnPhone: true);
+    await _pumpGrid(
+      tester,
+      layoutMode: GridLayoutMode.responsive,
+      columns: columns,
+      selectionMode: GridSelectionMode.cell,
+    );
+    await tester.tap(cellOf('notes', 0));
+    await tester.pumpAndSettle();
+
+    tester.view.physicalSize = const Size(400, 800);
+    await tester.pumpAndSettle();
+    await ctrlC(tester);
+
+    expect(writes, isEmpty);
+  });
+
+  testWidgets('quote and full-width formula leads are neutralised', (
+    tester,
+  ) async {
+    final writes = _installClipboardMock(tester);
+    await _pumpGrid(
+      tester,
+      allowContextMenu: true,
+      items: const [
+        _Row(
+          id: 1,
+          name: '"=1+1"',
+          count: 1,
+          price: 1,
+          delta: 1,
+          notes: '＝1+1',
+        ),
+      ],
+    );
+    await _rightClick(tester, find.text('"=1+1"'));
+    await tester.tap(find.text('Copy row'));
+    await tester.pumpAndSettle();
+
+    final cells = writes.single.split('\t');
+    expect(cells.first, '\'"=1+1"');
+    expect(cells.last, '\'＝1+1');
+  });
+
+  testWidgets('a column that is not copyable stays off the clipboard', (
+    tester,
+  ) async {
+    final writes = _installClipboardMock(tester);
+    await _pumpGrid(
+      tester,
+      allowContextMenu: true,
+      columns: [
+        StringColumn<_Row>(
+          fieldName: 'name',
+          header: ColumnHeader(text: 'Name'),
+          value: (row) => row.name,
+          xsCols: 6,
+        ),
+        StringColumn<_Row>(
+          fieldName: 'notes',
+          header: ColumnHeader(text: 'Notes'),
+          value: (row) => row.notes,
+          copyable: false,
+          xsCols: 6,
+        ),
+      ],
+    );
+
+    await _rightClick(tester, cellOf('notes', 0));
+    expect(find.text('Copy cell'), findsNothing);
+    await tester.tap(find.text('Copy row'));
+    await tester.pumpAndSettle();
+    expect(writes, ['Alpha']);
+
+    await _rightClick(tester, find.text('Notes'));
+    expect(find.text('Copy column values'), findsNothing);
+  });
+
+  testWidgets('Ctrl+C copies the current cell when no row is selected', (
+    tester,
+  ) async {
+    final writes = _installClipboardMock(tester);
+    await _pumpGrid(tester, selectionMode: GridSelectionMode.multiple);
+    await tester.tap(cellOf('name', 0));
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.pumpAndSettle();
+    await ctrlC(tester);
+
+    expect(writes, ['Alpha']);
+  });
+
+  for (final mode in GridLayoutMode.values) {
+    testWidgets('${mode.name}: the menu opens at the pointer or the cell', (
+      tester,
+    ) async {
+      await _pumpGrid(
+        tester,
+        layoutMode: mode,
+        allowContextMenu: true,
+        selectionMode: GridSelectionMode.cell,
+      );
+      final menu = find.byKey(const ValueKey('rdg-context-menu'));
+      final cell = cellOf('name', 0);
+
+      final click = tester.getCenter(cell);
+      await _rightClick(tester, cell);
+      expect(tester.getTopLeft(menu), click);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+
+      await _pressChord(
+        tester,
+        key: LogicalKeyboardKey.f10,
+        modifier: LogicalKeyboardKey.shiftLeft,
+      );
+      final anchored = tester.getTopLeft(menu);
+      expect(anchored.dy, greaterThan(tester.getTopLeft(cell).dy));
+      expect(anchored.dy, lessThan(tester.getCenter(cellOf('name', 2)).dy));
+    });
+
+    testWidgets('${mode.name}: the menu flips to stay on screen', (
+      tester,
+    ) async {
+      await _pumpGrid(
+        tester,
+        size: const Size(700, 260),
+        layoutMode: mode,
+        allowContextMenu: true,
+      );
+      final click = tester.getCenter(cellOf('notes', 3));
+      await tester.tapAt(click, buttons: kSecondaryMouseButton);
+      await tester.pumpAndSettle();
+
+      final menu = tester.getRect(
+        find.byKey(const ValueKey('rdg-context-menu')),
+      );
+      expect(menu.right, click.dx);
+      expect(menu.bottom, lessThanOrEqualTo(260 - 8));
+    });
+  }
+
+  testWidgets('a screen reader long-press opens menus beside their target', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await _pumpGrid(tester, allowContextMenu: true);
+    final cell = tester.getRect(cellOf('count', 2));
+
+    tester
+        .widget<GestureDetector>(
+          find
+              .descendant(
+                of: cellOf('count', 2),
+                matching: find.byType(GestureDetector),
+              )
+              .first,
+        )
+        .onLongPressStart!(const LongPressStartDetails());
+    await tester.pumpAndSettle();
+
+    final menu = tester.getTopLeft(
+      find.byKey(const ValueKey('rdg-context-menu')),
+    );
+    expect(menu.dx, closeTo(cell.left, 16));
+    expect(menu.dy, greaterThan(cell.top));
+    semantics.dispose();
+  });
+
+  testWidgets(
+    'header reorder and resize still work with header long-press bound',
+    (tester) async {
+      final key = GlobalKey<ResponsiveDataGridState<_Row>>();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ResponsiveDataGrid<_Row>.clientSide(
+              key: key,
+              items: _sampleRows,
+              columns: _columns(),
+              layoutMode: GridLayoutMode.fixed,
+            ),
           ),
         ),
-      ),
-    );
-    tester.view.physicalSize = const Size(1200, 800);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await tester.pumpAndSettle();
+      );
+      tester.view.physicalSize = const Size(1200, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpAndSettle();
 
-    // Drag-resize count column.
-    final beforeWidth = key.currentState!.layoutColumns[1].width!;
-    final resizeHandle = find.byKey(const ValueKey('rdg-header-resize-count'));
-    await tester.drag(resizeHandle, const Offset(40, 0));
-    await tester.pumpAndSettle();
-    expect(key.currentState!.layoutColumns[1].width, greaterThan(beforeWidth));
-    expect(find.byKey(const ValueKey('rdg-column-menu')), findsNothing);
+      // Drag-resize count column.
+      final beforeWidth = key.currentState!.layoutColumns[1].width!;
+      final resizeHandle = find.byKey(
+        const ValueKey('rdg-header-resize-count'),
+      );
+      await tester.drag(resizeHandle, const Offset(40, 0));
+      await tester.pumpAndSettle();
+      expect(
+        key.currentState!.layoutColumns[1].width,
+        greaterThan(beforeWidth),
+      );
+      expect(find.byKey(const ValueKey('rdg-column-menu')), findsNothing);
 
-    // Drag-reorder count onto name header.
-    final countHeader = find.byKey(const ValueKey('rdg-header-cell-count'));
-    final nameHeader = find.byKey(const ValueKey('rdg-header-cell-name'));
-    final dragDelta = tester.getCenter(nameHeader) - tester.getCenter(countHeader);
-    await tester.drag(countHeader, dragDelta);
-    await tester.pumpAndSettle();
-    expect(key.currentState!.layoutColumns.first.fieldName, 'count');
-    expect(find.byKey(const ValueKey('rdg-column-menu')), findsNothing);
-  });
+      // Drag-reorder count onto name header.
+      final countHeader = find.byKey(const ValueKey('rdg-header-cell-count'));
+      final nameHeader = find.byKey(const ValueKey('rdg-header-cell-name'));
+      final dragDelta =
+          tester.getCenter(nameHeader) - tester.getCenter(countHeader);
+      await tester.drag(countHeader, dragDelta);
+      await tester.pumpAndSettle();
+      expect(key.currentState!.layoutColumns.first.fieldName, 'count');
+      expect(find.byKey(const ValueKey('rdg-column-menu')), findsNothing);
+    },
+  );
 
   testWidgets('applies GridMenuTheme colors and Spanish localization', (
     tester,
@@ -860,9 +1100,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(writes, ['Alpha']);
 
-    await tester.longPress(
-      find.byKey(const ValueKey('rdg-header-cell-name')),
-    );
+    await tester.longPress(find.byKey(const ValueKey('rdg-header-cell-name')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('rdg-column-menu')), findsOneWidget);
     await tester.tap(find.text('Copy column values'));
@@ -886,66 +1124,69 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('loading state consumes Ctrl+C and Shift+F10 without copying stale data', (
-    tester,
-  ) async {
-    final writes = _installClipboardMock(tester);
-    final pending = Completer<ListResponse<_Row>?>();
-    var loads = 0;
+  testWidgets(
+    'loading state consumes Ctrl+C and Shift+F10 without copying stale data',
+    (tester) async {
+      final writes = _installClipboardMock(tester);
+      final pending = Completer<ListResponse<_Row>?>();
+      var loads = 0;
 
-    await _pumpGrid(
-      tester,
-      selectionMode: GridSelectionMode.single,
-      allowContextMenu: true,
-      loadData: (criteria) async {
-        loads++;
-        if (loads == 1) {
-          return ListResponse<_Row>(
-            items: _sampleRows,
-            totalCount: 4,
-            groups: const [],
-            aggregates: const [],
-          );
-        }
-        return pending.future;
-      },
-    );
+      await _pumpGrid(
+        tester,
+        selectionMode: GridSelectionMode.single,
+        allowContextMenu: true,
+        loadData: (criteria) async {
+          loads++;
+          if (loads == 1) {
+            return ListResponse<_Row>(
+              items: _sampleRows,
+              totalCount: 4,
+              groups: const [],
+              aggregates: const [],
+            );
+          }
+          return pending.future;
+        },
+      );
 
-    final state = tester.state<ResponsiveDataGridState<_Row>>(
-      find.byType(ResponsiveDataGrid<_Row>),
-    );
-    await tester.tap(find.byKey(ValueKey('rdg-cell-name-${_sampleRows.first}')));
-    await tester.pumpAndSettle();
+      final state = tester.state<ResponsiveDataGridState<_Row>>(
+        find.byType(ResponsiveDataGrid<_Row>),
+      );
+      await tester.tap(
+        find.byKey(ValueKey('rdg-cell-name-${_sampleRows.first}')),
+      );
+      await tester.pumpAndSettle();
 
-    state.refreshData();
-    await tester.pump();
-    expect(state.isLoading, isTrue);
+      state.refreshData();
+      await tester.pump();
+      expect(state.isLoading, isTrue);
 
-    await _pressChord(
-      tester,
-      key: LogicalKeyboardKey.keyC,
-      modifier: LogicalKeyboardKey.controlLeft,
-      settle: false,
-    );
-    await _pressChord(
-      tester,
-      key: LogicalKeyboardKey.f10,
-      modifier: LogicalKeyboardKey.shiftLeft,
-      settle: false,
-    );
+      await _pressChord(
+        tester,
+        key: LogicalKeyboardKey.keyC,
+        modifier: LogicalKeyboardKey.controlLeft,
+        settle: false,
+      );
+      await _pressChord(
+        tester,
+        key: LogicalKeyboardKey.f10,
+        modifier: LogicalKeyboardKey.shiftLeft,
+        settle: false,
+      );
 
-    expect(writes, isEmpty);
-    expect(find.byKey(const ValueKey('rdg-context-menu')), findsNothing);
-    pending.complete(
-      ListResponse<_Row>(
-        items: _sampleRows,
-        totalCount: 4,
-        groups: const [],
-        aggregates: const [],
-      ),
-    );
-    await tester.pumpAndSettle();
-  });
+      expect(writes, isEmpty);
+      expect(find.byKey(const ValueKey('rdg-context-menu')), findsNothing);
+      pending.complete(
+        ListResponse<_Row>(
+          items: _sampleRows,
+          totalCount: 4,
+          groups: const [],
+          aggregates: const [],
+        ),
+      );
+      await tester.pumpAndSettle();
+    },
+  );
 
   testWidgets('disposing the grid while context menu is open does not throw', (
     tester,

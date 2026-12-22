@@ -23,6 +23,7 @@ class EnumColumn<TItem extends Object, TValue extends Enum>
     super.rowspan,
     super.rowspanFor,
     super.editable,
+    super.copyable,
     super.colspan,
     super.xlCols,
     super.largeCols,

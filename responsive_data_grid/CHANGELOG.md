@@ -8,7 +8,9 @@
 - Menus use `GridMenuTheme`, open as a bottom sheet below `menuSheetBreakpoint`, support keyboard navigation (`ArrowUp`, `ArrowDown`, `Enter`, `Escape`), localize in `en` and `es` via `GridLocalizations`, and run in both Material and Cupertino hosts.
 - Right-click, long-press, or `Shift+F10` / context menu key on a column header opens the existing `ColumnMenu`, which now includes **Copy column values** for data columns.
 - `Ctrl+C` / `Cmd+C`, when `selectionMode` is not `GridSelectionMode.none` and the grid body has primary focus, copies the current cell (`cell` mode) or selected rows as TSV without stealing copy from focused text editors.
-- TSV copy includes visible columns in display order with formatted values, skips `WidgetColumn` and `CommandColumn`, flattens embedded tabs and newlines to spaces, and prefixes formula-leading text values (`=`, `+`, `-`, `@`) with `'`; numeric values are left untouched.
+- `GridColumn.copyable` (default `true`) keeps a column off the clipboard. Set it on masked or secret values: a copy takes the column's value, not what `customFieldWidget` draws.
+- On Flutter web, call `BrowserContextMenu.disableContextMenu()` so the browser menu does not open over the grid's.
+- TSV copy includes visible columns in display order with formatted values, skips `WidgetColumn` and `CommandColumn`, flattens embedded tabs and newlines to spaces, and prefixes formula-leading text values (`=`, `+`, `-`, `@`, `"`, and their full-width forms) with `'`; numeric values are left untouched.
 
 ## [3.2.0] - December 21st, 2026
 

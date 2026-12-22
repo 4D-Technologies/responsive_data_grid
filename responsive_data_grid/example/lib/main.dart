@@ -1,6 +1,7 @@
 import 'package:client_filtering/client_filtering.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_skill/flutter_skill.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,6 +15,8 @@ void main() {
   if (kDebugMode) {
     FlutterSkillBinding.ensureInitialized();
   }
+  // Right-clicking the grid opens its menu, not the browser's.
+  if (kIsWeb) BrowserContextMenu.disableContextMenu();
   runApp(const MyApp());
 }
 

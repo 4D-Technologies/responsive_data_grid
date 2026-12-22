@@ -26,7 +26,8 @@ class ColumnHeaderState<TItem extends Object, TValue extends dynamic>
     final menuState = _menuKey.currentState;
     if (menuState == null) return;
     Offset? local;
-    if (globalPosition != null) {
+    // A screen reader's long-press has no pointer: it reports the origin.
+    if (globalPosition != null && globalPosition != Offset.zero) {
       final box = _menuKey.currentContext?.findRenderObject() as RenderBox?;
       if (box != null && box.hasSize && box.attached) {
         local = box.globalToLocal(globalPosition);
@@ -171,7 +172,9 @@ class ColumnHeaderState<TItem extends Object, TValue extends dynamic>
     );
 
     final l10n = GridLocalizations.of(context);
-    final headerLabel = StringBuffer(header.text ?? widget.definition.fieldName);
+    final headerLabel = StringBuffer(
+      header.text ?? widget.definition.fieldName,
+    );
     if (widget.definition.sortDirection == OrderDirections.ascending) {
       headerLabel.write(', ${l10n.sortAscending}');
     } else if (widget.definition.sortDirection == OrderDirections.descending) {
@@ -218,42 +221,42 @@ class ColumnHeaderState<TItem extends Object, TValue extends dynamic>
                     _openColumnMenu(globalPosition: details.globalPosition)
               : null,
           child: ColoredBox(
-      color:
-          header.backgroundColor ??
-          widget.definition.backgroundColor ??
-          const Color(0x00000000),
-      child: Padding(
-        padding: padding,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            if (!showSort && !showMenu) {
-              return title;
-            }
-            final actionExtent =
-                (showSort ? gridTheme.header.actionExtent : 0.0) +
-                (showSort && sortIndex != null ? 10.0 : 0.0) +
-                (showMenu ? gridTheme.header.actionExtent : 0.0) +
-                (showSort && showMenu ? gridTheme.header.actionGap : 0.0);
-            final maxActions = math.max(0.0, constraints.maxWidth * 0.65);
-            final actionsWidth = math.min(actionExtent, maxActions);
-            return Row(
-              children: [
-                Expanded(child: title),
-                SizedBox(
-                  width: actionsWidth,
-                  height: gridTheme.header.actionExtent,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerRight,
-                    child: actions,
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
-      ),
-        ),
+            color:
+                header.backgroundColor ??
+                widget.definition.backgroundColor ??
+                const Color(0x00000000),
+            child: Padding(
+              padding: padding,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  if (!showSort && !showMenu) {
+                    return title;
+                  }
+                  final actionExtent =
+                      (showSort ? gridTheme.header.actionExtent : 0.0) +
+                      (showSort && sortIndex != null ? 10.0 : 0.0) +
+                      (showMenu ? gridTheme.header.actionExtent : 0.0) +
+                      (showSort && showMenu ? gridTheme.header.actionGap : 0.0);
+                  final maxActions = math.max(0.0, constraints.maxWidth * 0.65);
+                  final actionsWidth = math.min(actionExtent, maxActions);
+                  return Row(
+                    children: [
+                      Expanded(child: title),
+                      SizedBox(
+                        width: actionsWidth,
+                        height: gridTheme.header.actionExtent,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: actions,
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ),
         ),
       ),
     );

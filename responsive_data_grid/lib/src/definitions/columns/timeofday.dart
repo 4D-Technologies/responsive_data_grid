@@ -20,6 +20,7 @@ class TimeOfDayColumn<TItem extends Object>
     super.rowspan,
     super.rowspanFor,
     super.editable,
+    super.copyable,
     super.colspan,
     super.xlCols,
     super.largeCols,
