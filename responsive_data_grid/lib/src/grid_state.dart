@@ -2717,6 +2717,7 @@ class ResponsiveDataGridState<TItem extends Object>
       _pasteError = null;
     });
 
+    final turned = pageNumber != this.pageNumber;
     this.pageNumber = pageNumber;
 
     criteria = criteria.copyWith(
@@ -2752,7 +2753,10 @@ class ResponsiveDataGridState<TItem extends Object>
           isLoading = false;
         });
         // A refresh notifies once it has dropped the old pages.
-        if (!refreshing) widget.controller?._emit();
+        if (!refreshing) {
+          if (turned) widget.onStateChanged?.call(captureState());
+          widget.controller?._emit();
+        }
       }
     }
   }

@@ -62,6 +62,43 @@ Future<ResponsiveDataGridState<_Person>> _pump(
 }
 
 void main() {
+  testWidgets('onStateChanged reports each page change once', (tester) async {
+    final pages = <int>[];
+    final controller = ResponsiveDataGridController<_Person>();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ResponsiveDataGrid<_Person>.clientSide(
+            controller: controller,
+            onStateChanged: (state) => pages.add(state.pageNumber),
+            height: 500,
+            pagingMode: PagingMode.pager,
+            pageSize: 1,
+            items: const [_Person(2, 'Zoe'), _Person(1, 'Ada')],
+            columns: _columns(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    pages.clear();
+
+    await tester.tap(find.byTooltip('Next page'));
+    await tester.pumpAndSettle();
+    expect(pages, [2]);
+
+    pages.clear();
+    await controller.setPage(1);
+    await tester.pumpAndSettle();
+    expect(pages, [1]);
+
+    pages.clear();
+    await controller.refresh();
+    await tester.pumpAndSettle();
+    expect(pages, [1]);
+  });
+
   test('snapshot JSON round-trips column and page fields', () {
     final snapshot = GridStateSnapshot(
       pageNumber: 2,
