@@ -2710,8 +2710,9 @@ class ResponsiveDataGridState<TItem extends Object>
     final loadId = _loadId;
     await _loadPage(pageNumber);
     // A failed or superseded load reports nothing: a retry or the newer load
-    // does.
+    // does. So does a refresh still running.
     if (mounted &&
+        !_bypassPageCache &&
         loadId == _loadId &&
         loadError == null &&
         pageNumber == this.pageNumber &&
@@ -2761,7 +2762,8 @@ class ResponsiveDataGridState<TItem extends Object>
     try {
       await fetchPage(pageNumber, false);
     } catch (error) {
-      if (loadId == _loadId) {
+      // A newer refresh or page change owns what is shown.
+      if (loadId == _loadId && pageNumber == this.pageNumber) {
         loadError = error;
         _pagesStale |= refreshing;
         // A failed refresh retries as a refresh: the cached page is from the

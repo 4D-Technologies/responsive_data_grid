@@ -154,6 +154,60 @@ void main() {
     expect(pages, [3]);
   });
 
+  testWidgets('an older page failing does not silence the newer one', (
+    tester,
+  ) async {
+    final controller = ResponsiveDataGridController<_Person>();
+    final second = Completer<void>();
+    final third = Completer<void>();
+    final pages = await _pumpServer(
+      tester,
+      controller: controller,
+      gate: (page) async {
+        if (page == 2) await second.future;
+        if (page == 3) await third.future;
+      },
+    );
+
+    final toSecond = controller.setPage(2);
+    await tester.pump();
+    final toThird = controller.setPage(3);
+    await tester.pump();
+    second.completeError(StateError('offline'));
+    await toSecond;
+    third.complete();
+    await toThird;
+    await tester.pumpAndSettle();
+
+    expect(pages, [3]);
+    expect(find.text('Retry'), findsNothing);
+  });
+
+  testWidgets('a page loaded during a refresh is reported once', (
+    tester,
+  ) async {
+    final controller = ResponsiveDataGridController<_Person>();
+    final first = Completer<void>();
+    var hold = false;
+    final pages = await _pumpServer(
+      tester,
+      controller: controller,
+      gate: (page) async {
+        if (page == 1 && hold) await first.future;
+      },
+    );
+
+    hold = true;
+    final refresh = controller.refresh();
+    await tester.pump();
+    await controller.setPage(2);
+    first.complete();
+    await refresh;
+    await tester.pumpAndSettle();
+
+    expect(pages, [2]);
+  });
+
   testWidgets('a page load overtaken by a refresh is not reported', (
     tester,
   ) async {
