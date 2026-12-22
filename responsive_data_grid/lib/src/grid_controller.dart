@@ -20,6 +20,10 @@ class GridViewData<TItem extends Object> {
   /// column out of the layout does not remove it here.
   final List<GridColumn<TItem, dynamic>> columns;
 
+  /// The columns the rows are grouped by, outermost first. A hidden column is
+  /// listed here too.
+  final List<GridColumn<TItem, dynamic>> groupColumns;
+
   /// The totals over the filtered rows that the grid's footer shows, for the
   /// [columns] listed.
   final List<AggregateResult> aggregates;
@@ -32,6 +36,7 @@ class GridViewData<TItem extends Object> {
     required this.selectedItems,
     required this.currentCell,
     required this.columns,
+    required this.groupColumns,
     required this.aggregates,
     required this.totalCount,
   });

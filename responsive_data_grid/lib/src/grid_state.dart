@@ -1136,6 +1136,10 @@ class ResponsiveDataGridState<TItem extends Object>
       selectedItems: Set.unmodifiable(failed ? const {} : currentSelectedItems),
       currentCell: failed ? null : currentCell,
       columns: List.unmodifiable(columns),
+      groupColumns: List.unmodifiable([
+        for (final group in criteria.groupBy ?? const <GroupCriteria>[])
+          ?_findColumn(group.fieldName),
+      ]),
       aggregates: List.unmodifiable([
         if (!failed)
           for (final total in _dataCache.aggregates)

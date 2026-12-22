@@ -6,6 +6,8 @@ This is a group of functionality that makes it easy to implement a data grid wit
 
 For more details go to the given project directories for more information.
 
+[`responsive_data_grid_print`](responsive_data_grid_print) adds printing of the current view, as a separate package.
+
 ## Agent / example app setup (Windows, macOS, Linux)
 
 The example app is instrumented with [`flutter_skill`](https://pub.dev/packages/flutter_skill) so an AI agent can screenshot, tap, type, and inspect the running grid. The MCP server is configured in the repo-root `.mcp.json`.

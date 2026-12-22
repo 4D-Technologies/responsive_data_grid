@@ -368,6 +368,7 @@ void main() {
     );
 
     expect(seen.last.items, unorderedEquals(_sales));
+    expect([for (final c in seen.last.groupColumns) c.fieldName], ['region']);
   });
 
   testWidgets('notifies when a paste saves', (tester) async {
