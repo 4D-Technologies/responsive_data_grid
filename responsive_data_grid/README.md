@@ -141,6 +141,8 @@ option in `pageSizeOptions`, and is otherwise not shown.
 
 When the full pager does not fit, as on a phone, it keeps previous, next, the range label and the page size.
 
+`onStateChanged` reports a new page once it has loaded. A page change that fails is reported when a retry succeeds, and one overtaken by another is not reported. A later sort, filter or column change reports the page the grid is on, loaded or not.
+
 ## Height and scrolling
 
 - `GridSizing.auto` (default): `height` if set, otherwise fill a bounded parent or shrink-wrap in a scroll view

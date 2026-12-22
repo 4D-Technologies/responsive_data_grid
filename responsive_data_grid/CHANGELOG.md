@@ -1,5 +1,11 @@
 # Change Log
 
+## [3.5.1] - December 22nd, 2026
+
+- Fixed: `onStateChanged` is now called when the pager or `controller.setPage` changes page (#182).
+- Fixed: a page change made while a refresh was running left an empty page. It now happens after the refresh.
+- Fixed: an older page load that failed could show its error over a newer page.
+
 ## [3.5.0] - December 22nd, 2026
 
 - `ResponsiveDataGridController.viewData` returns a `GridViewData` with the rows, selection, visible columns, aggregates and total of the current view, for a host's own chart or summary (#56). No chart dependency.

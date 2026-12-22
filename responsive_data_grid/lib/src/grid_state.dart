@@ -4,6 +4,12 @@ class ResponsiveDataGridState<TItem extends Object>
     extends State<ResponsiveDataGrid<TItem>> {
   late LoadCriteria criteria;
   int pageNumber = 1;
+
+  /// The page [ResponsiveDataGrid.onStateChanged] last reported.
+  int _reportedPage = 1;
+
+  /// Completes when the newest running refresh ends.
+  Future<void>? _refresh;
   late int _pageSize;
 
   var isLoading = false;
@@ -2288,6 +2294,8 @@ class ResponsiveDataGridState<TItem extends Object>
       _restoredColumnLayout = true;
     }
     pageNumber = snapshot.pageNumber < 1 ? 1 : snapshot.pageNumber;
+    // The host gave this page, so it is not news to it.
+    _reportedPage = pageNumber;
     if (snapshot.pageSize > 0) {
       _pageSize = snapshot.pageSize;
     }
@@ -2329,6 +2337,7 @@ class ResponsiveDataGridState<TItem extends Object>
 
   void _notifyState() {
     if (!mounted) return;
+    _reportedPage = pageNumber;
     widget.onStateChanged?.call(captureState());
     widget.controller?._emit();
   }
@@ -2597,12 +2606,18 @@ class ResponsiveDataGridState<TItem extends Object>
       _loadId++;
     });
 
+    final loadId = _loadId;
+    final done = Completer<void>();
+    _refresh = done.future;
     try {
-      await setPage(1);
+      await _loadPage(1);
       // Page 1 was replaced under the scrim; drop stale pages from the
       // prior criteria so pager/infinite scroll cannot serve them (#135).
-      if (mounted) _dataCache.dropPagesExcept(1);
+      // A newer refresh does its own.
+      if (mounted && loadId == _loadId) _dataCache.dropPagesExcept(1);
     } finally {
+      if (identical(_refresh, done.future)) _refresh = null;
+      done.complete();
       _bypassPageCache = false;
       if (mounted) {
         setState(() {
@@ -2655,7 +2670,8 @@ class ResponsiveDataGridState<TItem extends Object>
       widget.controller?._emit();
       return;
     }
-    await setPage(page);
+    // The caller reports the restored state.
+    await _loadPage(page);
     if (mounted) setState(() => isLoading = false);
   }
 
@@ -2700,6 +2716,27 @@ class ResponsiveDataGridState<TItem extends Object>
   }
 
   FutureOr<void> setPage(int pageNumber) async {
+    final loadId = _loadId;
+    // A refresh ends on page 1 and drops the other pages, so turn after it.
+    while (_refresh != null) {
+      await _refresh;
+    }
+    // A newer refresh replaced the one this turn was waiting on.
+    if (!mounted || loadId != _loadId) return;
+    await _loadPage(pageNumber);
+    // A failed or superseded load reports nothing: a retry or the newer load
+    // does.
+    if (mounted &&
+        loadId == _loadId &&
+        loadError == null &&
+        pageNumber == this.pageNumber &&
+        pageNumber != _reportedPage) {
+      _reportedPage = pageNumber;
+      widget.onStateChanged?.call(captureState());
+    }
+  }
+
+  Future<void> _loadPage(int pageNumber) async {
     if (pageNumber < 1) return;
     final pageCount = pagerPageCount(
       totalCount: _dataCache.totalCount,
@@ -2739,7 +2776,10 @@ class ResponsiveDataGridState<TItem extends Object>
     try {
       await fetchPage(pageNumber, false);
     } catch (error) {
-      if (loadId == _loadId) {
+      // A newer refresh or page change owns what is shown. A failed refresh
+      // is never ignored: the cached pages are from before it.
+      if (loadId == _loadId &&
+          (refreshing || pageNumber == this.pageNumber)) {
         loadError = error;
         _pagesStale |= refreshing;
         // A failed refresh retries as a refresh: the cached page is from the
