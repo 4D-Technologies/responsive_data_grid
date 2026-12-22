@@ -166,9 +166,9 @@ Set `selectionMode` (default `GridSelectionMode.none`) to enable selection and k
 | `GridSelectionMode.multiple` | Adds a checkbox gutter and header select-all checkbox for loaded rows. Click replaces, ctrl/cmd-click toggles, shift-click selects a range in displayed order, ctrl/cmd+A selects all loaded rows |
 | `GridSelectionMode.cell` | The current cell is the selection |
 
-Pass `selectedItems` and `onSelectionChanged` to control row selection, or leave `selectedItems` null for uncontrolled state. `onCurrentCellChanged` receives `GridCell<TItem>(item, fieldName)`. `ResponsiveDataGridController` exposes `selectedItems`, `currentCell`, `selectItems`, and `clearSelection`.
+Pass `selectedItems` and `onSelectionChanged` to control row selection, or leave `selectedItems` null for uncontrolled state. `onCurrentCellChanged` receives `GridCell<TItem>(item, fieldName)`, or null when the cell is cleared. `ResponsiveDataGridController` exposes `selectedItems`, `currentCell`, `selectItems`, and `clearSelection`.
 
-Rows are matched by `==`. The selection persists across pages, sorts, filters and server loads, so give `TItem` an `==` and `hashCode` based on its id. Rows removed from client-side `items` leave the selection. When a server grid switches to other data, such as another account, call `clearSelection()` or give the grid a new `key`. A ctrl/cmd or shift click selects without calling `itemTapped`.
+Rows are matched by `==`. The selection persists across pages, sorts, filters and server loads, so give `TItem` an `==` and `hashCode` based on its id. Rows removed from client-side `items` leave an uncontrolled selection and the current cell, on a new list or on `controller.refresh()`; a controlled `selectedItems` is yours to trim. When a server grid switches to other data, such as another account, call `clearSelection()` or give the grid a new `key`. A ctrl/cmd or shift click selects without calling `itemTapped`.
 
 When selection is enabled, the grid body is one focus stop (buttons in cells and group headers keep their own): Up/Down move the row, Left/Right move the cell (RTL-aware), Space selects (or toggles in `multiple`), and Enter calls `itemTapped` or toggles row detail expansion. Moving to an off-screen cell scrolls it into view horizontally (including unbuilt columns and past frozen columns) and vertically.
 

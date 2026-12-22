@@ -191,7 +191,7 @@ void main() {
         final rows = _sampleRows(4);
         final tapped = <_Person>[];
         final selections = <Set<_Person>>[];
-        final cells = <GridCell<_Person>>[];
+        final cells = <GridCell<_Person>?>[];
         final controller = ResponsiveDataGridController<_Person>();
         addTearDown(controller.dispose);
 
@@ -491,7 +491,7 @@ void main() {
         final rows = _sampleRows(3);
         final controller = ResponsiveDataGridController<_Person>();
         addTearDown(controller.dispose);
-        final cells = <GridCell<_Person>>[];
+        final cells = <GridCell<_Person>?>[];
 
         await _pumpGrid(
           tester,
@@ -993,6 +993,40 @@ void main() {
       expect(changes.last, {rows[0]});
     });
 
+    testWidgets('a removed current row clears the cursor', (tester) async {
+      final rows = _sampleRows(3);
+      final cells = <GridCell<_Person>?>[];
+      Widget cellGrid(List<_Person> items) => ResponsiveDataGrid<_Person>.clientSide(
+        controller: controller,
+        items: items,
+        columns: _basicColumns(),
+        height: 450,
+        selectionMode: GridSelectionMode.cell,
+        onCurrentCellChanged: cells.add,
+      );
+      await _pumpGrid(tester, grid: cellGrid(rows));
+      await tester.tap(find.text('Person 1'));
+      await tester.pumpAndSettle();
+
+      await _pumpGrid(tester, grid: cellGrid([rows[1], rows[2]]));
+      expect(controller.currentCell, isNull);
+      expect(cells.last, isNull);
+    });
+
+    testWidgets('a row removed in place leaves on refresh', (tester) async {
+      final rows = _sampleRows(3);
+      await _pumpGrid(tester, grid: grid(rows));
+      controller.selectItems({rows[0], rows[1]});
+      await tester.pumpAndSettle();
+
+      final kept = rows[1];
+      rows.removeAt(0);
+      await controller.refresh();
+      await tester.pumpAndSettle();
+      expect(controller.selectedItems, {kept});
+      expect(changes.last, {kept});
+    });
+
     testWidgets('a mode change keeps only what the mode allows', (
       tester,
     ) async {
@@ -1114,6 +1148,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(tapped, isEmpty);
       expect(controller.selectedItems, {rows[0]});
+      final focused = FocusManager.instance.primaryFocus;
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+      expect(FocusManager.instance.primaryFocus, focused);
     });
 
     testWidgets('selection does not take the primary scroll controller', (
@@ -1192,6 +1230,67 @@ void main() {
         }
       });
     }
+  });
+
+  group('Scrolling to a row that is not built', () {
+    for (final pin in GridRowPin.values) {
+      testWidgets('with a row pinned $pin', (tester) async {
+        await _pumpGrid(
+          tester,
+          grid: ResponsiveDataGrid<_Person>.clientSide(
+            items: _sampleRows(100),
+            columns: _basicColumns(),
+            height: 350,
+            pageSize: 100,
+            pagingMode: PagingMode.pager,
+            selectionMode: GridSelectionMode.cell,
+            rowPin: (item) => item.id == 100 ? pin : GridRowPin.none,
+          ),
+        );
+        await tester.tap(find.text('Person 4'));
+        await tester.pumpAndSettle();
+        final body = find.byKey(const ValueKey('rdg-body-scroll'));
+        await tester.drag(body, const Offset(0, -2500));
+        await tester.pumpAndSettle();
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('rdg-cell-name-P5')),
+          findsOneWidget,
+        );
+      });
+    }
+
+    testWidgets('when focus returns to the body', (tester) async {
+      await _pumpGrid(
+        tester,
+        grid: ResponsiveDataGrid<_Person>.clientSide(
+          items: _sampleRows(100),
+          columns: _basicColumns(),
+          height: 350,
+          pageSize: 100,
+          pagingMode: PagingMode.pager,
+          selectionMode: GridSelectionMode.cell,
+        ),
+      );
+      await tester.tap(find.text('Person 2'));
+      await tester.pumpAndSettle();
+      final node = tester
+          .widgetList<Focus>(find.byType(Focus))
+          .firstWhere((f) => f.focusNode?.debugLabel == 'rdg-body')
+          .focusNode!;
+      node.unfocus();
+      await tester.drag(
+        find.byKey(const ValueKey('rdg-body-scroll')),
+        const Offset(0, -2500),
+      );
+      await tester.pumpAndSettle();
+
+      node.requestFocus();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('rdg-cell-name-P2')), findsOneWidget);
+    });
   });
 
   group('Grouped range selection and collapsed groups', () {

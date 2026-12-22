@@ -25,9 +25,6 @@ class ResponsiveDataGridState<TItem extends Object>
   List<double> _tableColumnWidths = const [];
   double _tableGutter = 0;
 
-  /// The body's vertical scroll, noted by its rows. The grid sets no
-  /// controller, so the body keeps the primary one.
-  ScrollPosition? _bodyPosition;
 
   /// Bumped after layout when the horizontal viewport changes size.
   final _viewportChanges = ValueNotifier(0);
@@ -454,39 +451,61 @@ class ResponsiveDataGridState<TItem extends Object>
     return items.length > 1 ? <TItem>{items.last} : items;
   }
 
-  /// Drops selected rows that the new [ResponsiveDataGrid.items] or
-  /// selection mode no longer allow. The host hears after this build.
-  void _pruneSelection(ResponsiveDataGrid<TItem> oldWidget) {
+  /// Trims the selection to what a new selection mode allows.
+  void _applyModeChange(GridSelectionMode previous) {
     final mode = widget.selectionMode;
-    final modeChanged = oldWidget.selectionMode != mode;
+    if (previous == mode) return;
     if (mode == GridSelectionMode.none) {
       _currentCell = null;
       _selectionAnchor = null;
     }
     if (widget.selectedItems != null) return;
     final next = Set<TItem>.of(_selectedItems);
-    if (modeChanged) {
-      if (mode == GridSelectionMode.none || mode == GridSelectionMode.cell) {
-        next.clear();
-      } else if (mode == GridSelectionMode.single && next.length > 1) {
-        final keep = next.last;
-        next.retainWhere((item) => item == keep);
-      }
+    if (mode == GridSelectionMode.none || mode == GridSelectionMode.cell) {
+      next.clear();
+    } else if (mode == GridSelectionMode.single && next.length > 1) {
+      final keep = next.last;
+      next.retainWhere((item) => item == keep);
     }
-    final items = widget.items;
-    if (items != null && !_sameRows(oldWidget.items, items)) {
-      next.retainAll(items.toSet());
+    _keepOnly(next, _currentCell);
+  }
+
+  /// Client-side rows removed from the items leave the selection and the
+  /// cursor. A controlled selection is the host's to trim.
+  void _dropRemovedRows(List<TItem> items) {
+    if (_selectedItems.isEmpty && _currentCell == null) return;
+    final present = items.toSet();
+    final cell = _currentCell;
+    _keepOnly(
+      _selectedItems.where(present.contains).toSet(),
+      cell != null && present.contains(cell.item) ? cell : null,
+    );
+  }
+
+  /// The host hears after the build that this runs in or before.
+  void _keepOnly(Set<TItem> selected, GridCell<TItem>? cell) {
+    final selectionChanged =
+        widget.selectedItems == null &&
+        selected.length != _selectedItems.length;
+    final cellCleared = cell == null && _currentCell != null;
+    _currentCell = cell;
+    if (selectionChanged) {
+      _selectedItems
+        ..clear()
+        ..addAll(selected);
     }
-    if (next.length == _selectedItems.length) return;
-    _selectedItems
-      ..clear()
-      ..addAll(next);
-    if (!next.contains(_selectionAnchor)) _selectionAnchor = null;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      widget.onSelectionChanged?.call(Set<TItem>.of(_selectedItems));
-      widget.controller?._emit();
-    });
+    if (!selected.contains(_selectionAnchor)) _selectionAnchor = null;
+    if (!selectionChanged && !cellCleared) return;
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (selectionChanged) {
+          widget.onSelectionChanged?.call(Set<TItem>.of(_selectedItems));
+        }
+        if (cellCleared) widget.onCurrentCellChanged?.call(null);
+        widget.controller?._emit();
+      })
+      ..ensureVisualUpdate();
   }
 
   GridCell<TItem>? get currentCell =>
@@ -677,6 +696,7 @@ class ResponsiveDataGridState<TItem extends Object>
       setState(() {
         _currentCell = null;
       });
+      widget.onCurrentCellChanged?.call(null);
       widget.controller?._emit();
       return;
     }
@@ -772,14 +792,54 @@ class ResponsiveDataGridState<TItem extends Object>
     widget.itemTapped?.call(item);
   }
 
+  static final _gridKeys = {
+    LogicalKeyboardKey.arrowUp,
+    LogicalKeyboardKey.arrowDown,
+    LogicalKeyboardKey.arrowLeft,
+    LogicalKeyboardKey.arrowRight,
+    LogicalKeyboardKey.space,
+    LogicalKeyboardKey.enter,
+    LogicalKeyboardKey.numpadEnter,
+  };
+
   /// Shows where the keyboard is when the body takes focus.
   void _onBodyFocusChange(bool focused) {
     if (!focused || !_bodyFocusNode.hasPrimaryFocus) return;
     final items = displayedItems;
     final columns = layoutColumns;
     if (items.isEmpty || columns.isEmpty) return;
-    if (_currentCell != null && items.contains(_currentCell!.item)) return;
-    _setCurrentCell(GridCell<TItem>(items.first, columns.first.fieldName));
+    var cell = _currentCell;
+    if (cell == null || !items.contains(cell.item)) {
+      cell = GridCell<TItem>(items.first, columns.first.fieldName);
+      _setCurrentCell(cell);
+    }
+    final fieldName = cell.fieldName;
+    _scrollHorizontallyToColumn(
+      columns.indexWhere((c) => c.fieldName == fieldName),
+    );
+    _revealCurrentRow(items.indexOf(cell.item), items.length);
+  }
+
+  /// The outermost scrollable vertical list inside the body. Pinned rows and
+  /// the lists inside groups are never it.
+  ScrollPosition? _bodyPosition() {
+    ScrollPosition? found;
+    void visit(Element element) {
+      if (found != null) return;
+      if (element is StatefulElement && element.state is ScrollableState) {
+        final position = (element.state as ScrollableState).position;
+        if (position.axis == Axis.vertical &&
+            position.hasContentDimensions &&
+            position.maxScrollExtent > 0) {
+          found = position;
+          return;
+        }
+      }
+      element.visitChildren(visit);
+    }
+
+    _bodyFocusNode.context?.visitChildElements(visit);
+    return found;
   }
 
   KeyEventResult _handleBodyKeyEvent(FocusNode node, KeyEvent event) {
@@ -787,8 +847,6 @@ class ResponsiveDataGridState<TItem extends Object>
       return KeyEventResult.ignored;
     }
     if (!node.hasPrimaryFocus) return KeyEventResult.ignored;
-    // The rows under the loading scrim or the error are stale.
-    if (isLoading || loadError != null) return KeyEventResult.ignored;
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
       return KeyEventResult.ignored;
     }
@@ -816,6 +874,14 @@ class ResponsiveDataGridState<TItem extends Object>
         _applySelection({...currentSelectedItems, ...loaded});
       }
       return KeyEventResult.handled;
+    }
+
+    // The rows under the loading scrim or the error are stale. The grid's
+    // keys are still taken, or they would move focus off the body.
+    if (isLoading || loadError != null) {
+      return _gridKeys.contains(key)
+          ? KeyEventResult.handled
+          : KeyEventResult.ignored;
     }
 
     final items = displayedItems;
@@ -929,9 +995,9 @@ class ResponsiveDataGridState<TItem extends Object>
   void _revealCurrentRow(int rowIndex, int rowCount) {
     setState(() => _revealPending = true);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final position = _bodyPosition;
       if (!mounted || !_revealPending) return;
-      if (position != null && position.hasContentDimensions) {
+      final position = _bodyPosition();
+      if (position != null) {
         position.jumpTo(
           position.maxScrollExtent * rowIndex / math.max(1, rowCount - 1),
         );
@@ -1294,7 +1360,7 @@ class ResponsiveDataGridState<TItem extends Object>
     }
 
     _carryColumnChoices();
-    _pruneSelection(oldWidget);
+    _applyModeChange(oldWidget.selectionMode);
     if (oldWidget.pageSize != widget.pageSize) {
       _pageSize = widget.pageSize;
     }
@@ -1411,6 +1477,8 @@ class ResponsiveDataGridState<TItem extends Object>
   void Function()? _retryLoad;
 
   FutureOr<void> refreshData() async {
+    final items = widget.items;
+    if (items != null) _dropRemovedRows(items);
     setState(() {
       isLoading = true;
       loadError = null;

@@ -92,8 +92,8 @@ class ResponsiveDataGrid<TItem extends Object> extends StatefulWidget {
   /// Called with the whole selection when it changes.
   final void Function(Set<TItem> items)? onSelectionChanged;
 
-  /// Called when the current cell moves.
-  final void Function(GridCell<TItem> cell)? onCurrentCellChanged;
+  /// Called when the current cell moves, with null when it is cleared.
+  final void Function(GridCell<TItem>? cell)? onCurrentCellChanged;
   /// When true, a drag handle reorders rows on the current page. Disabled
   /// while sorted, grouped, in infinite scroll, or in reflow layout.
   final bool allowRowReorder;
