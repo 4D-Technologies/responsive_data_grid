@@ -244,13 +244,18 @@ class ResponsiveDataGridPagedBodyWidget<TItem extends Object>
                 SliverPersistentHeader(
                   pinned: true,
                   delegate: _StickyRowHeaderDelegate(
-                    height:
-                        24 +
-                        gridState.widget
-                            .contentPaddingOf(
-                              ResponsiveDataGridTheme.of(gridState.context),
-                            )
-                            .vertical,
+                    // Never shorter than a row with leading controls.
+                    height: math.max(
+                      24 +
+                          gridState.widget
+                              .contentPaddingOf(
+                                ResponsiveDataGridTheme.of(gridState.context),
+                              )
+                              .vertical,
+                      ResponsiveDataGridTheme.of(
+                        gridState.context,
+                      ).body.expandExtent,
+                    ),
                     background: ResponsiveDataGridTheme.of(
                       gridState.context,
                     ).body.background,

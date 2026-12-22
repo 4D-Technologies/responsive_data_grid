@@ -242,6 +242,14 @@ class DataGridRowWidget<TItem extends Object> extends StatelessWidget {
                   ),
           );
     final layout = GridTableLayout.of(context);
+    // The leading controls are pinned inside the row, so the cells have to be
+    // at least as tall as they are.
+    final minHeight = leadingChildren.isEmpty
+        ? 0.0
+        : math.max(
+            gridTheme.body.expandExtent,
+            canReorder ? gridTheme.body.dragHandleHeight : 0.0,
+          );
     return GridTableRow(
       cellCount: columns.length,
       cellBuilder: (i) {
@@ -249,11 +257,14 @@ class DataGridRowWidget<TItem extends Object> extends StatelessWidget {
             ? cellRowspans![i]
             : 1;
         if (span == 0) return const SizedBox.shrink();
-        return DataGridFieldWidget<TItem, dynamic>(
-          columns[i],
-          item,
-          key: ValueKey('rdg-cell-${columns[i].fieldName}-$item'),
-          gridState: gridState,
+        return ConstrainedBox(
+          constraints: BoxConstraints(minHeight: minHeight),
+          child: DataGridFieldWidget<TItem, dynamic>(
+            columns[i],
+            item,
+            key: ValueKey('rdg-cell-${columns[i].fieldName}-$item'),
+            gridState: gridState,
+          ),
         );
       },
       widths: layout.columnWidths,
