@@ -45,6 +45,7 @@ class ResponsiveDataGridState<TItem extends Object>
   GridCell<TItem>? _currentCell;
   TItem? _selectionAnchor;
   var _revealPending = false;
+  var _focusFromPointer = false;
   late final FocusNode _bodyFocusNode;
   final Set<TItem> _pinnedTop = <TItem>{};
   final Set<TItem> _pinnedBottom = <TItem>{};
@@ -455,11 +456,7 @@ class ResponsiveDataGridState<TItem extends Object>
   void _applyModeChange(GridSelectionMode previous) {
     final mode = widget.selectionMode;
     if (previous == mode) return;
-    if (mode == GridSelectionMode.none) {
-      _currentCell = null;
-      _selectionAnchor = null;
-    }
-    if (widget.selectedItems != null) return;
+    if (mode == GridSelectionMode.none) _selectionAnchor = null;
     final next = Set<TItem>.of(_selectedItems);
     if (mode == GridSelectionMode.none || mode == GridSelectionMode.cell) {
       next.clear();
@@ -467,14 +464,19 @@ class ResponsiveDataGridState<TItem extends Object>
       final keep = next.last;
       next.retainWhere((item) => item == keep);
     }
-    _keepOnly(next, _currentCell);
+    _keepOnly(next, mode == GridSelectionMode.none ? null : _currentCell);
   }
 
   /// Client-side rows removed from the items leave the selection and the
   /// cursor. A controlled selection is the host's to trim.
   void _dropRemovedRows(List<TItem> items) {
-    if (_selectedItems.isEmpty && _currentCell == null) return;
+    if (_selectedItems.isEmpty &&
+        _currentCell == null &&
+        _selectionAnchor == null) {
+      return;
+    }
     final present = items.toSet();
+    if (!present.contains(_selectionAnchor)) _selectionAnchor = null;
     final cell = _currentCell;
     _keepOnly(
       _selectedItems.where(present.contains).toSet(),
@@ -494,7 +496,6 @@ class ResponsiveDataGridState<TItem extends Object>
         ..clear()
         ..addAll(selected);
     }
-    if (!selected.contains(_selectionAnchor)) _selectionAnchor = null;
     if (!selectionChanged && !cellCleared) return;
     WidgetsBinding.instance
       ..addPostFrameCallback((_) {
@@ -743,9 +744,16 @@ class ResponsiveDataGridState<TItem extends Object>
     _applySelection({for (var i = start; i <= end; i++) items[i]});
   }
 
+  /// A click focuses the body without moving it under the pointer.
+  void _focusBodyFromPointer() {
+    if (_bodyFocusNode.hasPrimaryFocus) return;
+    _focusFromPointer = true;
+    _bodyFocusNode.requestFocus();
+  }
+
   void handleRowCheckboxToggle(TItem item) {
     if (widget.selectionMode != GridSelectionMode.multiple) return;
-    _bodyFocusNode.requestFocus();
+    _focusBodyFromPointer();
     if (HardwareKeyboard.instance.isShiftPressed) {
       _selectRangeTo(item);
     } else {
@@ -768,7 +776,7 @@ class ResponsiveDataGridState<TItem extends Object>
       widget.itemTapped?.call(item);
       return;
     }
-    _bodyFocusNode.requestFocus();
+    _focusBodyFromPointer();
     if (mode == GridSelectionMode.single) {
       _selectionAnchor = item;
       _applySelection(<TItem>{item});
@@ -805,6 +813,10 @@ class ResponsiveDataGridState<TItem extends Object>
   /// Shows where the keyboard is when the body takes focus.
   void _onBodyFocusChange(bool focused) {
     if (!focused || !_bodyFocusNode.hasPrimaryFocus) return;
+    if (_focusFromPointer) {
+      _focusFromPointer = false;
+      return;
+    }
     final items = displayedItems;
     final columns = layoutColumns;
     if (items.isEmpty || columns.isEmpty) return;
@@ -838,7 +850,9 @@ class ResponsiveDataGridState<TItem extends Object>
       element.visitChildren(visit);
     }
 
-    _bodyFocusNode.context?.visitChildElements(visit);
+    final body = _bodyFocusNode.context;
+    // A refresh can take the body down before the reveal runs.
+    if (body != null && body.mounted) body.visitChildElements(visit);
     return found;
   }
 
@@ -864,6 +878,18 @@ class ResponsiveDataGridState<TItem extends Object>
             key == LogicalKeyboardKey.arrowRight)) {
       return KeyEventResult.ignored;
     }
+    // The rows under the loading scrim or the error are stale. The grid's
+    // keys are still taken, or they would move focus off the body.
+    if (isLoading || loadError != null) {
+      final selectsAll =
+          key == LogicalKeyboardKey.keyA &&
+          _isPrimaryModifierPressed &&
+          widget.selectionMode == GridSelectionMode.multiple;
+      return selectsAll || _gridKeys.contains(key)
+          ? KeyEventResult.handled
+          : KeyEventResult.ignored;
+    }
+
     if (key == LogicalKeyboardKey.keyA && _isPrimaryModifierPressed) {
       if (widget.selectionMode != GridSelectionMode.multiple) {
         return KeyEventResult.ignored;
@@ -874,14 +900,6 @@ class ResponsiveDataGridState<TItem extends Object>
         _applySelection({...currentSelectedItems, ...loaded});
       }
       return KeyEventResult.handled;
-    }
-
-    // The rows under the loading scrim or the error are stale. The grid's
-    // keys are still taken, or they would move focus off the body.
-    if (isLoading || loadError != null) {
-      return _gridKeys.contains(key)
-          ? KeyEventResult.handled
-          : KeyEventResult.ignored;
     }
 
     final items = displayedItems;

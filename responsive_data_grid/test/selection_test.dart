@@ -1027,6 +1027,115 @@ void main() {
       expect(changes.last, {kept});
     });
 
+    testWidgets('switching to none reports the cleared cell', (tester) async {
+      final rows = _sampleRows(3);
+      final cells = <GridCell<_Person>?>[];
+      Widget of(GridSelectionMode mode) =>
+          ResponsiveDataGrid<_Person>.clientSide(
+            controller: controller,
+            items: rows,
+            columns: _basicColumns(),
+            height: 450,
+            selectionMode: mode,
+            selectedItems: const {},
+            onCurrentCellChanged: cells.add,
+          );
+      await _pumpGrid(tester, grid: of(GridSelectionMode.cell));
+      await tester.tap(find.text('Person 1'));
+      await tester.pumpAndSettle();
+
+      await _pumpGrid(tester, grid: of(GridSelectionMode.none));
+      expect(cells.last, isNull);
+    });
+
+    testWidgets('a refresh keeps the shift anchor of a controlled selection', (
+      tester,
+    ) async {
+      final rows = _sampleRows(5);
+      var selected = <_Person>{};
+      await _pumpGrid(
+        tester,
+        grid: StatefulBuilder(
+          builder: (context, setState) =>
+              ResponsiveDataGrid<_Person>.clientSide(
+                controller: controller,
+                items: rows,
+                columns: _basicColumns(),
+                height: 450,
+                selectionMode: GridSelectionMode.multiple,
+                selectedItems: selected,
+                onSelectionChanged: (s) => setState(() => selected = s),
+              ),
+        ),
+      );
+      await tester.tap(find.text('Person 2'));
+      await tester.pumpAndSettle();
+      await controller.refresh();
+      await tester.pumpAndSettle();
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.tap(find.text('Person 4'));
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
+      expect(selected, {rows[1], rows[2], rows[3]});
+    });
+
+    testWidgets('a refresh from a cursor move does not throw', (tester) async {
+      await _pumpGrid(
+        tester,
+        size: const Size(600, 300),
+        grid: SingleChildScrollView(
+          child: ResponsiveDataGrid<_Person>.clientSide(
+            controller: controller,
+            items: _sampleRows(30),
+            columns: _basicColumns(),
+            sizing: GridSizing.shrinkWrap,
+            pageSize: 30,
+            selectionMode: GridSelectionMode.cell,
+            onCurrentCellChanged: (_) => controller.refresh(),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Person 1'));
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a checkbox tap does not scroll the grid sideways', (
+      tester,
+    ) async {
+      await _pumpGrid(
+        tester,
+        size: const Size(420, 500),
+        grid: ResponsiveDataGrid<_Person>.clientSide(
+          items: _sampleRows(3),
+          columns: [
+            for (var i = 0; i < 6; i++)
+              StringColumn<_Person>(
+                fieldName: 'c$i',
+                header: ColumnHeader(text: 'C$i'),
+                value: (row) => row.name,
+                width: 180,
+              ),
+          ],
+          height: 400,
+          selectionMode: GridSelectionMode.multiple,
+        ),
+      );
+      final sideways = tester
+          .stateList<ScrollableState>(find.byType(Scrollable))
+          .firstWhere((s) => s.position.axis == Axis.horizontal)
+          .position;
+      sideways.jumpTo(600);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(Checkbox).at(2));
+      await tester.pumpAndSettle();
+      expect(sideways.pixels, 600);
+    });
+
     testWidgets('a mode change keeps only what the mode allows', (
       tester,
     ) async {
@@ -1147,6 +1256,11 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.space);
       await tester.pumpAndSettle();
       expect(tapped, isEmpty);
+      expect(controller.selectedItems, {rows[0]});
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
       expect(controller.selectedItems, {rows[0]});
       final focused = FocusManager.instance.primaryFocus;
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
