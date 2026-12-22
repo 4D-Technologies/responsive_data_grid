@@ -22,12 +22,17 @@ class ResponsiveDataGridState<TItem extends Object>
   late List<String> _columnOrder;
   double? _height;
   double? _tableViewportWidth;
+  List<double> _tableColumnWidths = const [];
+  double _tableGutter = 0;
+
+  /// The body's vertical scroll, noted by its rows. The grid sets no
+  /// controller, so the body keeps the primary one.
+  ScrollPosition? _bodyPosition;
 
   /// Bumped after layout when the horizontal viewport changes size.
   final _viewportChanges = ValueNotifier(0);
 
   final _horizontalScroll = ScrollController();
-  final _verticalScroll = ScrollController();
 
   /// Room under the table so the horizontal scrollbar covers no row.
   static const _scrollbarGutter = 12.0;
@@ -441,8 +446,48 @@ class ResponsiveDataGridState<TItem extends Object>
 
   bool isRowExpanded(TItem item) => currentExpandedItems.contains(item);
 
-  Set<TItem> get currentSelectedItems =>
-      widget.selectedItems ?? _selectedItems;
+  Set<TItem> get currentSelectedItems {
+    final mode = widget.selectionMode;
+    final items = widget.selectedItems ?? _selectedItems;
+    if (mode == GridSelectionMode.multiple) return items;
+    if (mode != GridSelectionMode.single) return <TItem>{};
+    return items.length > 1 ? <TItem>{items.last} : items;
+  }
+
+  /// Drops selected rows that the new [ResponsiveDataGrid.items] or
+  /// selection mode no longer allow. The host hears after this build.
+  void _pruneSelection(ResponsiveDataGrid<TItem> oldWidget) {
+    final mode = widget.selectionMode;
+    final modeChanged = oldWidget.selectionMode != mode;
+    if (mode == GridSelectionMode.none) {
+      _currentCell = null;
+      _selectionAnchor = null;
+    }
+    if (widget.selectedItems != null) return;
+    final next = Set<TItem>.of(_selectedItems);
+    if (modeChanged) {
+      if (mode == GridSelectionMode.none || mode == GridSelectionMode.cell) {
+        next.clear();
+      } else if (mode == GridSelectionMode.single && next.length > 1) {
+        final keep = next.last;
+        next.retainWhere((item) => item == keep);
+      }
+    }
+    final items = widget.items;
+    if (items != null && !_sameRows(oldWidget.items, items)) {
+      next.retainAll(items.toSet());
+    }
+    if (next.length == _selectedItems.length) return;
+    _selectedItems
+      ..clear()
+      ..addAll(next);
+    if (!next.contains(_selectionAnchor)) _selectionAnchor = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      widget.onSelectionChanged?.call(Set<TItem>.of(_selectedItems));
+      widget.controller?._emit();
+    });
+  }
 
   GridCell<TItem>? get currentCell =>
       widget.selectionMode == GridSelectionMode.none ? null : _currentCell;
@@ -718,7 +763,23 @@ class ResponsiveDataGridState<TItem extends Object>
       }
     }
     _setCurrentCell(GridCell<TItem>(item, fieldName));
+    // A ctrl or shift click selects; it does not open the row.
+    if (mode == GridSelectionMode.multiple &&
+        (_isPrimaryModifierPressed ||
+            HardwareKeyboard.instance.isShiftPressed)) {
+      return;
+    }
     widget.itemTapped?.call(item);
+  }
+
+  /// Shows where the keyboard is when the body takes focus.
+  void _onBodyFocusChange(bool focused) {
+    if (!focused || !_bodyFocusNode.hasPrimaryFocus) return;
+    final items = displayedItems;
+    final columns = layoutColumns;
+    if (items.isEmpty || columns.isEmpty) return;
+    if (_currentCell != null && items.contains(_currentCell!.item)) return;
+    _setCurrentCell(GridCell<TItem>(items.first, columns.first.fieldName));
   }
 
   KeyEventResult _handleBodyKeyEvent(FocusNode node, KeyEvent event) {
@@ -726,11 +787,25 @@ class ResponsiveDataGridState<TItem extends Object>
       return KeyEventResult.ignored;
     }
     if (!node.hasPrimaryFocus) return KeyEventResult.ignored;
+    // The rows under the loading scrim or the error are stale.
+    if (isLoading || loadError != null) return KeyEventResult.ignored;
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
       return KeyEventResult.ignored;
     }
 
     final key = event.logicalKey;
+    // Modified arrows belong to the platform, such as back in a browser.
+    final modified =
+        _isPrimaryModifierPressed ||
+        HardwareKeyboard.instance.isAltPressed ||
+        HardwareKeyboard.instance.isShiftPressed;
+    if (modified &&
+        (key == LogicalKeyboardKey.arrowUp ||
+            key == LogicalKeyboardKey.arrowDown ||
+            key == LogicalKeyboardKey.arrowLeft ||
+            key == LogicalKeyboardKey.arrowRight)) {
+      return KeyEventResult.ignored;
+    }
     if (key == LogicalKeyboardKey.keyA && _isPrimaryModifierPressed) {
       if (widget.selectionMode != GridSelectionMode.multiple) {
         return KeyEventResult.ignored;
@@ -738,7 +813,7 @@ class ResponsiveDataGridState<TItem extends Object>
       final loaded = loadedItems;
       if (loaded.isNotEmpty) {
         _selectionAnchor = loaded.last;
-        _applySelection(Set<TItem>.of(loaded));
+        _applySelection({...currentSelectedItems, ...loaded});
       }
       return KeyEventResult.handled;
     }
@@ -813,46 +888,22 @@ class ResponsiveDataGridState<TItem extends Object>
   void _scrollHorizontallyToColumn(int colIndex) {
     if (widget.layoutMode != GridLayoutMode.fixed) return;
     if (!_horizontalScroll.hasClients) return;
-    final viewportWidth = _tableViewportWidth;
-    if (viewportWidth == null || viewportWidth <= 0) return;
     final columns = layoutColumns;
-    if (colIndex < 0 || colIndex >= columns.length) return;
+    final widths = _tableColumnWidths;
+    if (colIndex < 0 || colIndex >= widths.length) return;
     final frozenCount = columns.takeWhile((c) => c.frozen).length;
     if (colIndex < frozenCount) return;
 
-    final body = ResponsiveDataGridTheme.of(context).body;
-    final detailGutter =
-        (widget.selectionMode == GridSelectionMode.multiple
-            ? body.expandExtent
-            : 0.0) +
-        (widget.detailBuilder != null ? body.expandExtent : 0.0) +
-        (canReorderRows ? body.dragHandleWidth : 0.0);
-    final screenWidth = MediaQuery.sizeOf(context).width;
-    final metrics = gridTableMetrics<TItem>(
-      columns: columns,
-      viewportWidth: viewportWidth,
-      reactiveSegments: widget.reactiveSegments,
-      screenWidth: screenWidth,
-      layoutMode: widget.layoutMode,
-    );
-    final widths = gridColumnPixelWidths<TItem>(
-      columns: columns,
-      contentWidth: metrics.contentWidth,
-      totalSegments: metrics.totalSegments,
-      screenWidth: screenWidth,
-      layoutMode: widget.layoutMode,
-    );
-
     var frozenWidth = 0.0;
-    for (var i = 0; i < frozenCount && i < widths.length; i++) {
+    for (var i = 0; i < frozenCount; i++) {
       frozenWidth += widths[i];
     }
-    var colStart = detailGutter;
-    for (var i = 0; i < colIndex && i < widths.length; i++) {
+    var colStart = _tableGutter;
+    for (var i = 0; i < colIndex; i++) {
       colStart += widths[i];
     }
     final colEnd = colStart + widths[colIndex];
-    final pinnedWidth = detailGutter + frozenWidth;
+    final pinnedWidth = _tableGutter + frozenWidth;
 
     final pos = _horizontalScroll.position;
     if (!pos.hasContentDimensions) return;
@@ -878,11 +929,17 @@ class ResponsiveDataGridState<TItem extends Object>
   void _revealCurrentRow(int rowIndex, int rowCount) {
     setState(() => _revealPending = true);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_revealPending || !_verticalScroll.hasClients) return;
-      final position = _verticalScroll.position;
-      position.jumpTo(
-        position.maxScrollExtent * rowIndex / math.max(1, rowCount - 1),
-      );
+      final position = _bodyPosition;
+      if (!mounted || !_revealPending) return;
+      if (position != null && position.hasContentDimensions) {
+        position.jumpTo(
+          position.maxScrollExtent * rowIndex / math.max(1, rowCount - 1),
+        );
+      }
+      // A cell that is still not built must not scroll to itself later.
+      WidgetsBinding.instance
+        ..addPostFrameCallback((_) => _revealPending = false)
+        ..ensureVisualUpdate();
     });
   }
 
@@ -1223,7 +1280,6 @@ class ResponsiveDataGridState<TItem extends Object>
     _dataCache.dispose();
     _viewportChanges.dispose();
     _horizontalScroll.dispose();
-    _verticalScroll.dispose();
     _bodyFocusNode.dispose();
     super.dispose();
   }
@@ -1238,12 +1294,7 @@ class ResponsiveDataGridState<TItem extends Object>
     }
 
     _carryColumnChoices();
-    if (oldWidget.selectionMode != widget.selectionMode &&
-        widget.selectionMode == GridSelectionMode.none) {
-      _currentCell = null;
-      _selectedItems.clear();
-      _selectionAnchor = null;
-    }
+    _pruneSelection(oldWidget);
     if (oldWidget.pageSize != widget.pageSize) {
       _pageSize = widget.pageSize;
     }
@@ -1739,6 +1790,8 @@ class ResponsiveDataGridState<TItem extends Object>
                       :contentWidth,
                     ) = _tableWidths(constraints.maxWidth);
                     _tableViewportWidth = viewportWidth;
+                    _tableColumnWidths = columnWidths;
+                    _tableGutter = detailGutter;
                     if (!_didInitialAutoSize &&
                         _dataCache.pageMap.isNotEmpty) {
                       final needsAutoSize =
@@ -1775,6 +1828,7 @@ class ResponsiveDataGridState<TItem extends Object>
                       tableBody = Focus(
                         focusNode: _bodyFocusNode,
                         onKeyEvent: _handleBodyKeyEvent,
+                        onFocusChange: _onBodyFocusChange,
                         child: tableBody,
                       );
                     }

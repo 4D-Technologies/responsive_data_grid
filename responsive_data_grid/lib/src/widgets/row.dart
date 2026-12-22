@@ -35,6 +35,12 @@ class DataGridRowWidget<TItem extends Object> extends StatelessWidget {
         selectionMode == GridSelectionMode.single ||
         selectionMode == GridSelectionMode.multiple;
     final selected = gridState?.isRowSelected(item) ?? false;
+    if (selectionMode != GridSelectionMode.none) {
+      gridState?._bodyPosition = Scrollable.maybeOf(
+        context,
+        axis: Axis.vertical,
+      )?.position;
+    }
     final baseFill = gridTheme.body.fillForIndex(rowIndex);
     final themeFill = selected
         ? Color.alphaBlend(gridTheme.body.selectedColor, baseFill)

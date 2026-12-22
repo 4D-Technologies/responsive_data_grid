@@ -80,9 +80,19 @@ class ResponsiveDataGrid<TItem extends Object> extends StatefulWidget {
   final GridDetailExpandMode detailExpandMode;
   final Set<TItem>? expandedItems;
   final void Function(Set<TItem> items)? onExpandedChanged;
+  /// How rows or cells are selected. Anything but
+  /// [GridSelectionMode.none] also gives the body a keyboard cursor.
   final GridSelectionMode selectionMode;
+
+  /// The selected rows when the host controls them; null lets the grid keep
+  /// them. Rows are matched by `==`, so override it to keep a selection
+  /// across server loads.
   final Set<TItem>? selectedItems;
+
+  /// Called with the whole selection when it changes.
   final void Function(Set<TItem> items)? onSelectionChanged;
+
+  /// Called when the current cell moves.
   final void Function(GridCell<TItem> cell)? onCurrentCellChanged;
   /// When true, a drag handle reorders rows on the current page. Disabled
   /// while sorted, grouped, in infinite scroll, or in reflow layout.

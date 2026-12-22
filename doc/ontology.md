@@ -90,7 +90,9 @@ Paths are in `responsive_data_grid/`.
 ## Selection
 
 - `GridSelectionMode.none` (default) changes nothing.
-- In `single`, `multiple` and `cell`, the grid body is one focus stop; header, filter row, toolbar, menus and pager stay outside it so arrow keys typed there never move the cursor.
+- In `single`, `multiple` and `cell`, the grid body is one focus stop; header, filter row, toolbar, menus and pager stay outside it so arrow keys typed there never move the cursor. Buttons in cells and group headers keep their own tab stops, and arrows do nothing while one has focus.
+- Taking focus makes the first displayed cell current when none is. Keys are ignored while loading or after a load error.
+- Selected rows are matched by `==`. They persist across pages, sorts, filters and server loads; client-side rows removed from `items` are dropped. A mode change keeps at most what the new mode allows. To switch a server grid to other data, call `clearSelection()` or give it a new `key`.
 - `multiple` adds the checkbox gutter to `detailGutter` so header, stacked header groups, filter row, body rows, group footers and footer stay aligned.
 - The header checkbox selects or clears all rows loaded on the page (or loaded pages in infinite scroll).
 - Shift-click range selection and Up/Down follow `displayedItems`, which skips collapsed groups and respects pinned rows.

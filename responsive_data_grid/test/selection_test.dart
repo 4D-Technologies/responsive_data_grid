@@ -290,15 +290,10 @@ void main() {
 
       rebuild(() => controlled = {rows[1]});
       await tester.pumpAndSettle();
-      final row2Decorations = tester
-          .widgetList<DecoratedBox>(
-            find.descendant(
-              of: find.byKey(ObjectKey(rows[1])),
-              matching: find.byType(DecoratedBox),
-            ),
-          )
-          .toList();
-      expect(row2Decorations, isNotEmpty);
+      expect(
+        tester.getSemantics(find.byKey(ObjectKey(rows[1]))),
+        isSemantics(isSelected: true),
+      );
     });
   });
 
@@ -344,7 +339,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(controller.selectedItems, {rows[1]});
 
-      // Shift+click selects range from the latest anchor (row 3) to row 4.
+      // Shift+click selects range from the latest anchor (Person 4) to Person 5.
       await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
       await tester.tap(find.text('Person 5'));
       await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
@@ -960,6 +955,244 @@ void main() {
       );
     });
   }
+
+  group('Selection lifecycle', () {
+    late ResponsiveDataGridController<_Person> controller;
+    late List<Set<_Person>> changes;
+    setUp(() {
+      controller = ResponsiveDataGridController<_Person>();
+      changes = [];
+    });
+    tearDown(() => controller.dispose());
+
+    Widget grid(
+      List<_Person> rows, {
+      GridSelectionMode mode = GridSelectionMode.multiple,
+      void Function(_Person)? tapped,
+      int pageSize = 10,
+    }) => ResponsiveDataGrid<_Person>.clientSide(
+      controller: controller,
+      items: rows,
+      columns: _basicColumns(),
+      height: 450,
+      pageSize: pageSize,
+      pagingMode: PagingMode.pager,
+      selectionMode: mode,
+      itemTapped: tapped,
+      onSelectionChanged: changes.add,
+    );
+
+    testWidgets('rows removed from items leave the selection', (tester) async {
+      final rows = _sampleRows(3);
+      await _pumpGrid(tester, grid: grid(rows));
+      controller.selectItems({rows[0], rows[1]});
+      await tester.pumpAndSettle();
+
+      await _pumpGrid(tester, grid: grid([rows[0], rows[2]]));
+      expect(controller.selectedItems, {rows[0]});
+      expect(changes.last, {rows[0]});
+    });
+
+    testWidgets('a mode change keeps only what the mode allows', (
+      tester,
+    ) async {
+      final rows = _sampleRows(3);
+      await _pumpGrid(tester, grid: grid(rows));
+      controller.selectItems({rows[0], rows[1]});
+      await tester.pumpAndSettle();
+
+      await _pumpGrid(
+        tester,
+        grid: grid(rows, mode: GridSelectionMode.single),
+      );
+      expect(controller.selectedItems, {rows[1]});
+      expect(changes.last, {rows[1]});
+
+      await _pumpGrid(tester, grid: grid(rows, mode: GridSelectionMode.cell));
+      expect(controller.selectedItems, isEmpty);
+      expect(changes.last, isEmpty);
+
+      await _pumpGrid(tester, grid: grid(rows));
+      expect(controller.selectedItems, isEmpty);
+    });
+
+    testWidgets('ctrl+A keeps rows selected on other pages', (tester) async {
+      final rows = _sampleRows(4);
+      await _pumpGrid(tester, grid: grid(rows, pageSize: 2));
+      controller.selectItems({rows[3]});
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Person 1'));
+      await tester.pumpAndSettle();
+      controller.selectItems({rows[3]});
+      await tester.pumpAndSettle();
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+      expect(controller.selectedItems, {rows[0], rows[1], rows[3]});
+    });
+
+    testWidgets('modified clicks select without opening the row', (
+      tester,
+    ) async {
+      final rows = _sampleRows(3);
+      final tapped = <_Person>[];
+      await _pumpGrid(tester, grid: grid(rows, tapped: tapped.add));
+      await tester.tap(find.text('Person 1'));
+      for (final key in [
+        LogicalKeyboardKey.controlLeft,
+        LogicalKeyboardKey.shiftLeft,
+      ]) {
+        await tester.sendKeyDownEvent(key);
+        await tester.tap(find.text('Person 3'));
+        await tester.sendKeyUpEvent(key);
+        await tester.pumpAndSettle();
+      }
+      expect(tapped, [rows[0]]);
+    });
+
+    testWidgets('modified arrows are left to the platform', (tester) async {
+      final rows = _sampleRows(3);
+      await _pumpGrid(tester, grid: grid(rows));
+      await tester.tap(find.text('Person 1'));
+      await tester.pumpAndSettle();
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+      await tester.pumpAndSettle();
+      expect(controller.currentCell?.item, rows[0]);
+    });
+
+    testWidgets('taking focus shows the first cell', (tester) async {
+      final rows = _sampleRows(3);
+      await _pumpGrid(tester, grid: grid(rows));
+      expect(controller.currentCell, isNull);
+
+      final body = tester
+          .widgetList<Focus>(find.byType(Focus))
+          .firstWhere((f) => f.focusNode?.debugLabel == 'rdg-body');
+      body.focusNode!.requestFocus();
+      await tester.pumpAndSettle();
+      expect(controller.currentCell, GridCell(rows[0], 'id'));
+      expect(controller.selectedItems, isEmpty);
+    });
+
+    testWidgets('keys do nothing while a load has failed', (tester) async {
+      final rows = _sampleRows(3);
+      var fail = false;
+      final tapped = <_Person>[];
+      await _pumpGrid(
+        tester,
+        grid: ResponsiveDataGrid<_Person>.serverSide(
+          controller: controller,
+          columns: _basicColumns(),
+          height: 450,
+          selectionMode: GridSelectionMode.multiple,
+          itemTapped: tapped.add,
+          loadData: (criteria) async {
+            if (fail) throw StateError('offline');
+            return ListResponse(
+              totalCount: rows.length,
+              items: rows,
+              groups: [],
+              aggregates: [],
+            );
+          },
+        ),
+      );
+      await tester.tap(find.text('Person 1'));
+      await tester.pumpAndSettle();
+      tapped.clear();
+      fail = true;
+      await controller.refresh();
+      await tester.pumpAndSettle();
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.pumpAndSettle();
+      expect(tapped, isEmpty);
+      expect(controller.selectedItems, {rows[0]});
+    });
+
+    testWidgets('selection does not take the primary scroll controller', (
+      tester,
+    ) async {
+      for (final mode in GridSelectionMode.values) {
+        await _pumpGrid(tester, grid: grid(_sampleRows(3), mode: mode));
+        final body = tester.widget<ScrollView>(
+          find.byKey(const ValueKey('rdg-body-scroll')),
+        );
+        expect(body.controller, isNull);
+      }
+    });
+
+    for (final mode in [GridSelectionMode.multiple, GridSelectionMode.cell]) {
+      testWidgets('the theme colours the selection ($mode)', (tester) async {
+        final rows = _sampleRows(3);
+        const selected = Color(0x8000FF00);
+        const border = Color(0xFFFF0000);
+        final base = ThemeData();
+        final gridTheme = ResponsiveDataGridTheme.fromTheme(base);
+        await _pumpGrid(
+          tester,
+          theme: base.copyWith(
+            extensions: [
+              gridTheme.copyWith(
+                body: gridTheme.body.copyWith(
+                  selectedColor: selected,
+                  currentCellBorderColor: border,
+                  currentCellBorderWidth: 3,
+                ),
+              ),
+            ],
+          ),
+          grid: grid(rows, mode: mode),
+        );
+        await tester.tap(find.text('Person 1'));
+        await tester.pumpAndSettle();
+
+        List<BoxDecoration> boxes(Finder of) => [
+          for (final box in tester.widgetList<DecoratedBox>(
+            find.descendant(of: of, matching: find.byType(DecoratedBox)),
+          ))
+            box.decoration as BoxDecoration,
+        ];
+        final current = boxes(
+          find.byKey(ValueKey('rdg-cell-name-${rows[0]}')),
+        );
+        expect(
+          current.map((d) => (d.border as Border?)?.top),
+          contains(const BorderSide(color: border, width: 3)),
+        );
+        expect(
+          current.map((d) => d.color),
+          mode == GridSelectionMode.cell
+              ? contains(selected)
+              : isNot(contains(selected)),
+        );
+        final selectedFill = Color.alphaBlend(
+          selected,
+          gridTheme.body.fillForIndex(0),
+        );
+        for (final (row, matcher) in [
+          (
+            rows[0],
+            mode == GridSelectionMode.multiple
+                ? contains(selectedFill)
+                : isNot(contains(selectedFill)),
+          ),
+          (rows[1], isNot(contains(selectedFill))),
+        ]) {
+          expect(
+            boxes(find.byKey(ObjectKey(row))).map((d) => d.color),
+            matcher,
+          );
+        }
+      });
+    }
+  });
 
   group('Grouped range selection and collapsed groups', () {
     testWidgets('shift+click and arrows follow visible grouped order', (
