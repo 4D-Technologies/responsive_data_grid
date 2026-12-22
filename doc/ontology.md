@@ -87,6 +87,26 @@ Paths are in `responsive_data_grid/`.
 | Anchored menu or sheet | `lib/src/widgets/dropdown_view_widget.dart` |
 | Tests | `test/adaptive_menu_test.dart` |
 
+## Selection
+
+- `GridSelectionMode.none` (default) changes nothing.
+- In `single`, `multiple` and `cell`, the grid body is one focus stop; header, filter row, toolbar, menus and pager stay outside it so arrow keys typed there never move the cursor.
+- `multiple` adds the checkbox gutter to `detailGutter` so header, stacked header groups, filter row, body rows, group footers and footer stay aligned.
+- The header checkbox selects or clears all rows loaded on the page (or loaded pages in infinite scroll).
+- Shift-click range selection and Up/Down follow `displayedItems`, which skips collapsed groups and respects pinned rows.
+- Moving the current cell scrolls it into view in both axes, including unbuilt columns in `fixed` mode and columns that would sit behind frozen columns.
+- Rows report `selected` semantics in `single`/`multiple`; cells report `selected` in `cell`.
+
+| What | Where |
+| --- | --- |
+| Modes | `GridSelectionMode` in `lib/responsive_data_grid.dart` |
+| Cell value object and widget props | `GridCell`, `ResponsiveDataGrid` in `lib/src/grid.dart` |
+| State, keyboard and scrolling | `lib/src/grid_state.dart` |
+| Controller API | `lib/src/grid_controller.dart` |
+| Theme tokens | `GridBodyTheme` in `lib/src/theme.dart` |
+| Row/cell/header UI | `lib/src/widgets/row.dart`, `field.dart`, `header_row.dart` |
+| Tests | `test/selection_test.dart` |
+
 ## Filters
 
 - The grid, the .NET library and `toOdata()` must select the same rows

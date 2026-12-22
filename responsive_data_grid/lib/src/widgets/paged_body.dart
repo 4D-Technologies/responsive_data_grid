@@ -44,6 +44,7 @@ class ResponsiveDataGridPagedBodyWidget<TItem extends Object>
     if (!nested && !shrinkWrap) {
       return CustomScrollView(
         key: const ValueKey('rdg-body-scroll'),
+        controller: gridState._verticalScroll,
         slivers: [
           for (final group in groups)
             ..._stickyGroupSlivers(
@@ -153,35 +154,10 @@ class ResponsiveDataGridPagedBodyWidget<TItem extends Object>
     }
     final wrap = nested || shrinkWrap;
 
-    final top = <TItem>[];
-    final bottom = <TItem>[];
-    final rest = <TItem>[];
-    final seen = <TItem>{};
-    void take(List<TItem> bucket, TItem item) {
-      if (seen.add(item)) bucket.add(item);
-    }
-
-    final pinEnabled = gridState._activePagingMode != PagingMode.infiniteScroll;
-    if (pinEnabled) {
-      for (final item in gridState._pinnedTop) {
-        take(top, item);
-      }
-      for (final item in items) {
-        switch (gridState.pinOf(item)) {
-          case GridRowPin.top:
-            take(top, item);
-          case GridRowPin.bottom:
-            take(bottom, item);
-          case GridRowPin.none:
-            take(rest, item);
-        }
-      }
-      for (final item in gridState._pinnedBottom) {
-        take(bottom, item);
-      }
-    } else {
-      rest.addAll(items);
-    }
+    final parts = gridState.partitionPageRows(items);
+    final top = parts.top;
+    final rest = parts.rest;
+    final bottom = parts.bottom;
 
     final spanByColumn = [
       for (final column in gridState.layoutColumns)
@@ -244,9 +220,14 @@ class ResponsiveDataGridPagedBodyWidget<TItem extends Object>
     final useSticky = !reorder && items.any(gridState.isRowSticky);
 
     Widget listWith(ScrollPhysics? physics) {
+      final controller =
+          (physics is NeverScrollableScrollPhysics)
+              ? null
+              : gridState._verticalScroll;
       if (reorder) {
         return ReorderableListView.builder(
           key: scrollKey,
+          scrollController: controller,
           shrinkWrap: wrap,
           physics: physics,
           padding: EdgeInsets.zero,
@@ -261,6 +242,7 @@ class ResponsiveDataGridPagedBodyWidget<TItem extends Object>
       if (useSticky) {
         return CustomScrollView(
           key: scrollKey,
+          controller: controller,
           shrinkWrap: wrap,
           physics: physics,
           slivers: [
@@ -289,6 +271,7 @@ class ResponsiveDataGridPagedBodyWidget<TItem extends Object>
       }
       return ListView.separated(
         key: scrollKey,
+        controller: controller,
         separatorBuilder: (context, index) =>
             gridRowSeparator(context, gridState.widget.separatorThickness),
         shrinkWrap: wrap,

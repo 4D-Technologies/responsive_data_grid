@@ -4,7 +4,8 @@ class DataGridFieldWidget<TItem extends Object, TValue extends dynamic>
     extends StatelessWidget {
   final GridColumn<TItem, TValue> definition;
   final TItem item;
-  DataGridFieldWidget(this.definition, this.item, {super.key}) {
+  final ResponsiveDataGridState<TItem>? gridState;
+  DataGridFieldWidget(this.definition, this.item, {super.key, this.gridState}) {
     assert(TItem != dynamic);
   }
 
@@ -49,12 +50,44 @@ class DataGridFieldWidget<TItem extends Object, TValue extends dynamic>
 
     final cellPad =
         grid?.contentPaddingOf(gridTheme) ?? gridTheme.body.contentPadding;
+    final selectionMode = grid?.selectionMode ?? GridSelectionMode.none;
+    final isCellSelectionMode = selectionMode == GridSelectionMode.cell;
+    final isCurrent =
+        gridState?.isCurrentCell(item, definition.fieldName) ?? false;
+    Widget content = Padding(
+      padding: gridTheme.resolvePadding(cellPad),
+      child: ClipRect(child: aligned),
+    );
+    if (isCellSelectionMode && isCurrent) {
+      content = DecoratedBox(
+        decoration: BoxDecoration(color: gridTheme.body.selectedColor),
+        child: content,
+      );
+    }
+    if (isCurrent) {
+      gridState!.revealIfPending(context);
+      content = DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          border: Border.all(
+            color: gridTheme.body.currentCellBorderColor,
+            width: gridTheme.body.currentCellBorderWidth,
+          ),
+        ),
+        child: content,
+      );
+    }
+    if (selectionMode != GridSelectionMode.none && gridState != null) {
+      content = GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => gridState!.handleCellTap(item, definition.fieldName),
+        child: content,
+      );
+    }
     return Semantics(
       label: definition.getFormattedValue(item) ?? '',
-      child: Padding(
-        padding: gridTheme.resolvePadding(cellPad),
-        child: ClipRect(child: aligned),
-      ),
+      selected: isCellSelectionMode ? isCurrent : null,
+      child: content,
     );
   }
 }

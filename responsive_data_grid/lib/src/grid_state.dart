@@ -27,6 +27,7 @@ class ResponsiveDataGridState<TItem extends Object>
   final _viewportChanges = ValueNotifier(0);
 
   final _horizontalScroll = ScrollController();
+  final _verticalScroll = ScrollController();
 
   /// Room under the table so the horizontal scrollbar covers no row.
   static const _scrollbarGutter = 12.0;
@@ -38,6 +39,11 @@ class ResponsiveDataGridState<TItem extends Object>
   var _restoredColumnLayout = false;
   PagingMode _activePagingMode = PagingMode.pager;
   final Set<TItem> _expandedItems = <TItem>{};
+  final Set<TItem> _selectedItems = <TItem>{};
+  GridCell<TItem>? _currentCell;
+  TItem? _selectionAnchor;
+  var _revealPending = false;
+  late final FocusNode _bodyFocusNode;
   final Set<TItem> _pinnedTop = <TItem>{};
   final Set<TItem> _pinnedBottom = <TItem>{};
   final Set<TItem> _unpinned = <TItem>{};
@@ -292,6 +298,9 @@ class ResponsiveDataGridState<TItem extends Object>
     final columns = layoutColumns;
     final body = ResponsiveDataGridTheme.of(context).body;
     final detailGutter =
+        (widget.selectionMode == GridSelectionMode.multiple
+            ? body.expandExtent
+            : 0.0) +
         (widget.detailBuilder != null ? body.expandExtent : 0.0) +
         (canReorderRows ? body.dragHandleWidth : 0.0);
     final viewportWidth = math.max(0.0, maxWidth - detailGutter);
@@ -431,6 +440,482 @@ class ResponsiveDataGridState<TItem extends Object>
       widget.expandedItems ?? _expandedItems;
 
   bool isRowExpanded(TItem item) => currentExpandedItems.contains(item);
+
+  Set<TItem> get currentSelectedItems =>
+      widget.selectedItems ?? _selectedItems;
+
+  GridCell<TItem>? get currentCell =>
+      widget.selectionMode == GridSelectionMode.none ? null : _currentCell;
+
+  bool isRowSelected(TItem item) =>
+      (widget.selectionMode == GridSelectionMode.single ||
+          widget.selectionMode == GridSelectionMode.multiple) &&
+      currentSelectedItems.contains(item);
+
+  bool isCurrentCell(TItem item, String fieldName) =>
+      widget.selectionMode != GridSelectionMode.none &&
+      _currentCell != null &&
+      _currentCell!.item == item &&
+      _currentCell!.fieldName == fieldName;
+
+  bool get _isPrimaryModifierPressed =>
+      HardwareKeyboard.instance.isControlPressed ||
+      HardwareKeyboard.instance.isMetaPressed;
+
+  ({List<TItem> top, List<TItem> rest, List<TItem> bottom}) partitionPageRows(
+    List<TItem> items,
+  ) {
+    final top = <TItem>[];
+    final bottom = <TItem>[];
+    final rest = <TItem>[];
+    final seen = <TItem>{};
+    void take(List<TItem> bucket, TItem item) {
+      if (seen.add(item)) bucket.add(item);
+    }
+
+    final pinEnabled = _activePagingMode != PagingMode.infiniteScroll;
+    if (pinEnabled) {
+      for (final item in _pinnedTop) {
+        take(top, item);
+      }
+      for (final item in items) {
+        switch (pinOf(item)) {
+          case GridRowPin.top:
+            take(top, item);
+          case GridRowPin.bottom:
+            take(bottom, item);
+          case GridRowPin.none:
+            take(rest, item);
+        }
+      }
+      for (final item in _pinnedBottom) {
+        take(bottom, item);
+      }
+    } else {
+      rest.addAll(items);
+    }
+    return (top: top, rest: rest, bottom: bottom);
+  }
+
+  void _collectVisibleGroupItems(
+    List<GroupResult> groups,
+    List<TItem> items,
+    List<TItem> out, {
+    String path = '',
+  }) {
+    for (final group in groups) {
+      if (isGroupCollapsed(group, path: path)) continue;
+      final col = widget.columns.firstWhere(
+        (c) => c.fieldName == group.fieldName,
+      );
+      final groupItems = items
+          .where((e) => gridMatchesGroupValue(col.value(e), group.value))
+          .toList();
+      final nextPath = groupCollapseKey(group, path: path);
+      if (group.subGroups.isEmpty) {
+        out.addAll(groupItems);
+      } else {
+        _collectVisibleGroupItems(
+          group.subGroups,
+          groupItems,
+          out,
+          path: nextPath,
+        );
+      }
+    }
+  }
+
+  List<TItem> get displayedItems {
+    if (_activePagingMode == PagingMode.infiniteScroll) {
+      final result = <TItem>[];
+      final keys = _dataCache.pageMap.keys.toList()..sort();
+      for (final key in keys) {
+        final page = _dataCache.pageMap[key]!;
+        if (page.groups.isNotEmpty) {
+          _collectVisibleGroupItems(page.groups, page.items, result);
+        } else {
+          result.addAll(page.items);
+        }
+      }
+      return result;
+    }
+    final page = _dataCache.pageMap[pageNumber];
+    if (page == null) return const [];
+    if (page.groups.isNotEmpty) {
+      final result = <TItem>[];
+      _collectVisibleGroupItems(page.groups, page.items, result);
+      return result;
+    }
+    final parts = partitionPageRows(page.items);
+    return [...parts.top, ...parts.rest, ...parts.bottom];
+  }
+
+  List<TItem> get loadedItems {
+    if (_activePagingMode == PagingMode.infiniteScroll) {
+      final result = <TItem>[];
+      final keys = _dataCache.pageMap.keys.toList()..sort();
+      for (final key in keys) {
+        result.addAll(_dataCache.pageMap[key]!.items);
+      }
+      return result;
+    }
+    final page = _dataCache.pageMap[pageNumber];
+    if (page == null) return const [];
+    if (page.groups.isNotEmpty) return page.items;
+    final parts = partitionPageRows(page.items);
+    return [...parts.top, ...parts.rest, ...parts.bottom];
+  }
+
+  bool? get headerCheckboxValue {
+    final loaded = loadedItems;
+    if (loaded.isEmpty) return false;
+    final selected = currentSelectedItems;
+    var count = 0;
+    for (final item in loaded) {
+      if (selected.contains(item)) count++;
+    }
+    if (count == 0) return false;
+    if (count == loaded.length) return true;
+    return null;
+  }
+
+  void _applySelection(Set<TItem> next) {
+    final mode = widget.selectionMode;
+    if (mode != GridSelectionMode.single &&
+        mode != GridSelectionMode.multiple) {
+      return;
+    }
+    final normalized = mode == GridSelectionMode.single && next.length > 1
+        ? <TItem>{next.last}
+        : Set<TItem>.of(next);
+    if (setEquals(currentSelectedItems, normalized)) return;
+    if (widget.selectedItems == null) {
+      setState(() {
+        _selectedItems
+          ..clear()
+          ..addAll(normalized);
+      });
+    }
+    widget.onSelectionChanged?.call(normalized);
+    widget.controller?._emit();
+  }
+
+  void _setCurrentCell(GridCell<TItem> cell) {
+    if (widget.selectionMode == GridSelectionMode.none) return;
+    if (_currentCell == cell) return;
+    setState(() {
+      _currentCell = cell;
+    });
+    widget.onCurrentCellChanged?.call(cell);
+    widget.controller?._emit();
+  }
+
+  void selectItems(Set<TItem> items) {
+    final mode = widget.selectionMode;
+    if (mode != GridSelectionMode.single &&
+        mode != GridSelectionMode.multiple) {
+      return;
+    }
+    final normalized = mode == GridSelectionMode.single && items.length > 1
+        ? <TItem>{items.last}
+        : Set<TItem>.of(items);
+    _selectionAnchor = normalized.isEmpty ? null : normalized.last;
+    _applySelection(normalized);
+  }
+
+  void clearSelection() {
+    final mode = widget.selectionMode;
+    if (mode == GridSelectionMode.none) return;
+    _selectionAnchor = null;
+    if (mode == GridSelectionMode.cell) {
+      if (_currentCell == null) return;
+      setState(() {
+        _currentCell = null;
+      });
+      widget.controller?._emit();
+      return;
+    }
+    _applySelection(<TItem>{});
+  }
+
+  void toggleSelectAllLoaded() {
+    if (widget.selectionMode != GridSelectionMode.multiple) return;
+    final loaded = loadedItems;
+    if (loaded.isEmpty) return;
+    final next = Set<TItem>.of(currentSelectedItems);
+    final allSelected = loaded.every(next.contains);
+    if (allSelected) {
+      next.removeAll(loaded);
+      _selectionAnchor = null;
+    } else {
+      next.addAll(loaded);
+      _selectionAnchor = loaded.last;
+    }
+    _applySelection(next);
+  }
+
+  void _toggleItemSelection(TItem item) {
+    final next = Set<TItem>.of(currentSelectedItems);
+    if (!next.add(item)) {
+      next.remove(item);
+    }
+    _selectionAnchor = item;
+    _applySelection(next);
+  }
+
+  void _selectRangeTo(TItem item) {
+    final items = displayedItems;
+    final anchor = _selectionAnchor;
+    final anchorIndex = anchor == null ? -1 : items.indexOf(anchor);
+    final targetIndex = items.indexOf(item);
+    if (anchorIndex < 0 || targetIndex < 0) {
+      _selectionAnchor = item;
+      _applySelection(<TItem>{item});
+      return;
+    }
+    final start = math.min(anchorIndex, targetIndex);
+    final end = math.max(anchorIndex, targetIndex);
+    _applySelection({for (var i = start; i <= end; i++) items[i]});
+  }
+
+  void handleRowCheckboxToggle(TItem item) {
+    if (widget.selectionMode != GridSelectionMode.multiple) return;
+    _bodyFocusNode.requestFocus();
+    if (HardwareKeyboard.instance.isShiftPressed) {
+      _selectRangeTo(item);
+    } else {
+      _toggleItemSelection(item);
+    }
+    final columns = layoutColumns;
+    if (columns.isNotEmpty) {
+      final field =
+          _currentCell != null &&
+                  columns.any((c) => c.fieldName == _currentCell!.fieldName)
+              ? _currentCell!.fieldName
+              : columns.first.fieldName;
+      _setCurrentCell(GridCell<TItem>(item, field));
+    }
+  }
+
+  void handleCellTap(TItem item, String fieldName) {
+    final mode = widget.selectionMode;
+    if (mode == GridSelectionMode.none) {
+      widget.itemTapped?.call(item);
+      return;
+    }
+    _bodyFocusNode.requestFocus();
+    if (mode == GridSelectionMode.single) {
+      _selectionAnchor = item;
+      _applySelection(<TItem>{item});
+    } else if (mode == GridSelectionMode.multiple) {
+      if (HardwareKeyboard.instance.isShiftPressed) {
+        _selectRangeTo(item);
+      } else if (_isPrimaryModifierPressed) {
+        _toggleItemSelection(item);
+      } else {
+        _selectionAnchor = item;
+        _applySelection(<TItem>{item});
+      }
+    }
+    _setCurrentCell(GridCell<TItem>(item, fieldName));
+    widget.itemTapped?.call(item);
+  }
+
+  KeyEventResult _handleBodyKeyEvent(FocusNode node, KeyEvent event) {
+    if (widget.selectionMode == GridSelectionMode.none) {
+      return KeyEventResult.ignored;
+    }
+    if (!node.hasPrimaryFocus) return KeyEventResult.ignored;
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+      return KeyEventResult.ignored;
+    }
+
+    final key = event.logicalKey;
+    if (key == LogicalKeyboardKey.keyA && _isPrimaryModifierPressed) {
+      if (widget.selectionMode != GridSelectionMode.multiple) {
+        return KeyEventResult.ignored;
+      }
+      final loaded = loadedItems;
+      if (loaded.isNotEmpty) {
+        _selectionAnchor = loaded.last;
+        _applySelection(Set<TItem>.of(loaded));
+      }
+      return KeyEventResult.handled;
+    }
+
+    final items = displayedItems;
+    final columns = layoutColumns;
+    if (items.isEmpty || columns.isEmpty) return KeyEventResult.ignored;
+
+    final current = _currentCell;
+    var rowIndex = current == null ? -1 : items.indexOf(current.item);
+    var colIndex = current == null
+        ? -1
+        : columns.indexWhere((c) => c.fieldName == current.fieldName);
+
+    void moveTo(int nextRow, int nextCol) {
+      final clampedRow = nextRow.clamp(0, items.length - 1);
+      final clampedCol = nextCol.clamp(0, columns.length - 1);
+      final item = items[clampedRow];
+      final fieldName = columns[clampedCol].fieldName;
+      _setCurrentCell(GridCell<TItem>(item, fieldName));
+      _scrollHorizontallyToColumn(clampedCol);
+      _revealCurrentRow(clampedRow, items.length);
+    }
+
+    if (key == LogicalKeyboardKey.arrowDown) {
+      moveTo(rowIndex < 0 ? 0 : rowIndex + 1, colIndex < 0 ? 0 : colIndex);
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.arrowUp) {
+      moveTo(rowIndex < 0 ? 0 : rowIndex - 1, colIndex < 0 ? 0 : colIndex);
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.arrowRight ||
+        key == LogicalKeyboardKey.arrowLeft) {
+      final isRtl = Directionality.of(context) == TextDirection.rtl;
+      final delta = key == LogicalKeyboardKey.arrowRight
+          ? (isRtl ? -1 : 1)
+          : (isRtl ? 1 : -1);
+      moveTo(rowIndex < 0 ? 0 : rowIndex, colIndex < 0 ? 0 : colIndex + delta);
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.space) {
+      if (rowIndex < 0 || colIndex < 0) {
+        moveTo(0, 0);
+        rowIndex = 0;
+        colIndex = 0;
+      }
+      final item = items[rowIndex];
+      if (widget.selectionMode == GridSelectionMode.single) {
+        _selectionAnchor = item;
+        _applySelection(<TItem>{item});
+      } else if (widget.selectionMode == GridSelectionMode.multiple) {
+        _toggleItemSelection(item);
+      }
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.enter ||
+        key == LogicalKeyboardKey.numpadEnter) {
+      if (rowIndex < 0) return KeyEventResult.ignored;
+      final item = items[rowIndex];
+      if (canExpandRow(item)) {
+        toggleRowExpanded(item);
+      } else {
+        widget.itemTapped?.call(item);
+      }
+      return KeyEventResult.handled;
+    }
+
+    return KeyEventResult.ignored;
+  }
+
+  void _scrollHorizontallyToColumn(int colIndex) {
+    if (widget.layoutMode != GridLayoutMode.fixed) return;
+    if (!_horizontalScroll.hasClients) return;
+    final viewportWidth = _tableViewportWidth;
+    if (viewportWidth == null || viewportWidth <= 0) return;
+    final columns = layoutColumns;
+    if (colIndex < 0 || colIndex >= columns.length) return;
+    final frozenCount = columns.takeWhile((c) => c.frozen).length;
+    if (colIndex < frozenCount) return;
+
+    final body = ResponsiveDataGridTheme.of(context).body;
+    final detailGutter =
+        (widget.selectionMode == GridSelectionMode.multiple
+            ? body.expandExtent
+            : 0.0) +
+        (widget.detailBuilder != null ? body.expandExtent : 0.0) +
+        (canReorderRows ? body.dragHandleWidth : 0.0);
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final metrics = gridTableMetrics<TItem>(
+      columns: columns,
+      viewportWidth: viewportWidth,
+      reactiveSegments: widget.reactiveSegments,
+      screenWidth: screenWidth,
+      layoutMode: widget.layoutMode,
+    );
+    final widths = gridColumnPixelWidths<TItem>(
+      columns: columns,
+      contentWidth: metrics.contentWidth,
+      totalSegments: metrics.totalSegments,
+      screenWidth: screenWidth,
+      layoutMode: widget.layoutMode,
+    );
+
+    var frozenWidth = 0.0;
+    for (var i = 0; i < frozenCount && i < widths.length; i++) {
+      frozenWidth += widths[i];
+    }
+    var colStart = detailGutter;
+    for (var i = 0; i < colIndex && i < widths.length; i++) {
+      colStart += widths[i];
+    }
+    final colEnd = colStart + widths[colIndex];
+    final pinnedWidth = detailGutter + frozenWidth;
+
+    final pos = _horizontalScroll.position;
+    if (!pos.hasContentDimensions) return;
+    final visibleStart = pos.pixels + pinnedWidth;
+    final visibleEnd = pos.pixels + pos.viewportDimension;
+    double? target;
+    if (colStart < visibleStart) {
+      target = colStart - pinnedWidth;
+    } else if (colEnd > visibleEnd) {
+      final alignEnd = colEnd - pos.viewportDimension;
+      final alignStart = colStart - pinnedWidth;
+      target = alignEnd > alignStart ? alignStart : alignEnd;
+    }
+    if (target == null) return;
+    final clamped = target.clamp(pos.minScrollExtent, pos.maxScrollExtent);
+    if ((clamped - pos.pixels).abs() > 0.5) {
+      _horizontalScroll.jumpTo(clamped);
+    }
+  }
+
+  /// The next build of the current cell scrolls it into view. A row the user
+  /// scrolled far away from is not built, so jump near it first.
+  void _revealCurrentRow(int rowIndex, int rowCount) {
+    setState(() => _revealPending = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_revealPending || !_verticalScroll.hasClients) return;
+      final position = _verticalScroll.position;
+      position.jumpTo(
+        position.maxScrollExtent * rowIndex / math.max(1, rowCount - 1),
+      );
+    });
+  }
+
+  /// Called by the current cell as it builds. Every vertical scrollable
+  /// above it moves, so a shrink-wrapped grid scrolls its page.
+  void revealIfPending(BuildContext cell) {
+    if (!_revealPending) return;
+    _revealPending = false;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!cell.mounted) return;
+      final target = cell.findRenderObject()!;
+      var context = cell;
+      var scrollable = Scrollable.maybeOf(context);
+      // Every level is walked, the horizontal table scroll included: each
+      // position must be handed an object directly inside its own viewport.
+      while (scrollable != null) {
+        if (axisDirectionToAxis(scrollable.axisDirection) == Axis.vertical) {
+          for (final policy in const [
+            ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+            ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+          ]) {
+            scrollable.position.ensureVisible(
+              context.findRenderObject()!,
+              targetRenderObject: target,
+              alignmentPolicy: policy,
+            );
+          }
+        }
+        context = scrollable.context;
+        scrollable = Scrollable.maybeOf(context);
+      }
+    });
+  }
 
   bool canExpandRow(TItem item) {
     if (widget.detailBuilder == null) return false;
@@ -711,6 +1196,7 @@ class ResponsiveDataGridState<TItem extends Object>
   @override
   initState() {
     super.initState();
+    _bodyFocusNode = FocusNode(debugLabel: 'rdg-body');
     _pageSize = widget.pageSize;
     _height = widget.height;
     widget.controller?._attach(this);
@@ -737,6 +1223,8 @@ class ResponsiveDataGridState<TItem extends Object>
     _dataCache.dispose();
     _viewportChanges.dispose();
     _horizontalScroll.dispose();
+    _verticalScroll.dispose();
+    _bodyFocusNode.dispose();
     super.dispose();
   }
 
@@ -750,6 +1238,12 @@ class ResponsiveDataGridState<TItem extends Object>
     }
 
     _carryColumnChoices();
+    if (oldWidget.selectionMode != widget.selectionMode &&
+        widget.selectionMode == GridSelectionMode.none) {
+      _currentCell = null;
+      _selectedItems.clear();
+      _selectionAnchor = null;
+    }
     if (oldWidget.pageSize != widget.pageSize) {
       _pageSize = widget.pageSize;
     }
@@ -1277,6 +1771,13 @@ class ResponsiveDataGridState<TItem extends Object>
                             gridTheme: theme,
                             pageFitsHost: parentFitsPage,
                           );
+                    if (widget.selectionMode != GridSelectionMode.none) {
+                      tableBody = Focus(
+                        focusNode: _bodyFocusNode,
+                        onKeyEvent: _handleBodyKeyEvent,
+                        child: tableBody,
+                      );
+                    }
                     if (isLoading || loadError != null) {
                       final chrome = ResponsiveDataGridTheme.of(context).chrome;
                       final overlay = loadError != null
@@ -1333,6 +1834,7 @@ class ResponsiveDataGridState<TItem extends Object>
                             widget.title?.title ??
                             GridLocalizations.of(context).dataGrid,
                         child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         mainAxisSize: expandVertically
                             ? MainAxisSize.max
                             : MainAxisSize.min,

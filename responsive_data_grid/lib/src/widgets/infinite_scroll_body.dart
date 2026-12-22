@@ -150,6 +150,7 @@ class _ResponsiveGridInfiniteScrollBodyWidgetState<TItem extends Object>
         controller: _groupController,
         builder: (context, state, fetchNextPage) =>
             PagedListView<int, _GroupedInfiniteEntry<TItem>>(
+                scrollController: widget.gridState._verticalScroll,
                 state: state,
                 fetchNextPage: fetchNextPage,
                 shrinkWrap: false,
@@ -193,6 +194,7 @@ class _ResponsiveGridInfiniteScrollBodyWidgetState<TItem extends Object>
       controller: _rowController,
       builder: (context, state, fetchNextPage) =>
           PagedListView<int, TItem>.separated(
+              scrollController: widget.gridState._verticalScroll,
               state: state,
               fetchNextPage: fetchNextPage,
               separatorBuilder: (context, index) => gridRowSeparator(

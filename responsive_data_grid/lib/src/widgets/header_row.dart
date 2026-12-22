@@ -135,6 +135,31 @@ class ResponsiveDataGridHeaderRowWidget<TItem extends Object>
     ResponsiveDataGridTheme gridTheme,
   ) {
     final layout = GridTableLayout.of(context);
+    Widget? leading;
+    if (grid.widget.selectionMode == GridSelectionMode.multiple) {
+      final l10n = GridLocalizations.of(context);
+      leading = Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: SizedBox(
+          width: gridTheme.body.expandExtent,
+          child: Center(
+            child: Semantics(
+              label: l10n.selectAllRows,
+              child: Checkbox(
+                key: const ValueKey('rdg-select-all'),
+                tristate: true,
+                value: grid.headerCheckboxValue,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                visualDensity: VisualDensity.compact,
+                onChanged: grid.loadedItems.isEmpty
+                    ? null
+                    : (_) => grid.toggleSelectAllLoaded(),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     return GridTableRow(
       cells: [
         for (var i = 0; i < columns.length; i++) _headerCell(i, gridTheme),
@@ -142,6 +167,19 @@ class ResponsiveDataGridHeaderRowWidget<TItem extends Object>
       widths: layout.columnWidths,
       frozenCount: layout.frozenCount,
       frozenBackground: gridTheme.header.background,
+      // The pinned fill covers the header's bottom border, so it draws its
+      // own. A filter row below is the last row instead.
+      frozenDecoration: grid.widget.filterable.usesRow
+          ? null
+          : BoxDecoration(
+              border: Border(
+                bottom: BorderSide(
+                  color: gridTheme.chrome.borderColor,
+                  width: gridTheme.chrome.borderWidth,
+                ),
+              ),
+            ),
+      leading: leading,
     );
   }
 

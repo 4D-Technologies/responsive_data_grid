@@ -23,6 +23,15 @@ class GridFilterRow<TItem extends Object> extends StatelessWidget {
       widths: layout.columnWidths,
       frozenCount: layout.frozenCount,
       frozenBackground: gridTheme.filterRow.background,
+      // The pinned fill covers the row's bottom border, so it draws its own.
+      frozenDecoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(
+            color: gridTheme.chrome.borderColor,
+            width: gridTheme.chrome.borderWidth,
+          ),
+        ),
+      ),
     );
 
     return DecoratedBox(

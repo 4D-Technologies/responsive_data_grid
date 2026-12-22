@@ -212,6 +212,9 @@ class GridBodyTheme {
   final Color? oddBackground;
   final Color hoverColor;
   final Color focusColor;
+  final Color selectedColor;
+  final Color currentCellBorderColor;
+  final double currentCellBorderWidth;
   final TextStyle textStyle;
   final EdgeInsets contentPadding;
   final double separatorThickness;
@@ -228,6 +231,9 @@ class GridBodyTheme {
     this.oddBackground,
     required this.hoverColor,
     required this.focusColor,
+    this.selectedColor = const Color(0x24000000),
+    this.currentCellBorderColor = const Color(0xFF000000),
+    this.currentCellBorderWidth = 2,
     required this.textStyle,
     required this.contentPadding,
     required this.separatorThickness,
@@ -253,6 +259,9 @@ class GridBodyTheme {
     Color? oddBackground,
     Color? hoverColor,
     Color? focusColor,
+    Color? selectedColor,
+    Color? currentCellBorderColor,
+    double? currentCellBorderWidth,
     TextStyle? textStyle,
     EdgeInsets? contentPadding,
     double? separatorThickness,
@@ -269,6 +278,11 @@ class GridBodyTheme {
       oddBackground: oddBackground ?? this.oddBackground,
       hoverColor: hoverColor ?? this.hoverColor,
       focusColor: focusColor ?? this.focusColor,
+      selectedColor: selectedColor ?? this.selectedColor,
+      currentCellBorderColor:
+          currentCellBorderColor ?? this.currentCellBorderColor,
+      currentCellBorderWidth:
+          currentCellBorderWidth ?? this.currentCellBorderWidth,
       textStyle: textStyle ?? this.textStyle,
       contentPadding: contentPadding ?? this.contentPadding,
       separatorThickness: separatorThickness ?? this.separatorThickness,
@@ -289,6 +303,17 @@ class GridBodyTheme {
       oddBackground: Color.lerp(a.oddBackground, b.oddBackground, t),
       hoverColor: Color.lerp(a.hoverColor, b.hoverColor, t)!,
       focusColor: Color.lerp(a.focusColor, b.focusColor, t)!,
+      selectedColor: Color.lerp(a.selectedColor, b.selectedColor, t)!,
+      currentCellBorderColor: Color.lerp(
+        a.currentCellBorderColor,
+        b.currentCellBorderColor,
+        t,
+      )!,
+      currentCellBorderWidth: _lerpDouble(
+        a.currentCellBorderWidth,
+        b.currentCellBorderWidth,
+        t,
+      ),
       textStyle: TextStyle.lerp(a.textStyle, b.textStyle, t)!,
       contentPadding: EdgeInsets.lerp(a.contentPadding, b.contentPadding, t)!,
       separatorThickness: _lerpDouble(
@@ -926,6 +951,9 @@ class ResponsiveDataGridTheme extends ThemeExtension<ResponsiveDataGridTheme> {
         background: scheme.surface,
         hoverColor: hover,
         focusColor: scheme.primary.withValues(alpha: 0.25),
+        selectedColor: scheme.primary.withValues(alpha: 0.14),
+        currentCellBorderColor: scheme.primary,
+        currentCellBorderWidth: 2,
         textStyle: bodyStyle,
         contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         separatorThickness: borderWidth,
@@ -1133,6 +1161,9 @@ class ResponsiveDataGridTheme extends ThemeExtension<ResponsiveDataGridTheme> {
         background: rowBg,
         hoverColor: theme.primaryColor.withValues(alpha: 0.08),
         focusColor: theme.primaryColor.withValues(alpha: 0.25),
+        selectedColor: theme.primaryColor.withValues(alpha: 0.14),
+        currentCellBorderColor: theme.primaryColor,
+        currentCellBorderWidth: 2,
         textStyle: bodyStyle,
         contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         separatorThickness: 0.5,

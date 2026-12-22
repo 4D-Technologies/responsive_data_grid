@@ -30,7 +30,15 @@ class DataGridRowWidget<TItem extends Object> extends StatelessWidget {
         .findAncestorWidgetOfExactType<ResponsiveDataGrid<TItem>>();
     final gridTheme = ResponsiveDataGridTheme.of(context);
     final custom = grid?.rowDecoration?.call(item);
-    final themeFill = gridTheme.body.fillForIndex(rowIndex);
+    final selectionMode = grid?.selectionMode ?? GridSelectionMode.none;
+    final isRowSelectionMode =
+        selectionMode == GridSelectionMode.single ||
+        selectionMode == GridSelectionMode.multiple;
+    final selected = gridState?.isRowSelected(item) ?? false;
+    final baseFill = gridTheme.body.fillForIndex(rowIndex);
+    final themeFill = selected
+        ? Color.alphaBlend(gridTheme.body.selectedColor, baseFill)
+        : baseFill;
 
     final expandable =
         grid?.detailBuilder != null &&
@@ -47,11 +55,13 @@ class DataGridRowWidget<TItem extends Object> extends StatelessWidget {
 
     Widget row = InkWell(
       onTap: itemTapped == null ? null : () => itemTapped?.call(item),
+      canRequestFocus: selectionMode == GridSelectionMode.none,
       enableFeedback: true,
       excludeFromSemantics: false,
       hoverColor: gridTheme.body.hoverColor,
       focusColor: gridTheme.body.focusColor,
-      mouseCursor: itemTapped != null
+      mouseCursor:
+          itemTapped != null || selectionMode != GridSelectionMode.none
           ? SystemMouseCursors.click
           : SystemMouseCursors.basic,
       child: DefaultTextStyle(
@@ -76,25 +86,28 @@ class DataGridRowWidget<TItem extends Object> extends StatelessWidget {
     );
 
     Widget body = Semantics(
+      selected: isRowSelectionMode ? selected : null,
       button: itemTapped != null || expandable,
       expanded: expandable ? expanded : null,
       onTap: itemTapped == null && !expandable ? null : activate,
-      child: FocusableActionDetector(
-        onShowFocusHighlight: (_) {},
-        shortcuts: const {
-          SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
-          SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
-        },
-        actions: {
-          ActivateIntent: CallbackAction<ActivateIntent>(
-            onInvoke: (_) {
-              activate();
-              return null;
-            },
-          ),
-        },
-        child: row,
-      ),
+      child: selectionMode == GridSelectionMode.none
+          ? FocusableActionDetector(
+              onShowFocusHighlight: (_) {},
+              shortcuts: const {
+                SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+                SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
+              },
+              actions: {
+                ActivateIntent: CallbackAction<ActivateIntent>(
+                  onInvoke: (_) {
+                    activate();
+                    return null;
+                  },
+                ),
+              },
+              child: row,
+            )
+          : row,
     );
 
     if (grid.detailBuilder == null) return body;
@@ -130,6 +143,28 @@ class DataGridRowWidget<TItem extends Object> extends StatelessWidget {
     final l10n = GridLocalizations.of(context);
     final gridTheme = ResponsiveDataGridTheme.of(context);
     final leadingChildren = <Widget>[];
+    if (grid.selectionMode == GridSelectionMode.multiple && gridState != null) {
+      leadingChildren.add(
+        SizedBox(
+          width: gridTheme.body.expandExtent,
+          height: gridTheme.body.expandExtent,
+          child: Center(
+            child: ExcludeFocus(
+              child: Semantics(
+                label: l10n.selectRow,
+                child: Checkbox(
+                  key: ValueKey('rdg-row-select-$item'),
+                  value: gridState!.isRowSelected(item),
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  visualDensity: VisualDensity.compact,
+                  onChanged: (_) => gridState!.handleRowCheckboxToggle(item),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     final canReorder = gridState?.canReorderRows ?? false;
     if (canReorder && rowIndex != null) {
       leadingChildren.add(
@@ -155,33 +190,39 @@ class DataGridRowWidget<TItem extends Object> extends StatelessWidget {
       );
     }
     if (expandable) {
-      leadingChildren.add(
-        SizedBox(
-          width: gridTheme.body.expandExtent,
-          child: IconButton(
-            key: ValueKey('rdg-detail-toggle-$item'),
-            tooltip: expanded ? l10n.collapseRow : l10n.expandRow,
-            padding: EdgeInsets.zero,
-            constraints: BoxConstraints.tightFor(
-              width: gridTheme.body.expandExtent,
-              height: gridTheme.body.expandExtent,
-            ),
-            icon: Icon(
-              expanded ? Icons.expand_more : Icons.chevron_right,
-              size: gridTheme.body.expandIconSize,
-            ),
-            onPressed: () => gridState!.toggleRowExpanded(item),
+      final expandButton = SizedBox(
+        width: gridTheme.body.expandExtent,
+        child: IconButton(
+          key: ValueKey('rdg-detail-toggle-$item'),
+          tooltip: expanded ? l10n.collapseRow : l10n.expandRow,
+          padding: EdgeInsets.zero,
+          constraints: BoxConstraints.tightFor(
+            width: gridTheme.body.expandExtent,
+            height: gridTheme.body.expandExtent,
           ),
+          icon: Icon(
+            expanded ? Icons.expand_more : Icons.chevron_right,
+            size: gridTheme.body.expandIconSize,
+          ),
+          onPressed: () => gridState!.toggleRowExpanded(item),
         ),
+      );
+      leadingChildren.add(
+        grid.selectionMode == GridSelectionMode.none
+            ? expandButton
+            : ExcludeFocus(child: expandButton),
       );
     }
     final leading = leadingChildren.isEmpty
         ? null
-        : leadingChildren.length == 1
-        ? leadingChildren.first
-        : Row(
-            mainAxisSize: MainAxisSize.min,
-            children: leadingChildren,
+        : Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: leadingChildren.length == 1
+                ? leadingChildren.first
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: leadingChildren,
+                  ),
           );
     final layout = GridTableLayout.of(context);
     return GridTableRow(
@@ -196,6 +237,7 @@ class DataGridRowWidget<TItem extends Object> extends StatelessWidget {
           columns[i],
           item,
           key: ValueKey('rdg-cell-${columns[i].fieldName}-$item'),
+          gridState: gridState,
         );
       },
       widths: layout.columnWidths,

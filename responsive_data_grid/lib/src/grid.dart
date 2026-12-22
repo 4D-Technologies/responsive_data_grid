@@ -7,6 +7,26 @@ enum GridDetailExpandMode { single, multiple }
 
 enum GridRowPin { none, top, bottom }
 
+/// Identifies one cell in a [ResponsiveDataGrid] by its row item and column field name.
+class GridCell<TItem extends Object> {
+  final TItem item;
+  final String fieldName;
+
+  const GridCell(this.item, this.fieldName);
+
+  @override
+  bool operator ==(Object other) =>
+      other is GridCell<TItem> &&
+      other.item == item &&
+      other.fieldName == fieldName;
+
+  @override
+  int get hashCode => Object.hash(item, fieldName);
+
+  @override
+  String toString() => 'GridCell($item, $fieldName)';
+}
+
 class ResponsiveDataGrid<TItem extends Object> extends StatefulWidget {
   final Future<ListResponse<TItem>?> Function(LoadCriteria criteria)? loadData;
   final List<TItem>? items;
@@ -60,6 +80,10 @@ class ResponsiveDataGrid<TItem extends Object> extends StatefulWidget {
   final GridDetailExpandMode detailExpandMode;
   final Set<TItem>? expandedItems;
   final void Function(Set<TItem> items)? onExpandedChanged;
+  final GridSelectionMode selectionMode;
+  final Set<TItem>? selectedItems;
+  final void Function(Set<TItem> items)? onSelectionChanged;
+  final void Function(GridCell<TItem> cell)? onCurrentCellChanged;
   /// When true, a drag handle reorders rows on the current page. Disabled
   /// while sorted, grouped, in infinite scroll, or in reflow layout.
   final bool allowRowReorder;
@@ -137,6 +161,10 @@ class ResponsiveDataGrid<TItem extends Object> extends StatefulWidget {
     this.detailExpandMode = GridDetailExpandMode.multiple,
     this.expandedItems,
     this.onExpandedChanged,
+    this.selectionMode = GridSelectionMode.none,
+    this.selectedItems,
+    this.onSelectionChanged,
+    this.onCurrentCellChanged,
     this.allowRowReorder = false,
     this.onRowReorder,
     this.rowPin,
@@ -191,6 +219,10 @@ class ResponsiveDataGrid<TItem extends Object> extends StatefulWidget {
     this.detailExpandMode = GridDetailExpandMode.multiple,
     this.expandedItems,
     this.onExpandedChanged,
+    this.selectionMode = GridSelectionMode.none,
+    this.selectedItems,
+    this.onSelectionChanged,
+    this.onCurrentCellChanged,
     this.allowRowReorder = false,
     this.onRowReorder,
     this.rowPin,
