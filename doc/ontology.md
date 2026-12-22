@@ -116,6 +116,18 @@ Paths are in `responsive_data_grid/`.
 | Row/cell/header UI | `lib/src/widgets/row.dart`, `field.dart`, `header_row.dart` |
 | Tests | `test/selection_test.dart` |
 
+## View data
+
+- `ResponsiveDataGridController.viewData` builds a `GridViewData` on each read from `ResponsiveDataGridState.viewData`: `loadedItems` (collapsed groups included), selection, current cell, columns with `visible` in `_columnOrder` with frozen first (breakpoints ignored), the footer's aggregates for those columns and the total. After a load error, and while `_pagesStale`, rows, selection, current cell, aggregates and total are empty.
+- The package draws no charts and takes no chart dependency; a host listens to the controller.
+- The controller notifies through `_emit` after a load, page change or restore, more infinite-scroll rows, selection, edits, paste saves, row order or pins, and columns hidden by the grid or the parent.
+
+| What | Where |
+| --- | --- |
+| `GridViewData`, controller getter | `lib/src/grid_controller.dart` |
+| Snapshot | `viewData` in `lib/src/grid_state.dart` |
+| Tests | `test/view_data_test.dart` |
+
 ## Editing
 
 - `GridEditMode.none` (default) leaves the grid read-only.

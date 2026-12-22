@@ -1,5 +1,10 @@
 # Change Log
 
+## [3.5.0] - December 22nd, 2026
+
+- `ResponsiveDataGridController.viewData` returns a `GridViewData` with the rows, selection, visible columns, aggregates and total of the current view, for a host's own chart or summary (#56). No chart dependency.
+- The controller now also notifies when the pager changes page, infinite scroll loads more rows, a paste saves, a saved page is restored, or the parent changes `selectedItems` or a column's visibility.
+
 ## [3.4.0] - December 22nd, 2026
 
 - Paste from the clipboard into editable cells (#55): `Ctrl+V` / `Cmd+V` when selection and editing are enabled and the grid body has focus, and a localized **Paste** context menu item. Spreadsheet TSV, or CSV, fills a rectangle from the current cell over the displayed rows and columns, and is saved through `onCellCommit` or `onRowEdit`. One value that does not parse saves nothing.

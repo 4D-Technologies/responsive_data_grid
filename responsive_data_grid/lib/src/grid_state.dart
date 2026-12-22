@@ -122,16 +122,25 @@ class ResponsiveDataGridState<TItem extends Object>
   /// Columns shown at the current breakpoint, in display order.
   List<GridColumn<TItem, dynamic>> get layoutColumns {
     final screenWidth = MediaQuery.sizeOf(context).width;
-    final byName = {for (final c in widget.columns) c.fieldName: c};
+    return [
+      for (final column in _visibleColumns(widget.columns))
+        if (gridColumnSegments(column, screenWidth) > 0) column,
+    ];
+  }
+
+  /// The [columns] not hidden, in display order: frozen ones first.
+  List<GridColumn<TItem, dynamic>> _visibleColumns(
+    List<GridColumn<TItem, dynamic>> columns,
+  ) {
+    final byName = {for (final c in columns) c.fieldName: c};
     final ordered = <GridColumn<TItem, dynamic>>[
       for (final name in _columnOrder)
-        if (byName[name] case final column?
-            when column.visible && gridColumnSegments(column, screenWidth) > 0)
-          column,
+        if (byName[name] case final column? when column.visible) column,
     ];
-    final frozen = ordered.where((c) => c.frozen).toList();
-    final rest = ordered.where((c) => !c.frozen).toList();
-    return [...frozen, ...rest];
+    return [
+      ...ordered.where((c) => c.frozen),
+      ...ordered.where((c) => !c.frozen),
+    ];
   }
 
   void setColumnFrozen(String fieldName, bool frozen) {
@@ -780,6 +789,8 @@ class ResponsiveDataGridState<TItem extends Object>
           _setPasteError(error);
           return;
         }
+        // The host changed a row.
+        widget.controller?._emit();
       }
     } finally {
       _pasteInProgress = false;
@@ -1107,6 +1118,25 @@ class ResponsiveDataGridState<TItem extends Object>
     if (page.groups.isNotEmpty) return page.items;
     final parts = partitionPageRows(page.items);
     return [...parts.top, ...parts.rest, ...parts.bottom];
+  }
+
+  GridViewData<TItem> get viewData {
+    // Cached pages left by a failed load stay hidden while it is retried.
+    final failed = loadError != null || _pagesStale;
+    final columns = _visibleColumns(widget.columns);
+    final shown = {for (final column in columns) column.fieldName};
+    return GridViewData<TItem>(
+      items: List.unmodifiable(failed ? const [] : loadedItems),
+      selectedItems: Set.unmodifiable(failed ? const {} : currentSelectedItems),
+      currentCell: failed ? null : currentCell,
+      columns: List.unmodifiable(columns),
+      aggregates: List.unmodifiable([
+        if (!failed)
+          for (final total in _dataCache.aggregates)
+            if (shown.contains(total.fieldName)) total,
+      ]),
+      totalCount: failed ? 0 : _dataCache.totalCount,
+    );
   }
 
   bool? get headerCheckboxValue {
@@ -2394,6 +2424,13 @@ class ResponsiveDataGridState<TItem extends Object>
     }
 
     _carryColumnChoices();
+    if (!setEquals(oldWidget.selectedItems, widget.selectedItems) ||
+        !listEquals(
+          [for (final c in _visibleColumns(oldWidget.columns)) c.fieldName],
+          [for (final c in _visibleColumns(widget.columns)) c.fieldName],
+        )) {
+      _emitPostFrame();
+    }
     _applyModeChange(oldWidget.selectionMode);
     _applyEditUpdate(oldWidget);
     if (oldWidget.pageSize != widget.pageSize) {
@@ -2598,6 +2635,7 @@ class ResponsiveDataGridState<TItem extends Object>
           loadError = error;
           _retryLoad = _reloadSnapshotPage;
         });
+        widget.controller?._emit();
       }
       return;
     } finally {
@@ -2614,6 +2652,7 @@ class ResponsiveDataGridState<TItem extends Object>
         : (pageCount > 0 && target > pageCount ? pageCount : target);
     if (page == 1) {
       setState(() => isLoading = false);
+      widget.controller?._emit();
       return;
     }
     await setPage(page);
@@ -2712,6 +2751,8 @@ class ResponsiveDataGridState<TItem extends Object>
         setState(() {
           isLoading = false;
         });
+        // A refresh notifies once it has dropped the old pages.
+        if (!refreshing) widget.controller?._emit();
       }
     }
   }
