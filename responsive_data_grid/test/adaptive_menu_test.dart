@@ -74,15 +74,17 @@ void main() {
     });
   }
 
-  testWidgets('a wider screen anchors the column menu to its button', (
-    tester,
-  ) async {
-    await _pump(tester, width: 576);
-    await _openMenu(tester);
+  for (final mode in GridLayoutMode.values) {
+    testWidgets('${mode.name}: a wider screen anchors the column menu', (
+      tester,
+    ) async {
+      await _pump(tester, width: 576, layoutMode: mode);
+      await _openMenu(tester);
 
-    expect(find.byKey(_sheet), findsOneWidget);
-    expect(find.byType(BottomSheet), findsNothing);
-  });
+      expect(find.byKey(_sheet), findsOneWidget);
+      expect(find.byType(BottomSheet), findsNothing);
+    });
+  }
 
   testWidgets('a breakpoint of 0 always anchors the menu', (tester) async {
     await _pump(tester, width: 390, breakpoint: 0);
@@ -123,6 +125,44 @@ void main() {
     expect(panel.bottom, 500);
     expect(panel.top, greaterThanOrEqualTo(0));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('removing the grid closes its sheet', (tester) async {
+    await _pump(tester, width: 390);
+    await _openMenu(tester);
+
+    await tester.pumpWidget(const MaterialApp(home: Scaffold()));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a keyboard taller than the screen does not throw', (
+    tester,
+  ) async {
+    await _pump(tester, width: 390);
+    await _openMenu(tester);
+
+    tester.view.viewInsets = const FakeViewPadding(bottom: 900);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a screen that narrows swaps the anchored menu for a sheet', (
+    tester,
+  ) async {
+    await _pump(tester, width: 600);
+    await _openMenu(tester);
+    tester.view.physicalSize = const Size(390, 800);
+    await tester.pumpAndSettle();
+
+    await _openMenu(tester);
+
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.byKey(_sheet), findsOneWidget);
   });
 
   testWidgets('removing a group from its sheet closes the sheet', (

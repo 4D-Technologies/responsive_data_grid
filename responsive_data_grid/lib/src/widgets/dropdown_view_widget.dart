@@ -35,8 +35,40 @@ abstract class DropDownViewWidget extends StatefulWidget {
 class _DropDownViewState extends State<DropDownViewWidget> {
   final MenuController _controller = MenuController();
 
+  /// The open sheet. Unlike the anchored menu it is a route of its own, so it
+  /// has to be removed when this button goes away.
+  ModalRoute<void>? _sheet;
+
+  /// Set while this button is out of the tree. The sheet can rebuild in that
+  /// same frame, when the grid it reads from is already gone.
+  bool _detached = false;
+
   void close(BuildContext context) {
     _controller.close();
+  }
+
+  @override
+  void deactivate() {
+    _detached = true;
+    super.deactivate();
+  }
+
+  @override
+  void activate() {
+    super.activate();
+    _detached = false;
+  }
+
+  @override
+  void dispose() {
+    final sheet = _sheet;
+    if (sheet != null) {
+      // The navigator cannot change while the tree is being torn down.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (sheet.isActive) sheet.navigator!.removeRoute(sheet);
+      });
+    }
+    super.dispose();
   }
 
   void _showSheet() {
@@ -49,9 +81,13 @@ class _DropDownViewState extends State<DropDownViewWidget> {
       clipBehavior: Clip.antiAlias,
       constraints: const BoxConstraints(maxWidth: double.infinity),
       builder: (sheetContext) {
+        _sheet = ModalRoute.of(sheetContext);
+        if (_detached) return const SizedBox.shrink();
         final keyboard = MediaQuery.viewInsetsOf(sheetContext).bottom;
-        final maxHeight =
-            (MediaQuery.sizeOf(sheetContext).height - keyboard) * 0.85;
+        final maxHeight = math.max(
+          120.0,
+          (MediaQuery.sizeOf(sheetContext).height - keyboard) * 0.85,
+        );
         return Directionality(
           textDirection: direction,
           child: Padding(
@@ -117,6 +153,7 @@ class _DropDownViewState extends State<DropDownViewWidget> {
         final gridTheme = ResponsiveDataGridTheme.of(context);
         void toggle() {
           if (MediaQuery.sizeOf(context).width < widget.sheetBreakpoint) {
+            controller.close();
             _showSheet();
           } else if (controller.isOpen) {
             controller.close();
