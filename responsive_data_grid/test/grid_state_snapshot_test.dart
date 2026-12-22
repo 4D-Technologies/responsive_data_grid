@@ -211,6 +211,43 @@ void main() {
     expect(controller.viewData!.items.single.id, 2);
   });
 
+  testWidgets('a turn waiting on a replaced refresh is dropped', (
+    tester,
+  ) async {
+    final controller = ResponsiveDataGridController<_Person>();
+    final slow = Completer<void>();
+    var holdNext = false;
+    final pages = await _pumpServer(
+      tester,
+      controller: controller,
+      gate: (page) async {
+        if (holdNext) {
+          holdNext = false;
+          await slow.future;
+        }
+      },
+    );
+
+    holdNext = true;
+    final first = controller.refresh();
+    await tester.pump();
+    final turn = controller.setPage(2);
+    await tester.pump();
+    await controller.refresh();
+    await tester.pumpAndSettle();
+    await controller.setPage(4);
+    await tester.pumpAndSettle();
+    pages.clear();
+
+    slow.complete();
+    await first;
+    await turn;
+    await tester.pumpAndSettle();
+
+    expect(controller.pageNumber, 4);
+    expect(pages, isNot(contains(2)));
+  });
+
   testWidgets('pages from before a failed refresh are not served again', (
     tester,
   ) async {

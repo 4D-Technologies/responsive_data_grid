@@ -118,7 +118,7 @@ Paths are in `responsive_data_grid/`.
 
 ## State reporting
 
-`onStateChanged` gets a `GridStateSnapshot` through `_notifyState` after a refresh, restore or column, row or size change. A page change from the pager or `setPage` reports once, after that page loads (`_reportedPage`); a failed or superseded load does not. `setPage` waits for a running refresh (`_refresh`) before it turns. Other reports carry the current `pageNumber`, loaded or not. Internal loads use `_loadPage`, which reports nothing.
+`onStateChanged` gets a `GridStateSnapshot` through `_notifyState` after a refresh, restore or column, row or size change. A page change from the pager or `setPage` reports once, after that page loads (`_reportedPage`); a failed or superseded load does not. `setPage` waits for a running refresh (`_refresh`) before it turns, and gives up if a newer refresh replaces that one. Other reports carry the current `pageNumber`, loaded or not. Internal loads use `_loadPage`, which reports nothing.
 
 ## View data
 

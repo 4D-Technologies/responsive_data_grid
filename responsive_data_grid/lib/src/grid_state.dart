@@ -2716,12 +2716,13 @@ class ResponsiveDataGridState<TItem extends Object>
   }
 
   FutureOr<void> setPage(int pageNumber) async {
+    final loadId = _loadId;
     // A refresh ends on page 1 and drops the other pages, so turn after it.
     while (_refresh != null) {
       await _refresh;
     }
-    if (!mounted) return;
-    final loadId = _loadId;
+    // A newer refresh replaced the one this turn was waiting on.
+    if (!mounted || loadId != _loadId) return;
     await _loadPage(pageNumber);
     // A failed or superseded load reports nothing: a retry or the newer load
     // does.
