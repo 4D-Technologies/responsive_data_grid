@@ -60,6 +60,19 @@ class ResponsiveDataGridController<TItem extends Object>
     _emit();
   }
 
+  Set<TItem> get selectedItems =>
+      Set<TItem>.unmodifiable(_client?.currentSelectedItems ?? const {});
+
+  GridCell<TItem>? get currentCell => _client?.currentCell;
+
+  void selectItems(Set<TItem> items) {
+    _client?.selectItems(items);
+  }
+
+  void clearSelection() {
+    _client?.clearSelection();
+  }
+
   void toggleRowExpanded(TItem item) {
     _client?.toggleRowExpanded(item);
     _emit();

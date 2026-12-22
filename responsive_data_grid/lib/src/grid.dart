@@ -7,6 +7,26 @@ enum GridDetailExpandMode { single, multiple }
 
 enum GridRowPin { none, top, bottom }
 
+/// Identifies one cell in a [ResponsiveDataGrid] by its row item and column field name.
+class GridCell<TItem extends Object> {
+  final TItem item;
+  final String fieldName;
+
+  const GridCell(this.item, this.fieldName);
+
+  @override
+  bool operator ==(Object other) =>
+      other is GridCell<TItem> &&
+      other.item == item &&
+      other.fieldName == fieldName;
+
+  @override
+  int get hashCode => Object.hash(item, fieldName);
+
+  @override
+  String toString() => 'GridCell($item, $fieldName)';
+}
+
 class ResponsiveDataGrid<TItem extends Object> extends StatefulWidget {
   final Future<ListResponse<TItem>?> Function(LoadCriteria criteria)? loadData;
   final List<TItem>? items;
@@ -60,6 +80,20 @@ class ResponsiveDataGrid<TItem extends Object> extends StatefulWidget {
   final GridDetailExpandMode detailExpandMode;
   final Set<TItem>? expandedItems;
   final void Function(Set<TItem> items)? onExpandedChanged;
+  /// How rows or cells are selected. Anything but
+  /// [GridSelectionMode.none] also gives the body a keyboard cursor.
+  final GridSelectionMode selectionMode;
+
+  /// The selected rows when the host controls them; null lets the grid keep
+  /// them. Rows are matched by `==`, so override it to keep a selection
+  /// across server loads.
+  final Set<TItem>? selectedItems;
+
+  /// Called with the whole selection when it changes.
+  final void Function(Set<TItem> items)? onSelectionChanged;
+
+  /// Called when the current cell moves, with null when it is cleared.
+  final void Function(GridCell<TItem>? cell)? onCurrentCellChanged;
   /// When true, a drag handle reorders rows on the current page. Disabled
   /// while sorted, grouped, in infinite scroll, or in reflow layout.
   final bool allowRowReorder;
@@ -137,6 +171,10 @@ class ResponsiveDataGrid<TItem extends Object> extends StatefulWidget {
     this.detailExpandMode = GridDetailExpandMode.multiple,
     this.expandedItems,
     this.onExpandedChanged,
+    this.selectionMode = GridSelectionMode.none,
+    this.selectedItems,
+    this.onSelectionChanged,
+    this.onCurrentCellChanged,
     this.allowRowReorder = false,
     this.onRowReorder,
     this.rowPin,
@@ -191,6 +229,10 @@ class ResponsiveDataGrid<TItem extends Object> extends StatefulWidget {
     this.detailExpandMode = GridDetailExpandMode.multiple,
     this.expandedItems,
     this.onExpandedChanged,
+    this.selectionMode = GridSelectionMode.none,
+    this.selectedItems,
+    this.onSelectionChanged,
+    this.onCurrentCellChanged,
     this.allowRowReorder = false,
     this.onRowReorder,
     this.rowPin,

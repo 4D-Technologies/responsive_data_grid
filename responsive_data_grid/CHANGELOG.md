@@ -1,5 +1,15 @@
 # Change Log
 
+## [3.2.0] - December 21st, 2026
+
+- Row and cell selection via `selectionMode` (`GridSelectionMode.none`, `single`, `multiple`, `cell`), `selectedItems`, `onSelectionChanged`, `GridCell`, and `onCurrentCellChanged` (#12).
+- `ResponsiveDataGridController` adds `selectedItems`, `currentCell`, `selectItems`, and `clearSelection`.
+- `multiple` mode adds a checkbox gutter aligned across header, filter row, rows, and footers, with a header select-all checkbox for rows loaded on the page, ctrl/cmd-click toggle, and shift-click range selection in displayed order.
+- Keyboard navigation follows the ARIA grid pattern with a single focus stop on the grid body: Up/Down/Left/Right (RTL-aware), Space to select/toggle, Enter to tap/expand, and ctrl/cmd+A in `multiple` mode. The current cell scrolls into view in both axes, including unbuilt columns in `GridLayoutMode.fixed` and past frozen columns.
+- `GridBodyTheme` adds `selectedColor`, `currentCellBorderColor`, and `currentCellBorderWidth` with Material and Cupertino defaults, `copyWith`, and `lerp`.
+- Rows report `selected` semantics in `single`/`multiple` mode; cells report `selected` in `cell` mode.
+- Fixed: the header and filter row keep their bottom border under the pinned gutter and pinned columns.
+
 ## [3.1.0] - December 21st, 2026
 
 - On screens narrower than 576 the column menu and group menu open as a bottom sheet across the screen, clear of the keyboard. Change the width with `menuSheetBreakpoint`; 0 always anchors the menu to its button (#52).

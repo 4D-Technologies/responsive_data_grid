@@ -52,6 +52,8 @@ class GridLocalizations {
   final String expandRow;
   final String collapseRow;
   final String reorderRow;
+  final String selectAllRows;
+  final String selectRow;
   final String firstPage;
   final String previousPage;
   final String nextPage;
@@ -117,6 +119,8 @@ class GridLocalizations {
     this.expandRow = 'Expand row',
     this.collapseRow = 'Collapse row',
     this.reorderRow = 'Reorder row',
+    this.selectAllRows = 'Select all rows',
+    this.selectRow = 'Select row',
     required this.firstPage,
     required this.previousPage,
     required this.nextPage,
@@ -176,6 +180,8 @@ class GridLocalizations {
     expandRow: 'Expand row',
     collapseRow: 'Collapse row',
     reorderRow: 'Reorder row',
+    selectAllRows: 'Select all rows',
+    selectRow: 'Select row',
     firstPage: 'First page',
     previousPage: 'Previous page',
     nextPage: 'Next page',
@@ -237,6 +243,8 @@ class GridLocalizations {
     expandRow: 'Expandir fila',
     collapseRow: 'Contraer fila',
     reorderRow: 'Reordenar fila',
+    selectAllRows: 'Seleccionar todas las filas',
+    selectRow: 'Seleccionar fila',
     firstPage: 'Primera página',
     previousPage: 'Página anterior',
     nextPage: 'Página siguiente',

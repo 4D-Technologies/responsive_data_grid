@@ -87,6 +87,28 @@ Paths are in `responsive_data_grid/`.
 | Anchored menu or sheet | `lib/src/widgets/dropdown_view_widget.dart` |
 | Tests | `test/adaptive_menu_test.dart` |
 
+## Selection
+
+- `GridSelectionMode.none` (default) changes nothing.
+- In `single`, `multiple` and `cell`, the grid body is one focus stop; header, filter row, toolbar, menus and pager stay outside it so arrow keys typed there never move the cursor. Buttons in cells and group headers keep their own tab stops, and arrows do nothing while one has focus.
+- Taking focus makes the first displayed cell current when none is, and scrolls the current cell into view. While loading or after a load error the grid takes its keys and does nothing.
+- Selected rows are matched by `==`. They persist across pages, sorts, filters and server loads; client-side rows removed from `items` are dropped from an uncontrolled selection and the cursor, on a new list or a refresh. A mode change keeps at most what the new mode allows. To switch a server grid to other data, call `clearSelection()` or give it a new `key`.
+- `multiple` adds the checkbox gutter to `detailGutter` so header, stacked header groups, filter row, body rows, group footers and footer stay aligned.
+- The header checkbox selects or clears all rows loaded on the page (or loaded pages in infinite scroll).
+- Shift-click range selection and Up/Down follow `displayedItems`, which skips collapsed groups and respects pinned rows.
+- Moving the current cell scrolls it into view in both axes, including unbuilt columns in `fixed` mode and columns that would sit behind frozen columns.
+- Rows report `selected` semantics in `single`/`multiple`; cells report `selected` in `cell`.
+
+| What | Where |
+| --- | --- |
+| Modes | `GridSelectionMode` in `lib/responsive_data_grid.dart` |
+| Cell value object and widget props | `GridCell`, `ResponsiveDataGrid` in `lib/src/grid.dart` |
+| State, keyboard and scrolling | `lib/src/grid_state.dart` |
+| Controller API | `lib/src/grid_controller.dart` |
+| Theme tokens | `GridBodyTheme` in `lib/src/theme.dart` |
+| Row/cell/header UI | `lib/src/widgets/row.dart`, `field.dart`, `header_row.dart` |
+| Tests | `test/selection_test.dart` |
+
 ## Filters
 
 - The grid, the .NET library and `toOdata()` must select the same rows

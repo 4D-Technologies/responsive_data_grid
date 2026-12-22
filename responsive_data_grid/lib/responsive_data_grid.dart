@@ -252,6 +252,21 @@ enum PagingMode {
   none,
 }
 
+/// How rows or cells are selected.
+enum GridSelectionMode {
+  /// No selection or keyboard cursor (default).
+  none,
+
+  /// One row at a time.
+  single,
+
+  /// Multiple rows with a checkbox gutter, ctrl/cmd toggle, and shift range.
+  multiple,
+
+  /// One cell at a time; the current cell is the selection.
+  cell,
+}
+
 /// How the grid chooses its vertical size.
 enum GridSizing {
   /// [ResponsiveDataGrid.height] if set. Otherwise fill a bounded parent or

@@ -155,6 +155,25 @@ Grouped pager bodies pin the current group header while its rows scroll. Infinit
 
 Row pin, sticky rows, and row reorder apply to the ungrouped pager only.
 
+## Selection
+
+Set `selectionMode` (default `GridSelectionMode.none`) to enable selection and keyboard navigation:
+
+| Mode | Behavior |
+| --- | --- |
+| `GridSelectionMode.none` | Default. No selection, checkboxes, or grid cursor |
+| `GridSelectionMode.single` | Clicking selects one row and makes the clicked cell current |
+| `GridSelectionMode.multiple` | Adds a checkbox gutter and header select-all checkbox for loaded rows. Click replaces, ctrl/cmd-click toggles, shift-click selects a range in displayed order, ctrl/cmd+A selects all loaded rows |
+| `GridSelectionMode.cell` | The current cell is the selection |
+
+Pass `selectedItems` and `onSelectionChanged` to control row selection, or leave `selectedItems` null for uncontrolled state. `onCurrentCellChanged` receives `GridCell<TItem>(item, fieldName)`, or null when the cell is cleared. `ResponsiveDataGridController` exposes `selectedItems`, `currentCell`, `selectItems`, and `clearSelection`.
+
+Rows are matched by `==`. The selection persists across pages, sorts, filters and server loads, so give `TItem` an `==` and `hashCode` based on its id. Rows removed from client-side `items` leave an uncontrolled selection and the current cell, on a new list or on `controller.refresh()`; a controlled `selectedItems` is yours to trim. When a server grid switches to other data, such as another account, call `clearSelection()` or give the grid a new `key`. A ctrl/cmd or shift click selects without calling `itemTapped`.
+
+When selection is enabled, the grid body is one focus stop (buttons in cells and group headers keep their own): Up/Down move the row, Left/Right move the cell (RTL-aware), Space selects (or toggles in `multiple`), and Enter calls `itemTapped` or toggles row detail expansion. Moving to an off-screen cell scrolls it into view horizontally (including unbuilt columns and past frozen columns) and vertically.
+
+Theme colors live on `GridBodyTheme`: `selectedColor`, `currentCellBorderColor`, and `currentCellBorderWidth`.
+
 ## Theming
 
 Package defaults look like Kendo Grid. Set the look once on `ThemeData.extensions`; widget constructor values still override, same as `AppBar` vs `AppBarTheme`.

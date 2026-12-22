@@ -153,35 +153,10 @@ class ResponsiveDataGridPagedBodyWidget<TItem extends Object>
     }
     final wrap = nested || shrinkWrap;
 
-    final top = <TItem>[];
-    final bottom = <TItem>[];
-    final rest = <TItem>[];
-    final seen = <TItem>{};
-    void take(List<TItem> bucket, TItem item) {
-      if (seen.add(item)) bucket.add(item);
-    }
-
-    final pinEnabled = gridState._activePagingMode != PagingMode.infiniteScroll;
-    if (pinEnabled) {
-      for (final item in gridState._pinnedTop) {
-        take(top, item);
-      }
-      for (final item in items) {
-        switch (gridState.pinOf(item)) {
-          case GridRowPin.top:
-            take(top, item);
-          case GridRowPin.bottom:
-            take(bottom, item);
-          case GridRowPin.none:
-            take(rest, item);
-        }
-      }
-      for (final item in gridState._pinnedBottom) {
-        take(bottom, item);
-      }
-    } else {
-      rest.addAll(items);
-    }
+    final parts = gridState.partitionPageRows(items);
+    final top = parts.top;
+    final rest = parts.rest;
+    final bottom = parts.bottom;
 
     final spanByColumn = [
       for (final column in gridState.layoutColumns)
