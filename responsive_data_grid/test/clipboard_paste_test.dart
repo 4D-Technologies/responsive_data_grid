@@ -237,6 +237,36 @@ void main() {
     }
   }
 
+  testWidgets('a value pasted onto a masked cell is not split', (tester) async {
+    final saved = <String>[];
+    _clipboard(tester, 'pa,ss');
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ResponsiveDataGrid<_Row>.clientSide(
+            items: _rows(),
+            columns: [
+              StringColumn<_Row>(
+                fieldName: 'name',
+                header: ColumnHeader(text: 'Name'),
+                value: (r) => r.name,
+                copyable: false,
+                editable: true,
+              ),
+            ],
+            selectionMode: GridSelectionMode.cell,
+            editMode: GridEditMode.inCell,
+            onCellCommit: _record(saved),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _select(tester, 1, 'name');
+    await _paste(tester);
+    expect(saved, ['1.name=pa,ss']);
+  });
+
   testWidgets('a cell that is editable but not copyable offers Paste', (
     tester,
   ) async {
@@ -496,7 +526,9 @@ void main() {
     final saved = <String>[];
     await _pump(
       tester,
-      items: _rows()..first.name = 'Doe, John',
+      items: _rows()
+        ..first.name = 'Doe, John'
+        ..[1].name = 'Roe, Jane',
       onCellCommit: _record(saved),
     );
     await _select(tester, 1, 'name');
@@ -506,6 +538,49 @@ void main() {
     await _select(tester, 2, 'name');
     await _paste(tester);
     expect(saved, ['2.name=Doe, John']);
+  });
+
+  testWidgets('a copy whose line ends were rewritten is still TSV', (
+    tester,
+  ) async {
+    String? clipboard;
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') {
+        clipboard = ((call.arguments as Map)['text'] as String).replaceAll(
+          '\n',
+          '\r\n',
+        );
+      }
+      if (call.method == 'Clipboard.getData') {
+        return <String, dynamic>{'text': clipboard};
+      }
+      return null;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    final saved = <String>[];
+    await _pump(
+      tester,
+      items: _rows()
+        ..first.name = 'Doe, John'
+        ..[1].name = 'Roe, Jane',
+      onCellCommit: _record(saved),
+    );
+    // Copy column values puts one name per line, with no tab.
+    await tester.tapAt(
+      tester.getCenter(find.text('Name')),
+      buttons: kSecondaryMouseButton,
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Copy column values'));
+    await tester.tap(find.text('Copy column values'));
+    await tester.pumpAndSettle();
+    await _select(tester, 3, 'name');
+    await _paste(tester);
+    expect(clipboard, contains('\r\n'));
+    expect(saved, ['3.name=Doe, John']);
   });
 
   testWidgets('inline mode saves each row once', (tester) async {

@@ -691,9 +691,14 @@ class ResponsiveDataGridState<TItem extends Object>
       // Every value is read before any is saved, so a bad one saves nothing.
       final l10n = GridLocalizations.of(context);
       final text = data?.text ?? '';
+      // Some platforms rewrite the line ends of what was copied. A masked
+      // value may hold the CSV separator, so it is never split on one.
+      final isTsv =
+          text.replaceAll('\r\n', '\n') == _copiedText ||
+          !_isCopyableColumn(columns[startCol]);
       final matrix = _parseDelimited(
         text,
-        text == _copiedText ? '\t' : _pasteSeparator(text),
+        isTsv ? '\t' : _pasteSeparator(text),
       );
       // Each write carries the values it replaces, to spot a row that changed
       // under it.
