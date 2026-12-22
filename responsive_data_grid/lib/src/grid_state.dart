@@ -4,6 +4,9 @@ class ResponsiveDataGridState<TItem extends Object>
     extends State<ResponsiveDataGrid<TItem>> {
   late LoadCriteria criteria;
   int pageNumber = 1;
+
+  /// The page [ResponsiveDataGrid.onStateChanged] last reported.
+  int _reportedPage = 1;
   late int _pageSize;
 
   var isLoading = false;
@@ -2288,6 +2291,8 @@ class ResponsiveDataGridState<TItem extends Object>
       _restoredColumnLayout = true;
     }
     pageNumber = snapshot.pageNumber < 1 ? 1 : snapshot.pageNumber;
+    // The host gave this page, so it is not news to it.
+    _reportedPage = pageNumber;
     if (snapshot.pageSize > 0) {
       _pageSize = snapshot.pageSize;
     }
@@ -2329,6 +2334,7 @@ class ResponsiveDataGridState<TItem extends Object>
 
   void _notifyState() {
     if (!mounted) return;
+    _reportedPage = pageNumber;
     widget.onStateChanged?.call(captureState());
     widget.controller?._emit();
   }
@@ -2598,7 +2604,7 @@ class ResponsiveDataGridState<TItem extends Object>
     });
 
     try {
-      await setPage(1);
+      await _loadPage(1);
       // Page 1 was replaced under the scrim; drop stale pages from the
       // prior criteria so pager/infinite scroll cannot serve them (#135).
       if (mounted) _dataCache.dropPagesExcept(1);
@@ -2655,7 +2661,8 @@ class ResponsiveDataGridState<TItem extends Object>
       widget.controller?._emit();
       return;
     }
-    await setPage(page);
+    // The caller reports the restored state.
+    await _loadPage(page);
     if (mounted) setState(() => isLoading = false);
   }
 
@@ -2700,6 +2707,21 @@ class ResponsiveDataGridState<TItem extends Object>
   }
 
   FutureOr<void> setPage(int pageNumber) async {
+    final loadId = _loadId;
+    await _loadPage(pageNumber);
+    // A failed or superseded load reports nothing: a retry or the newer load
+    // does.
+    if (mounted &&
+        loadId == _loadId &&
+        loadError == null &&
+        pageNumber == this.pageNumber &&
+        pageNumber != _reportedPage) {
+      _reportedPage = pageNumber;
+      widget.onStateChanged?.call(captureState());
+    }
+  }
+
+  Future<void> _loadPage(int pageNumber) async {
     if (pageNumber < 1) return;
     final pageCount = pagerPageCount(
       totalCount: _dataCache.totalCount,
@@ -2717,7 +2739,6 @@ class ResponsiveDataGridState<TItem extends Object>
       _pasteError = null;
     });
 
-    final turned = pageNumber != this.pageNumber;
     this.pageNumber = pageNumber;
 
     criteria = criteria.copyWith(
@@ -2753,10 +2774,7 @@ class ResponsiveDataGridState<TItem extends Object>
           isLoading = false;
         });
         // A refresh notifies once it has dropped the old pages.
-        if (!refreshing) {
-          if (turned) widget.onStateChanged?.call(captureState());
-          widget.controller?._emit();
-        }
+        if (!refreshing) widget.controller?._emit();
       }
     }
   }

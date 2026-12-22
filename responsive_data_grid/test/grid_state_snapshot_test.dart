@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:client_filtering/client_filtering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -61,7 +63,137 @@ Future<ResponsiveDataGridState<_Person>> _pump(
   return key.currentState!;
 }
 
+/// Pages of one row each, out of [total], loaded when [gate] allows.
+Future<List<int>> _pumpServer(
+  WidgetTester tester, {
+  required ResponsiveDataGridController<_Person> controller,
+  Future<void> Function(int page)? gate,
+  int total = 5,
+}) async {
+  final pages = <int>[];
+  addTearDown(controller.dispose);
+  await tester.pumpWidget(
+    MaterialApp(
+      home: Scaffold(
+        body: ResponsiveDataGrid<_Person>.serverSide(
+          controller: controller,
+          onStateChanged: (state) => pages.add(state.pageNumber),
+          height: 500,
+          pagingMode: PagingMode.pager,
+          pageSize: 1,
+          loadData: (criteria) async {
+            final page = criteria.skip! + 1;
+            await gate?.call(page);
+            return ListResponse(
+              totalCount: total,
+              items: [_Person(page, 'Person $page')],
+              groups: const [],
+              aggregates: const [],
+            );
+          },
+          columns: _columns(),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  pages.clear();
+  return pages;
+}
+
 void main() {
+  testWidgets('a failed page load reports only once it is retried', (
+    tester,
+  ) async {
+    final controller = ResponsiveDataGridController<_Person>();
+    var fail = true;
+    final pages = await _pumpServer(
+      tester,
+      controller: controller,
+      gate: (page) async {
+        if (page == 2 && fail) throw StateError('offline');
+      },
+    );
+
+    await controller.setPage(2);
+    await tester.pumpAndSettle();
+    expect(pages, isEmpty);
+
+    fail = false;
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(pages, [2]);
+  });
+
+  testWidgets('a page load overtaken by another is not reported', (
+    tester,
+  ) async {
+    final controller = ResponsiveDataGridController<_Person>();
+    final second = Completer<void>();
+    final third = Completer<void>();
+    final pages = await _pumpServer(
+      tester,
+      controller: controller,
+      gate: (page) async {
+        if (page == 2) await second.future;
+        if (page == 3) await third.future;
+      },
+    );
+
+    final toSecond = controller.setPage(2);
+    await tester.pump();
+    final toThird = controller.setPage(3);
+    await tester.pump();
+    second.complete();
+    await toSecond;
+    expect(pages, isEmpty);
+
+    third.complete();
+    await toThird;
+    await tester.pumpAndSettle();
+    expect(pages, [3]);
+  });
+
+  testWidgets('a page load overtaken by a refresh is not reported', (
+    tester,
+  ) async {
+    final controller = ResponsiveDataGridController<_Person>();
+    final second = Completer<void>();
+    final pages = await _pumpServer(
+      tester,
+      controller: controller,
+      gate: (page) async {
+        if (page == 2) await second.future;
+      },
+    );
+
+    final toSecond = controller.setPage(2);
+    await tester.pump();
+    await controller.refresh();
+    second.complete();
+    await toSecond;
+    await tester.pumpAndSettle();
+    expect(pages, [1]);
+  });
+
+  testWidgets('restoring a page past the end reports once', (tester) async {
+    final controller = ResponsiveDataGridController<_Person>();
+    final pages = await _pumpServer(tester, controller: controller);
+    final state = controller.captureState()!;
+
+    controller.restoreState(
+      GridStateSnapshot(
+        pageNumber: 9,
+        pageSize: state.pageSize,
+        criteria: state.criteria,
+        columns: state.columns,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(pages, [5]);
+  });
+
   testWidgets('onStateChanged reports each page change once', (tester) async {
     final pages = <int>[];
     final controller = ResponsiveDataGridController<_Person>();

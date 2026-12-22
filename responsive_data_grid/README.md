@@ -141,6 +141,8 @@ option in `pageSizeOptions`, and is otherwise not shown.
 
 When the full pager does not fit, as on a phone, it keeps previous, next, the range label and the page size.
 
+`onStateChanged` reports a new page once it has loaded. A failed load reports nothing until a retry succeeds, and a load overtaken by another is not reported.
+
 ## Height and scrolling
 
 - `GridSizing.auto` (default): `height` if set, otherwise fill a bounded parent or shrink-wrap in a scroll view

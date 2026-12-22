@@ -116,6 +116,10 @@ Paths are in `responsive_data_grid/`.
 | Row/cell/header UI | `lib/src/widgets/row.dart`, `field.dart`, `header_row.dart` |
 | Tests | `test/selection_test.dart` |
 
+## State reporting
+
+`onStateChanged` gets a `GridStateSnapshot` through `_notifyState` after a refresh, restore or column, row or size change. A page change from the pager or `setPage` reports once, after that page loads (`_reportedPage`); a failed or superseded load does not. Internal loads use `_loadPage`, which reports nothing.
+
 ## View data
 
 - `ResponsiveDataGridController.viewData` builds a `GridViewData` on each read from `ResponsiveDataGridState.viewData`: `loadedItems` (collapsed groups included), selection, current cell, columns with `visible` in `_columnOrder` with frozen first (breakpoints ignored), the footer's aggregates for those columns and the total. After a load error, and while `_pagesStale`, rows, selection, current cell, aggregates and total are empty.
