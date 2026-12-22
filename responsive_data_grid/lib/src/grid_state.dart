@@ -7,6 +7,9 @@ class ResponsiveDataGridState<TItem extends Object>
 
   /// The page [ResponsiveDataGrid.onStateChanged] last reported.
   int _reportedPage = 1;
+
+  /// Completes when the newest running refresh ends.
+  Future<void>? _refresh;
   late int _pageSize;
 
   var isLoading = false;
@@ -2603,12 +2606,18 @@ class ResponsiveDataGridState<TItem extends Object>
       _loadId++;
     });
 
+    final loadId = _loadId;
+    final done = Completer<void>();
+    _refresh = done.future;
     try {
       await _loadPage(1);
       // Page 1 was replaced under the scrim; drop stale pages from the
       // prior criteria so pager/infinite scroll cannot serve them (#135).
-      if (mounted) _dataCache.dropPagesExcept(1);
+      // A newer refresh does its own.
+      if (mounted && loadId == _loadId) _dataCache.dropPagesExcept(1);
     } finally {
+      if (identical(_refresh, done.future)) _refresh = null;
+      done.complete();
       _bypassPageCache = false;
       if (mounted) {
         setState(() {
@@ -2707,12 +2716,16 @@ class ResponsiveDataGridState<TItem extends Object>
   }
 
   FutureOr<void> setPage(int pageNumber) async {
+    // A refresh ends on page 1 and drops the other pages, so turn after it.
+    while (_refresh != null) {
+      await _refresh;
+    }
+    if (!mounted) return;
     final loadId = _loadId;
     await _loadPage(pageNumber);
     // A failed or superseded load reports nothing: a retry or the newer load
-    // does. So does a refresh still running.
+    // does.
     if (mounted &&
-        !_bypassPageCache &&
         loadId == _loadId &&
         loadError == null &&
         pageNumber == this.pageNumber &&
@@ -2762,8 +2775,10 @@ class ResponsiveDataGridState<TItem extends Object>
     try {
       await fetchPage(pageNumber, false);
     } catch (error) {
-      // A newer refresh or page change owns what is shown.
-      if (loadId == _loadId && pageNumber == this.pageNumber) {
+      // A newer refresh or page change owns what is shown. A failed refresh
+      // is never ignored: the cached pages are from before it.
+      if (loadId == _loadId &&
+          (refreshing || pageNumber == this.pageNumber)) {
         loadError = error;
         _pagesStale |= refreshing;
         // A failed refresh retries as a refresh: the cached page is from the

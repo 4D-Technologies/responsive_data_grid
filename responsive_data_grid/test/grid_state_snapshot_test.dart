@@ -183,7 +183,7 @@ void main() {
     expect(find.text('Retry'), findsNothing);
   });
 
-  testWidgets('a page loaded during a refresh is reported once', (
+  testWidgets('a page change during a refresh happens after it', (
     tester,
   ) async {
     final controller = ResponsiveDataGridController<_Person>();
@@ -200,12 +200,48 @@ void main() {
     hold = true;
     final refresh = controller.refresh();
     await tester.pump();
-    await controller.setPage(2);
+    final turn = controller.setPage(2);
+    await tester.pump();
     first.complete();
     await refresh;
+    await turn;
     await tester.pumpAndSettle();
 
-    expect(pages, [2]);
+    expect(pages.last, 2);
+    expect(controller.viewData!.items.single.id, 2);
+  });
+
+  testWidgets('pages from before a failed refresh are not served again', (
+    tester,
+  ) async {
+    final controller = ResponsiveDataGridController<_Person>();
+    final first = Completer<void>();
+    var hold = false;
+    final loaded = <int>[];
+    await _pumpServer(
+      tester,
+      controller: controller,
+      gate: (page) async {
+        loaded.add(page);
+        if (page == 1 && hold) await first.future;
+      },
+    );
+
+    hold = true;
+    final refresh = controller.refresh();
+    await tester.pump();
+    final turn = controller.setPage(2);
+    first.completeError(StateError('offline'));
+    await refresh;
+    await turn;
+    await tester.pumpAndSettle();
+
+    hold = false;
+    loaded.clear();
+    await controller.setPage(1);
+    await tester.pumpAndSettle();
+
+    expect(loaded, contains(1));
   });
 
   testWidgets('a page load overtaken by a refresh is not reported', (
