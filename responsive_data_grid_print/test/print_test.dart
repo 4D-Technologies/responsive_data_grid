@@ -296,19 +296,26 @@ void main() {
     expect(_text(pdf!), isNot(contains('60')));
   });
 
-  testWidgets('a very long value is cut off', (tester) async {
-    final controller = ResponsiveDataGridController<_Sale>();
-    await _pump(tester, controller);
-    final rows = [
-      (id: 1, region: List.filled(3000, 'word').join(' '), total: 1, pin: ''),
-    ];
+  for (final groupBy in <List<String>>[
+    [],
+    ['region'],
+  ]) {
+    testWidgets('a very long value is cut off, grouped by $groupBy', (
+      tester,
+    ) async {
+      final controller = ResponsiveDataGridController<_Sale>();
+      await _pump(tester, controller, groupBy: groupBy);
+      final rows = [
+        (id: 1, region: List.filled(3000, 'word').join(' '), total: 1, pin: ''),
+      ];
 
-    final pdf = await tester.runAsync(
-      () => buildGridPdf(controller.viewData!, rows: rows),
-    );
+      final pdf = await tester.runAsync(
+        () => buildGridPdf(controller.viewData!, rows: rows),
+      );
 
-    expect('word'.allMatches(_text(pdf!)).length, lessThan(3000));
-  });
+      expect('word'.allMatches(_text(pdf!)).length, lessThan(3000));
+    });
+  }
 
   testWidgets('many columns print in landscape', (tester) async {
     final controller = ResponsiveDataGridController<_Sale>();
@@ -335,7 +342,9 @@ void main() {
   testWidgets('prints nothing while loading or after a failed load', (
     tester,
   ) async {
-    final calls = _plugin(tester, canPrint: true);
+    // Sharing answers at once, so a print that slips through fails the test
+    // rather than waiting on a print job.
+    final calls = _plugin(tester, canPrint: false);
     final controller = ResponsiveDataGridController<_Sale>();
     addTearDown(controller.dispose);
     var gate = Completer<void>();

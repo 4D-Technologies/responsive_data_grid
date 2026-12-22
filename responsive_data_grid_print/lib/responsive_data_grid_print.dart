@@ -85,7 +85,7 @@ final _reserved = RegExp(r'[\\/:*?"<>|]');
 ///
 /// Widget, command and `copyable: false` columns are left out, as columns and
 /// as group headings. The totals are the grid's, so they are left out when
-/// [rows] is given. A cell is cut off after 20 lines, and more than eight
+/// [rows] is given. A cell is cut off after 20 lines and a group heading after two. More than eight
 /// columns print in landscape with smaller text.
 Future<Uint8List> buildGridPdf<TItem extends Object>(
   GridViewData<TItem> view, {
@@ -141,6 +141,8 @@ List<pw.Widget> _sections<TItem extends Object>(
         padding: pw.EdgeInsets.only(left: depth * 12, top: 8, bottom: 4),
         child: pw.Text(
           '${_name(column)}: ${column.getFormattedValue(members.first) ?? ''}',
+          // A heading cannot break across pages either.
+          maxLines: 2,
           style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
         ),
       ),
