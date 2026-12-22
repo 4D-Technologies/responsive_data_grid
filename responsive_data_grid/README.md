@@ -187,6 +187,10 @@ Nested types: `chrome`, `header`, `body`, `filterRow`, `toolbar`, `title`, `page
 
 Header titles are centred in the space beside the sort and menu buttons. `ColumnHeader(alignment: AlignmentDirectional.centerStart)` puts a title at the start and `centerEnd` at the end, just before the buttons. This is separate from the column's `alignment`, which places the cell values.
 
+## Small screens
+
+On screens narrower than 576 (Bootstrap's `sm`) the column menu and group menu open as a bottom sheet across the screen, with the filter above the keyboard. Wider screens open them beside their button. `menuSheetBreakpoint` changes the width, and 0 always anchors the menu. A narrow pager keeps previous, next, the range and the page size.
+
 `ColumnHeader(showMenu: false)` hides the column menu button, which leaves more room for the title on narrow columns. Menu filters go with it, so pair it with `FilterableMode.row` when the column still needs filtering.
 
 The example app switches Light / Dark / Branded palettes from the kitchen-sink app bar. See the `theme` and `filter-row` catalog screens.

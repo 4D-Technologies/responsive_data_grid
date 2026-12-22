@@ -57,19 +57,15 @@ class _GridGroupAggregateChooserState<TItem extends Object>
     return Visibility(
       visible: columns.isNotEmpty,
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(
-            width: ResponsiveDataGridTheme.of(context).menu.width,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: ResponsiveDataGridTheme.of(
-                  context,
-                ).menu.sectionBackground,
-              ),
-              child: Padding(
-                padding: EdgeInsets.all(3),
-                child: Text(GridLocalizations.of(context).aggregates),
-              ),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: ResponsiveDataGridTheme.of(context).menu.sectionBackground,
+            ),
+            child: Padding(
+              padding: EdgeInsets.all(3),
+              child: Text(GridLocalizations.of(context).aggregates),
             ),
           ),
           ExpansionPanelList(

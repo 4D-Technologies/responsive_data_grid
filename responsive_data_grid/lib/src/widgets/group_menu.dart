@@ -10,6 +10,7 @@ class GroupMenu<TItem extends Object> extends DropDownViewWidget {
     required super.theme,
     required this.group,
     required this.gridState,
+    required super.sheetBreakpoint,
     super.iconColor,
     super.iconSize,
     super.key,
@@ -23,6 +24,8 @@ class GroupMenu<TItem extends Object> extends DropDownViewWidget {
   }) {
     final menu = ResponsiveDataGridTheme.of(context).menu;
     return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SizedBox(height: 5),
         Material(
@@ -77,7 +80,10 @@ class GroupMenu<TItem extends Object> extends DropDownViewWidget {
                     alignment: Alignment.centerLeft,
                   ),
                   label: Text(GridLocalizations.of(context).removeGroup),
-                  onPressed: () => removeGroup(group),
+                  onPressed: () {
+                    close(context);
+                    removeGroup(group);
+                  },
                   icon: Icon(
                     Icons.delete,
                     color: menu.destructiveForeground,

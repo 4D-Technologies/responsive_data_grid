@@ -1,5 +1,9 @@
 # Change Log
 
+## [3.1.0] - December 21st, 2026
+
+- On screens narrower than 576 the column menu and group menu open as a bottom sheet across the screen, clear of the keyboard. Change the width with `menuSheetBreakpoint`; 0 always anchors the menu to its button (#52).
+
 ## [3.0.4] - December 21st, 2026
 
 - Column header titles are centred by default. Set `ColumnHeader.alignment` to `AlignmentDirectional.centerStart` for the old left alignment, or `centerEnd` to put a title at the right, before the sort and menu buttons (#171).

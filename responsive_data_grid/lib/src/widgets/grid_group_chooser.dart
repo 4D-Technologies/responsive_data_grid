@@ -279,6 +279,8 @@ class _GridGroupChooserState<TItem extends Object>
                 removeGroup: widget.removeGroup,
                 theme: widget.theme,
                 gridState: widget.gridState,
+                sheetBreakpoint:
+                    widget.gridState.widget.menuSheetBreakpoint,
                 iconColor: gridTheme.groupPanel.chipForeground,
                 iconSize: 16,
               ),

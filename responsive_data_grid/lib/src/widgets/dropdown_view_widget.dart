@@ -8,12 +8,16 @@ abstract class DropDownViewWidget extends StatefulWidget {
   final double? dropDownWidth;
   final double? dropDownHeight;
 
+  /// Screens narrower than this show the menu as a bottom sheet.
+  final double sheetBreakpoint;
+
   const DropDownViewWidget({
     super.key,
     required this.icon,
     this.iconColor,
     this.iconSize,
     required this.theme,
+    required this.sheetBreakpoint,
     this.dropDownWidth,
     this.dropDownHeight,
   });
@@ -33,6 +37,39 @@ class _DropDownViewState extends State<DropDownViewWidget> {
 
   void close(BuildContext context) {
     _controller.close();
+  }
+
+  void _showSheet() {
+    final direction = Directionality.of(context);
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      useRootNavigator: true,
+      clipBehavior: Clip.antiAlias,
+      constraints: const BoxConstraints(maxWidth: double.infinity),
+      builder: (sheetContext) {
+        final keyboard = MediaQuery.viewInsetsOf(sheetContext).bottom;
+        final maxHeight =
+            (MediaQuery.sizeOf(sheetContext).height - keyboard) * 0.85;
+        return Directionality(
+          textDirection: direction,
+          child: Padding(
+            padding: EdgeInsets.only(bottom: keyboard),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: maxHeight),
+              child: SingleChildScrollView(
+                child: widget.build(
+                  sheetContext,
+                  (context) => Navigator.of(context).pop(),
+                  maxHeight: maxHeight,
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
   }
 
   double _panelMaxHeight(BuildContext context, GridMenuTheme menu) {
@@ -79,7 +116,9 @@ class _DropDownViewState extends State<DropDownViewWidget> {
       builder: (context, controller, child) {
         final gridTheme = ResponsiveDataGridTheme.of(context);
         void toggle() {
-          if (controller.isOpen) {
+          if (MediaQuery.sizeOf(context).width < widget.sheetBreakpoint) {
+            _showSheet();
+          } else if (controller.isOpen) {
             controller.close();
           } else {
             controller.open();

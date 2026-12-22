@@ -45,6 +45,11 @@ class ResponsiveDataGrid<TItem extends Object> extends StatefulWidget {
   /// columns that add up to more scroll.
   final int reactiveSegments;
   final GridLayoutMode layoutMode;
+
+  /// Screens narrower than this open the column and group menus as a bottom
+  /// sheet across the screen. 576 is Bootstrap's `sm`. 0 always anchors the
+  /// menu to its button.
+  final double menuSheetBreakpoint;
   final FilterableMode filterable;
   final TitleDefinition? title;
   final GridToolbar? toolbar;
@@ -121,6 +126,7 @@ class ResponsiveDataGrid<TItem extends Object> extends StatefulWidget {
     this.headerCrossAxisAlignment = CrossAxisAlignment.center,
     this.reactiveSegments = 12,
     this.layoutMode = GridLayoutMode.fixed,
+    this.menuSheetBreakpoint = 576,
     this.filterable = FilterableMode.menu,
     this.title,
     this.toolbar,
@@ -174,6 +180,7 @@ class ResponsiveDataGrid<TItem extends Object> extends StatefulWidget {
     this.headerCrossAxisAlignment = CrossAxisAlignment.center,
     this.reactiveSegments = 12,
     this.layoutMode = GridLayoutMode.fixed,
+    this.menuSheetBreakpoint = 576,
     this.filterable = FilterableMode.menu,
     this.title,
     this.toolbar,
