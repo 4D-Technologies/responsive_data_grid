@@ -15,6 +15,9 @@ dependencies:
   responsive_data_grid:
     path: ../
 
+  responsive_data_grid_print:
+    path: ../../responsive_data_grid_print
+
   client_filtering: ^0.0.30
 
   cupertino_icons: ">=1.0.8 <2.0.0"
@@ -23,6 +26,9 @@ dependencies:
   flutter_skill: ^0.9.37
 
 dependency_overrides:
+  # The print package asks pub.dev for the grid; the example uses this one.
+  responsive_data_grid:
+    path: ../
   client_filtering:
     path: ../../client_filtering
 
