@@ -132,6 +132,16 @@ Paths are in `responsive_data_grid/`.
 | Snapshot | `viewData` in `lib/src/grid_state.dart` |
 | Tests | `test/view_data_test.dart` |
 
+## Printing
+
+- `responsive_data_grid_print/` is a separate package so the grid takes no printing plugin. It reads only `ResponsiveDataGridController` and `GridViewData`.
+- `GridPrintButton` goes in `GridToolbar.actions`. `printGrid` opens the OS print dialog, or the share sheet where the platform cannot print. `buildGridPdf` lays out the view: visible copyable data columns, group headings from `groupColumns`, and the footer totals.
+
+| What | Where |
+| --- | --- |
+| Button, print and PDF | `responsive_data_grid_print/lib/responsive_data_grid_print.dart` |
+| Tests | `responsive_data_grid_print/test/` |
+
 ## Editing
 
 - `GridEditMode.none` (default) leaves the grid read-only.

@@ -1,5 +1,9 @@
 # Change Log
 
+## [3.6.0] - December 22nd, 2026
+
+- `GridViewData.groupColumns` lists the columns the rows are grouped by, and `GridLocalizations` adds `print` (`en`, `es`), for the new `responsive_data_grid_print` package (#54).
+
 ## [3.5.1] - December 22nd, 2026
 
 - Fixed: `onStateChanged` is now called when the pager or `controller.setPage` changes page (#182).
