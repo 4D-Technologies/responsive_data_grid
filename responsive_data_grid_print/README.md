@@ -25,11 +25,14 @@ From your own menu or shortcut, call `printGrid(controller)`. `buildGridPdf(cont
 
 ## What is printed
 
+- Nothing while the grid is loading or has no rows; `printGrid` returns false.
 - The rows on screen: the current page, or every page loaded so far with infinite scroll. The grid's sort, filters and page size apply. Rows in collapsed groups are printed.
 - To print more, pass `rows`: `printGrid(controller, rows: allMatchingSales)`.
 - The columns not hidden, in grid order, whatever the screen width. Widget and command columns are left out, and so are `copyable: false` columns, so masked values do not reach paper.
-- Cells as each column formats them. `customFieldWidget` is not drawn.
-- A heading for each group, and the footer totals at the end. Per-group totals are not printed.
+- Cells as each column formats them, cut off after 20 lines. `customFieldWidget` is not drawn.
+- A heading for each group, except groups of a column that is left out. Per-group totals are not printed.
+- The footer totals at the end, unless you pass `rows`: they are the totals of the grid's rows.
+- More than eight columns print in landscape with smaller text.
 
 ## Platforms
 

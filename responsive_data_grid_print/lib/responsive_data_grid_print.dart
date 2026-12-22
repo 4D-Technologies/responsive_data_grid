@@ -1,6 +1,7 @@
 /// Prints the current view of a [ResponsiveDataGrid].
 library;
 
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:client_filtering/client_filtering.dart';
@@ -45,8 +46,9 @@ class GridPrintButton<TItem extends Object> extends StatelessWidget {
 /// where the platform cannot print.
 ///
 /// [rows] prints other rows than the ones on screen, such as every row that
-/// matches the filters. Returns false when nothing was printed or shared:
-/// no grid is attached, it is loading, or the user cancelled.
+/// matches the filters. Returns false when nothing was printed or shared: no
+/// grid is attached, it is loading, there are no rows to print, or the user
+/// cancelled.
 Future<bool> printGrid<TItem extends Object>(
   ResponsiveDataGridController<TItem> controller, {
   List<TItem>? rows,
@@ -54,7 +56,9 @@ Future<bool> printGrid<TItem extends Object>(
   pw.ThemeData? theme,
 }) async {
   final view = controller.viewData;
-  if (view == null || controller.isLoading) return false;
+  if (view == null || controller.isLoading || (rows ?? view.items).isEmpty) {
+    return false;
+  }
   final name = title ?? 'grid';
   Future<Uint8List> build(PdfPageFormat format) => buildGridPdf(
     view,
@@ -68,14 +72,21 @@ Future<bool> printGrid<TItem extends Object>(
       ? Printing.layoutPdf(name: name, onLayout: build)
       : Printing.sharePdf(
           bytes: await build(PdfPageFormat.letter),
-          filename: '$name.pdf',
+          // A title such as a date must not name a directory.
+          filename: '${name.replaceAll(_reserved, '_')}.pdf',
         );
 }
+
+/// Characters a file name cannot hold on some platform.
+final _reserved = RegExp(r'[\\/:*?"<>|]');
 
 /// Lays [view] out as a PDF table: its visible columns in order, under a
 /// heading for each group, with the footer totals at the end.
 ///
-/// Widget, command and `copyable: false` columns are left out.
+/// Widget, command and `copyable: false` columns are left out, as columns and
+/// as group headings. The totals are the grid's, so they are left out when
+/// [rows] is given. A cell is cut off after 20 lines, and more than eight
+/// columns print in landscape with smaller text.
 Future<Uint8List> buildGridPdf<TItem extends Object>(
   GridViewData<TItem> view, {
   List<TItem>? rows,
@@ -83,24 +94,25 @@ Future<Uint8List> buildGridPdf<TItem extends Object>(
   pw.ThemeData? theme,
   PdfPageFormat pageFormat = PdfPageFormat.letter,
 }) {
-  final columns = [
-    for (final column in view.columns)
-      if (column.copyable &&
-          column is! WidgetColumn<TItem> &&
-          column is! CommandColumn<TItem>)
-        column,
-  ];
+  bool printable(GridColumn<TItem, dynamic> column) =>
+      column.copyable &&
+      column is! WidgetColumn<TItem> &&
+      column is! CommandColumn<TItem>;
+  final columns = view.columns.where(printable).toList();
+  final groups = view.groupColumns.where(printable).toList();
+  final wide = columns.length > 8;
+  final fontSize = wide ? math.max(5.0, 80 / columns.length) : 10.0;
   final document = pw.Document(theme: theme, title: title);
   document.addPage(
     pw.MultiPage(
-      pageFormat: pageFormat,
+      pageFormat: wide ? pageFormat.landscape : pageFormat,
       // The default of 20 pages is a few hundred rows.
       maxPages: 10000,
       build: (context) => [
         if (title != null) pw.Header(level: 0, text: title),
         if (columns.isNotEmpty) ...[
-          ..._sections(columns, view.groupColumns, rows ?? view.items, 0),
-          ..._totals(view.aggregates, columns),
+          ..._sections(columns, groups, rows ?? view.items, 0, fontSize),
+          if (rows == null) ..._totals(view.aggregates, columns),
         ],
       ],
     ),
@@ -115,8 +127,9 @@ List<pw.Widget> _sections<TItem extends Object>(
   List<GridColumn<TItem, dynamic>> groups,
   List<TItem> rows,
   int depth,
+  double fontSize,
 ) {
-  if (depth == groups.length) return [_table(columns, rows)];
+  if (depth == groups.length) return [_table(columns, rows, fontSize)];
   final column = groups[depth];
   final grouped = <dynamic, List<TItem>>{};
   for (final row in rows) {
@@ -131,7 +144,7 @@ List<pw.Widget> _sections<TItem extends Object>(
           style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
         ),
       ),
-      ..._sections(columns, groups, members, depth + 1),
+      ..._sections(columns, groups, members, depth + 1, fontSize),
     ],
   ];
 }
@@ -139,20 +152,35 @@ List<pw.Widget> _sections<TItem extends Object>(
 pw.Widget _table<TItem extends Object>(
   List<GridColumn<TItem, dynamic>> columns,
   List<TItem> rows,
-) => pw.TableHelper.fromTextArray(
-  headers: [for (final column in columns) _name(column)],
-  data: [
-    for (final row in rows)
-      [for (final column in columns) column.getFormattedValue(row) ?? ''],
-  ],
-  headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold),
-  headerDecoration: const pw.BoxDecoration(color: PdfColors.grey300),
-  cellAlignments: {
-    for (var i = 0; i < columns.length; i++)
-      if (rows.any((row) => columns[i].value(row) is num))
-        i: pw.Alignment.centerRight,
-  },
-);
+  double fontSize,
+) {
+  final numeric = [
+    for (final column in columns) rows.any((row) => column.value(row) is num),
+  ];
+  return pw.TableHelper.fromTextArray(
+    headers: [for (final column in columns) _name(column)],
+    data: [
+      for (final row in rows)
+        [for (final column in columns) column.getFormattedValue(row) ?? ''],
+    ],
+    headerStyle: pw.TextStyle(
+      fontSize: fontSize,
+      fontWeight: pw.FontWeight.bold,
+    ),
+    headerDecoration: const pw.BoxDecoration(color: PdfColors.grey300),
+    // A row cannot break across pages, so a long value is cut off.
+    cellBuilder: (index, value, _) => pw.Text(
+      '$value',
+      maxLines: 20,
+      style: pw.TextStyle(fontSize: fontSize),
+      textAlign: numeric[index] ? pw.TextAlign.right : pw.TextAlign.left,
+    ),
+    cellAlignments: {
+      for (var i = 0; i < columns.length; i++)
+        if (numeric[i]) i: pw.Alignment.centerRight,
+    },
+  );
+}
 
 List<pw.Widget> _totals<TItem extends Object>(
   List<AggregateResult> totals,
@@ -161,10 +189,10 @@ List<pw.Widget> _totals<TItem extends Object>(
   if (totals.isNotEmpty) pw.SizedBox(height: 8),
   for (final column in columns)
     for (final total in totals)
-      if (total.fieldName == column.fieldName)
+      if (total.fieldName == column.fieldName && total.result != null)
+        // The label the grid's footer shows.
         pw.Text(
-          '${_name(column)} ${total.aggregation.name}: '
-          '${total.formatResult()}',
+          '${_name(column)} ${total.aggregation}: ${total.formatResult()}',
         ),
 ];
 

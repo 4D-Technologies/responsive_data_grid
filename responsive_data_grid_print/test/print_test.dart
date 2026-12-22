@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -55,7 +56,8 @@ Future<void> _pump(
   WidgetTester tester,
   ResponsiveDataGridController<_Sale> controller, {
   List<_Sale> items = _sales,
-  bool grouped = false,
+  List<String> groupBy = const [],
+  List<GridColumn<_Sale, dynamic>> extra = const [],
   Locale? locale,
 }) async {
   tester.view.physicalSize = const Size(900, 700);
@@ -74,21 +76,22 @@ Future<void> _pump(
         body: ResponsiveDataGrid<_Sale>.clientSide(
           controller: controller,
           items: items,
-          columns: _columns(),
+          columns: [..._columns(), ...extra],
           toolbar: GridToolbar(
             actions: GridPrintButton<_Sale>(controller: controller),
           ),
-          initialLoadCriteria: grouped
-              ? LoadCriteria(
+          initialLoadCriteria: groupBy.isEmpty
+              ? null
+              : LoadCriteria(
                   groupBy: [
-                    GroupCriteria(
-                      fieldName: 'region',
-                      aggregates: [],
-                      direction: OrderDirections.ascending,
-                    ),
+                    for (final field in groupBy)
+                      GroupCriteria(
+                        fieldName: field,
+                        aggregates: [],
+                        direction: OrderDirections.ascending,
+                      ),
                   ],
-                )
-              : null,
+                ),
         ),
       ),
     ),
@@ -117,8 +120,13 @@ String _text(Uint8List pdf) {
   return drawn.toString();
 }
 
-/// Answers the printing plugin and records the calls.
-List<String> _plugin(WidgetTester tester, {required bool canPrint}) {
+/// Answers the printing plugin, records the calls and the shared file name,
+/// and completes [sent] when the document arrives.
+List<String> _plugin(
+  WidgetTester tester, {
+  required bool canPrint,
+  Completer<void>? sent,
+}) {
   final calls = <String>[];
   const channel = MethodChannel('net.nfet.printing');
   tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
@@ -128,6 +136,10 @@ List<String> _plugin(WidgetTester tester, {required bool canPrint}) {
     if (call.method == 'printingInfo') {
       return <String, dynamic>{'canPrint': canPrint, 'canShare': true};
     }
+    if (call.method == 'sharePdf') {
+      calls.add((call.arguments as Map)['name'] as String);
+    }
+    sent?.complete();
     return 1;
   });
   addTearDown(
@@ -152,7 +164,7 @@ void main() {
     expect(text, contains('Sales'));
     expect(text, contains('Region'));
     expect(text, contains('South'));
-    expect(text, contains('60'));
+    expect(text, contains('Total Sum: 60'));
     expect(text, isNot(contains('Number')));
     expect(text, isNot(contains('secret')));
     expect(text, isNot(contains('Pin')));
@@ -160,7 +172,7 @@ void main() {
 
   testWidgets('prints a heading for each group', (tester) async {
     final controller = ResponsiveDataGridController<_Sale>();
-    await _pump(tester, controller, grouped: true);
+    await _pump(tester, controller, groupBy: ['region']);
 
     final pdf = await tester.runAsync(() => buildGridPdf(controller.viewData!));
     final text = _text(pdf!);
@@ -188,19 +200,185 @@ void main() {
 
   for (final canPrint in [true, false]) {
     testWidgets('the button ${canPrint ? 'prints' : 'shares'}', (tester) async {
-      final calls = _plugin(tester, canPrint: canPrint);
+      // Completes in the zone that waits on it, not the test's fake one.
+      final sent = Completer<void>.sync();
+      final calls = _plugin(tester, canPrint: canPrint, sent: sent);
       final controller = ResponsiveDataGridController<_Sale>();
       await _pump(tester, controller);
 
-      await tester.tap(find.byTooltip('Print'));
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(seconds: 1)),
+      final button = tester.widget<IconButton>(
+        find.ancestor(
+          of: find.byTooltip('Print'),
+          matching: find.byType(IconButton),
+        ),
       );
-      await tester.pump();
 
-      expect(calls, ['printingInfo', canPrint ? 'printPdf' : 'sharePdf']);
+      // The PDF is built outside the test's clock.
+      await tester.runAsync(() {
+        button.onPressed!();
+        return sent.future;
+      });
+
+      expect(calls, [
+        'printingInfo',
+        if (canPrint) 'printPdf' else ...['sharePdf', 'grid.pdf'],
+      ]);
     });
   }
+
+  testWidgets('a title cannot name a directory when shared', (tester) async {
+    // Completes in the zone that waits on it, not the test's fake one.
+    final sent = Completer<void>.sync();
+    final calls = _plugin(tester, canPrint: false, sent: sent);
+    final controller = ResponsiveDataGridController<_Sale>();
+    await _pump(tester, controller);
+
+    await tester.runAsync(() => printGrid(controller, title: '../12/2026'));
+
+    expect(calls.last, '.._12_2026.pdf');
+  });
+
+  testWidgets('a masked column never heads a group', (tester) async {
+    final controller = ResponsiveDataGridController<_Sale>();
+    await _pump(tester, controller, groupBy: ['pin', 'id']);
+    expect(
+      [for (final c in controller.viewData!.groupColumns) c.fieldName],
+      ['pin', 'id'],
+    );
+
+    final pdf = await tester.runAsync(() => buildGridPdf(controller.viewData!));
+    final text = _text(pdf!);
+
+    expect(text, isNot(contains('secret')));
+    // The hidden column still heads its groups.
+    expect('Number:'.allMatches(text), hasLength(3));
+  });
+
+  testWidgets('widget and command columns are left out', (tester) async {
+    final controller = ResponsiveDataGridController<_Sale>();
+    await _pump(
+      tester,
+      controller,
+      extra: [
+        WidgetColumn<_Sale>(
+          fieldName: 'badge',
+          header: WidgetColumnHeader(text: 'Badge'),
+          widget: (row) => const Text('!'),
+          xsCols: 2,
+        ),
+        CommandColumn<_Sale>(
+          fieldName: 'actions',
+          header: CommandColumnHeader(text: 'Actions'),
+          builder: (context, row) => const Icon(Icons.edit),
+          xsCols: 2,
+        ),
+      ],
+    );
+
+    final pdf = await tester.runAsync(() => buildGridPdf(controller.viewData!));
+    final text = _text(pdf!);
+
+    expect(text, contains('Region'));
+    expect(text, isNot(contains('Badge')));
+    expect(text, isNot(contains('Actions')));
+  });
+
+  testWidgets('given rows print without the totals of the view', (
+    tester,
+  ) async {
+    final controller = ResponsiveDataGridController<_Sale>();
+    await _pump(tester, controller);
+
+    final pdf = await tester.runAsync(
+      () => buildGridPdf(controller.viewData!, rows: [_sales.first]),
+    );
+
+    expect(_text(pdf!), isNot(contains('60')));
+  });
+
+  testWidgets('a very long value is cut off', (tester) async {
+    final controller = ResponsiveDataGridController<_Sale>();
+    await _pump(tester, controller);
+    final rows = [
+      (id: 1, region: List.filled(3000, 'word').join(' '), total: 1, pin: ''),
+    ];
+
+    final pdf = await tester.runAsync(
+      () => buildGridPdf(controller.viewData!, rows: rows),
+    );
+
+    expect('word'.allMatches(_text(pdf!)).length, lessThan(3000));
+  });
+
+  testWidgets('many columns print in landscape', (tester) async {
+    final controller = ResponsiveDataGridController<_Sale>();
+    await _pump(
+      tester,
+      controller,
+      extra: [
+        for (var i = 0; i < 12; i++)
+          StringColumn<_Sale>(
+            fieldName: 'extra$i',
+            header: ColumnHeader(text: 'Extra$i'),
+            value: (row) => row.region,
+            xsCols: 1,
+          ),
+      ],
+    );
+
+    final pdf = await tester.runAsync(() => buildGridPdf(controller.viewData!));
+
+    expect(latin1.decode(pdf!), contains('/MediaBox[0 0 792 612]'));
+    expect(_text(pdf), contains('Extra11'));
+  });
+
+  testWidgets('prints nothing while loading or after a failed load', (
+    tester,
+  ) async {
+    final calls = _plugin(tester, canPrint: true);
+    final controller = ResponsiveDataGridController<_Sale>();
+    addTearDown(controller.dispose);
+    var gate = Completer<void>();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ResponsiveDataGrid<_Sale>.serverSide(
+            controller: controller,
+            pagingMode: PagingMode.pager,
+            height: 500,
+            loadData: (criteria) async {
+              await gate.future;
+              return const ListResponse(
+                totalCount: 3,
+                items: _sales,
+                groups: [],
+                aggregates: [],
+              );
+            },
+            columns: _columns(),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(await printGrid(controller), isFalse);
+
+    gate.complete();
+    await tester.pumpAndSettle();
+    gate = Completer<void>();
+    final refresh = controller.refresh();
+    await tester.pump();
+    // The old rows are still on screen.
+    expect(controller.viewData!.items, _sales);
+    expect(await printGrid(controller), isFalse);
+
+    gate.completeError(StateError('offline'));
+    await refresh;
+    await tester.pumpAndSettle();
+    expect(await printGrid(controller), isFalse);
+    expect(calls, isEmpty);
+  });
 
   testWidgets('the button is off with no rows and speaks Spanish', (
     tester,
