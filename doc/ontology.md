@@ -76,6 +76,17 @@ Paths are in `responsive_data_grid/`.
 | The pager | `PagerWidget` in `lib/src/widgets/pager.dart` |
 | Tests | `test/pager_test.dart` |
 
+## Menus
+
+- Below `menuSheetBreakpoint`, measured on the screen width, the column and
+  group menus are a bottom sheet that stays above the keyboard. Any action
+  that ends the menu closes the sheet.
+
+| What | Where |
+| --- | --- |
+| Anchored menu or sheet | `lib/src/widgets/dropdown_view_widget.dart` |
+| Tests | `test/adaptive_menu_test.dart` |
+
 ## Filters
 
 - The grid, the .NET library and `toOdata()` must select the same rows

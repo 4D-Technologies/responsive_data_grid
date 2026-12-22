@@ -1,0 +1,194 @@
+import 'package:client_filtering/client_filtering.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:responsive_data_grid/responsive_data_grid.dart';
+
+const _sheet = ValueKey('rdg-column-menu');
+const _trigger = ValueKey('rdg-header-menu-name');
+
+Future<void> _pump(
+  WidgetTester tester, {
+  required double width,
+  GridLayoutMode layoutMode = GridLayoutMode.fixed,
+  double breakpoint = 576,
+  bool grouped = false,
+}) async {
+  tester.view.physicalSize = Size(width, 800);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+
+  await tester.pumpWidget(
+    MaterialApp(
+      home: Scaffold(
+        body: ResponsiveDataGrid<String>.clientSide(
+          items: const ['b', 'a'],
+          layoutMode: layoutMode,
+          menuSheetBreakpoint: breakpoint,
+          allowGrouping: grouped,
+          allowAggregations: grouped,
+          initialLoadCriteria: grouped
+              ? LoadCriteria(
+                  groupBy: [
+                    GroupCriteria(
+                      fieldName: 'name',
+                      aggregates: [],
+                      direction: OrderDirections.ascending,
+                    ),
+                  ],
+                )
+              : null,
+          groupPanel: GroupPanelDisplay.always,
+          columns: [
+            StringColumn(
+              fieldName: 'name',
+              header: ColumnHeader(text: 'Name', showOrderBy: true),
+              value: (item) => item,
+              xsCols: 12,
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+Future<void> _openMenu(WidgetTester tester) async {
+  await tester.tap(find.byKey(_trigger));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  for (final mode in GridLayoutMode.values) {
+    testWidgets('${mode.name}: a phone opens the column menu as a sheet', (
+      tester,
+    ) async {
+      await _pump(tester, width: 390, layoutMode: mode);
+      await _openMenu(tester);
+
+      final panel = tester.getRect(find.byKey(_sheet));
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(panel.left, 0);
+      expect(panel.width, 390);
+      expect(panel.bottom, 800);
+    });
+  }
+
+  for (final mode in GridLayoutMode.values) {
+    testWidgets('${mode.name}: a wider screen anchors the column menu', (
+      tester,
+    ) async {
+      await _pump(tester, width: 576, layoutMode: mode);
+      await _openMenu(tester);
+
+      expect(find.byKey(_sheet), findsOneWidget);
+      expect(find.byType(BottomSheet), findsNothing);
+    });
+  }
+
+  testWidgets('a breakpoint of 0 always anchors the menu', (tester) async {
+    await _pump(tester, width: 390, breakpoint: 0);
+    await _openMenu(tester);
+
+    expect(find.byKey(_sheet), findsOneWidget);
+    expect(find.byType(BottomSheet), findsNothing);
+  });
+
+  testWidgets('choosing an action closes the sheet and applies it', (
+    tester,
+  ) async {
+    await _pump(tester, width: 390);
+    expect(
+      tester.getTopLeft(find.text('b')).dy,
+      lessThan(tester.getTopLeft(find.text('a')).dy),
+    );
+
+    await _openMenu(tester);
+    await tester.tap(find.text('Sort ascending'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(
+      tester.getTopLeft(find.text('a')).dy,
+      lessThan(tester.getTopLeft(find.text('b')).dy),
+    );
+  });
+
+  testWidgets('the sheet stays above the keyboard', (tester) async {
+    await _pump(tester, width: 390);
+    await _openMenu(tester);
+
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    await tester.pumpAndSettle();
+
+    final panel = tester.getRect(find.byKey(_sheet));
+    expect(panel.bottom, 500);
+    expect(panel.top, greaterThanOrEqualTo(0));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('removing the grid closes its sheet', (tester) async {
+    await _pump(tester, width: 390);
+    await _openMenu(tester);
+
+    await tester.pumpWidget(const MaterialApp(home: Scaffold()));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a keyboard taller than the screen does not throw', (
+    tester,
+  ) async {
+    await _pump(tester, width: 390);
+    await _openMenu(tester);
+
+    tester.view.viewInsets = const FakeViewPadding(bottom: 900);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a screen that narrows swaps the anchored menu for a sheet', (
+    tester,
+  ) async {
+    await _pump(tester, width: 600);
+    await _openMenu(tester);
+    tester.view.physicalSize = const Size(390, 800);
+    await tester.pumpAndSettle();
+
+    await _openMenu(tester);
+
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.byKey(_sheet), findsOneWidget);
+  });
+
+  testWidgets('removing a group from its sheet closes the sheet', (
+    tester,
+  ) async {
+    await _pump(tester, width: 560, grouped: true);
+    await tester.tap(
+      find.descendant(
+        of: find.byWidgetPredicate(
+          (w) => w.runtimeType.toString().startsWith('GroupMenu'),
+        ),
+        matching: find.byIcon(Icons.more_vert),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
+    final heading = find.ancestor(
+      of: find.text('Aggregates'),
+      matching: find.byType(DecoratedBox),
+    );
+    expect(tester.getRect(heading.first).width, greaterThan(500));
+
+    await tester.tap(find.text('Remove Group'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.text('Remove Group'), findsNothing);
+  });
+}

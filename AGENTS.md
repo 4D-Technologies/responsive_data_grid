@@ -60,11 +60,12 @@ on slop disputes.
   | --- | --- | --- |
   | Mechanical: runs, formatting, lookups | small Gemini tier, low | Haiku, low |
   | Code and tests | mid Gemini tier, medium | Sonnet, medium |
-  | Quality review | mid Gemini tier, medium | Sonnet, medium |
-  | Security review | Opus, medium | Opus, medium |
+  | Quality review | Grok or Neon, medium | Sonnet, medium |
+  | Security review | Sonnet, medium | Sonnet, high |
 
-  Go one step up only after a failed gate, and never above Opus. The two
-  reviews of a PR use different models. The small tiers never review.
+  Go one step up only after a failed gate, and never to Opus or above. The
+  two reviews of a PR use different models; when only Claude is offered,
+  they differ in effort. The small tiers never review.
 - **Briefs:** give a child the goal, the limits and what done looks like,
   not your transcript.
 

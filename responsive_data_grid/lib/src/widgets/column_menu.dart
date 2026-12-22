@@ -9,6 +9,7 @@ class ColumnMenu<T extends Object> extends DropDownViewWidget {
     required this.column,
     required super.theme,
     required this.gridState,
+    required super.sheetBreakpoint,
     required super.icon,
     super.iconColor,
     super.iconSize,

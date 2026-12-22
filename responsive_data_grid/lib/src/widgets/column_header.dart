@@ -121,6 +121,7 @@ class ColumnHeaderState<TItem extends Object, TValue extends dynamic>
       column: widget.definition,
       theme: Theme.of(context),
       gridState: widget.gridState,
+      sheetBreakpoint: widget.gridState.widget.menuSheetBreakpoint,
       icon: gridTheme.header.menuIcon,
       iconColor:
           header.menuColor ??
