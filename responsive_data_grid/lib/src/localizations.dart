@@ -54,7 +54,6 @@ class GridLocalizations {
   final String reorderRow;
   final String selectAllRows;
   final String selectRow;
-  final String edit;
   final String save;
   final String editFailed;
   final String invalidInteger;
@@ -129,7 +128,6 @@ class GridLocalizations {
     this.reorderRow = 'Reorder row',
     this.selectAllRows = 'Select all rows',
     this.selectRow = 'Select row',
-    this.edit = 'Edit',
     this.save = 'Save',
     this.editFailed = 'Unable to save changes.',
     this.invalidInteger = 'Enter a whole number.',
@@ -198,7 +196,6 @@ class GridLocalizations {
     reorderRow: 'Reorder row',
     selectAllRows: 'Select all rows',
     selectRow: 'Select row',
-    edit: 'Edit',
     save: 'Save',
     editFailed: 'Unable to save changes.',
     invalidInteger: 'Enter a whole number.',
@@ -269,7 +266,6 @@ class GridLocalizations {
     reorderRow: 'Reordenar fila',
     selectAllRows: 'Seleccionar todas las filas',
     selectRow: 'Seleccionar fila',
-    edit: 'Editar',
     save: 'Guardar',
     editFailed: 'No se pudieron guardar los cambios.',
     invalidInteger: 'Ingrese un número entero.',

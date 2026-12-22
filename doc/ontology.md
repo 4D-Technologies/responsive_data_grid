@@ -117,7 +117,7 @@ Paths are in `responsive_data_grid/`.
 - Unchanged edits close without calling the commit callback. Duplicate commits while saving and stale completions after cancel or mode change are ignored. `_commitEdit` is the one save path for both modes.
 - Double-tap or long-press starts editing in any `selectionMode` (including `none`). `handleCellPress` counts the two taps itself, because `onDoubleTap` would delay every tap and lose Shift/Ctrl. Enter or F2 starts editing when selection is enabled. Enter commits, Escape cancels, and Tab/Shift+Tab commit and advance in `inCell` mode. Starting an edit elsewhere commits a changed draft first.
 - Both modes render Save/Cancel and errors below the row via `PinToHorizontalViewport`, so touch users can finish any editor at 390px in both `fixed` and `responsive`.
-- An edit lasts only while its row and an editor of it are on screen (`_reconcileEdit`, after each build): paging, filtering, reload, group collapse or a hidden column cancel it unsaved; a sort or replaced equal row keeps it, and the commit gets the row on screen. Multi-line strings are read-only (`canEditCell`).
+- An edit lasts only while its row and an editor of it are on screen (`_reconcileEdit`, after each build): paging, filtering, reload, group collapse or a hidden column cancel it unsaved; a sort or replaced equal row keeps it, and the commit gets the row on screen. A replaced row is followed by `_followRow`, which refreshes clean drafts and cancels on a conflict. `_commitEdit` refuses while loading or after a load error. Multi-line strings are read-only (`canEditCell`).
 - Editing a cell reuses `revealIfPending` / `_scrollHorizontallyToColumn` so off-screen cells scroll into view.
 
 | What | Where |

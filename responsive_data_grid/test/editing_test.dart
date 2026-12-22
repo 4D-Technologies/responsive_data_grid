@@ -1816,6 +1816,143 @@ void main() {
       }
     });
 
+    testWidgets('nothing is saved while a load is pending or has failed', (
+      tester,
+    ) async {
+      Completer<ListResponse<_Loaded>>? next;
+      final committed = <Object?>[];
+      final controller = ResponsiveDataGridController<_Loaded>();
+      ListResponse<_Loaded> page() => ListResponse<_Loaded>(
+        totalCount: 1,
+        items: [_Loaded('one')],
+        aggregates: const [],
+        groups: const [],
+      );
+      await _pumpGrid(
+        tester,
+        grid: ResponsiveDataGrid<_Loaded>.serverSide(
+          loadData: (criteria) => next?.future ?? Future.value(page()),
+          columns: [
+            StringColumn<_Loaded>(
+              fieldName: 'name',
+              header: ColumnHeader(text: 'Name'),
+              value: (r) => r.name,
+              editable: true,
+            ),
+          ],
+          controller: controller,
+          editMode: GridEditMode.inCell,
+          onCellCommit: (item, field, value) {
+            committed.add(value);
+            return null;
+          },
+        ),
+      );
+      await tester.tap(find.text('one'));
+      await tester.tap(find.text('one'));
+      await tester.pumpAndSettle();
+      await tester.enterText(editor('name'), 'typed');
+      next = Completer();
+      final refresh = controller.refresh();
+      await tester.pump();
+      expect(await controller.commitEdit(), isFalse);
+      next.completeError(StateError('down'));
+      await refresh;
+      await tester.pump();
+      expect(await controller.commitEdit(), isFalse);
+      expect(committed, isEmpty);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('a replaced row never shows or takes the old values', (
+      tester,
+    ) async {
+      final controller = ResponsiveDataGridController<_Record>();
+      Future<void> show(String name) => _pumpGrid(
+        tester,
+        grid: ResponsiveDataGrid<_Record>.clientSide(
+          items: [_Record(id: 1, name: name)],
+          columns: _phoneColumns(includeBool: false),
+          controller: controller,
+          editMode: GridEditMode.inline,
+          onRowEdit: (item, values) => null,
+        ),
+      );
+      String text() =>
+          tester.widget<TextField>(editor('name')).controller!.text;
+
+      await show('A');
+      controller.startEdit(_Record(id: 1, name: ''), fieldName: 'name');
+      await tester.pumpAndSettle();
+      await show('B');
+      expect(controller.isEditing, isTrue);
+      expect(text(), 'B');
+      expect(controller.hasUncommittedChanges, isFalse);
+
+      await tester.enterText(editor('name'), 'typed');
+      await show('C');
+      expect(controller.isEditing, isFalse);
+    });
+
+    testWidgets('inline never saves a changed column that was hidden', (
+      tester,
+    ) async {
+      for (final layout in GridLayoutMode.values) {
+        final rows = _sampleRecords(1);
+        final key = GlobalKey<ResponsiveDataGridState<_Record>>();
+        final controller = ResponsiveDataGridController<_Record>();
+        final saved = <Object>[];
+        await _pumpGrid(
+          tester,
+          grid: ResponsiveDataGrid<_Record>.clientSide(
+            key: key,
+            items: rows,
+            columns: _typedColumns(),
+            controller: controller,
+            layoutMode: layout,
+            editMode: GridEditMode.inline,
+            onRowEdit: (item, values) {
+              saved.add(values);
+              return null;
+            },
+          ),
+        );
+        await edit(tester, controller, rows.first, 'name');
+        // Hiding an untouched column leaves the edit open.
+        key.currentState!.setColumnVisible('count', false);
+        await tester.pumpAndSettle();
+        expect(controller.isEditing, isTrue, reason: '$layout');
+        await tester.enterText(editor('name'), 'typed');
+        key.currentState!.setColumnVisible('name', false);
+        await tester.pumpAndSettle();
+        expect(controller.isEditing, isFalse, reason: '$layout');
+        expect(await controller.commitEdit(), isFalse);
+        expect(saved, isEmpty);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('a row being edited does not open on tap', (tester) async {
+      final rows = _sampleRecords(1);
+      final opened = <_Record>[];
+      final controller = ResponsiveDataGridController<_Record>();
+      await _pumpGrid(
+        tester,
+        grid: ResponsiveDataGrid<_Record>.clientSide(
+          items: rows,
+          columns: _phoneColumns(includeBool: false),
+          controller: controller,
+          itemTapped: opened.add,
+          editMode: GridEditMode.inline,
+          onRowEdit: (item, values) => null,
+        ),
+      );
+      await edit(tester, controller, rows.first, 'name');
+      await tester.tap(find.text('1'));
+      await tester.pumpAndSettle(const Duration(milliseconds: 500));
+      expect(opened, isEmpty);
+    });
+
     testWidgets('a number cleared to null shows as blank', (tester) async {
       final rows = _sampleRecords(1);
       final controller = await pump(

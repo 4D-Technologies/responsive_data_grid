@@ -190,7 +190,7 @@ Start editing by double-tapping or long-pressing an editable cell (works in ever
 
 Typed values: numbers use a dot as the decimal separator. Dates are shown as `yyyy-MM-dd` with any time of day after it, and the locale's short date is accepted too; a UTC value stays UTC.
 
-An edit lasts while its row and editor are on screen. Scrolling and a sort that keeps the row keep the draft. Paging, filtering, a reload or items change that drops the row, collapsing its group, hiding the edited column, changing `editMode`, or losing the commit callback cancel it without saving. Rows are matched with `==`, so give server models `==` if a draft should survive a reload.
+An edit lasts while its row and editor are on screen. Scrolling and a sort that keeps the row keep the draft. Paging, filtering, a reload or items change that drops the row, collapsing its group, hiding the edited column, changing `editMode`, or losing the commit callback cancel it without saving. Rows are matched with `==`, so give server models `==` if a draft should survive a reload. When an equal row replaces the edited one, untouched editors take its values, and a changed value that also moved underneath cancels the edit. Nothing is saved while a load is pending or has failed.
 
 Theme tokens live on `GridBodyTheme`: `editBorderColor`, `editErrorColor`, `editBackground`, `editPadding`, and `editActionExtent`.
 

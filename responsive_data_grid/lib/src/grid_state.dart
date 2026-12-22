@@ -777,7 +777,7 @@ class ResponsiveDataGridState<TItem extends Object>
   void handleCellTap(TItem item, String fieldName) {
     final mode = widget.selectionMode;
     if (mode == GridSelectionMode.none) {
-      widget.itemTapped?.call(item);
+      if (!isEditingRow(item)) widget.itemTapped?.call(item);
       return;
     }
     _focusBodyFromPointer();
@@ -801,7 +801,8 @@ class ResponsiveDataGridState<TItem extends Object>
             HardwareKeyboard.instance.isShiftPressed)) {
       return;
     }
-    widget.itemTapped?.call(item);
+    // A row being edited does not open.
+    if (!isEditingRow(item)) widget.itemTapped?.call(item);
   }
 
   /// A press on a cell. The first one acts at once, so that Shift and Ctrl
@@ -1059,13 +1060,7 @@ class ResponsiveDataGridState<TItem extends Object>
 
   bool get hasUncommittedChanges {
     if (!isEditing) return false;
-    for (final entry in _editDrafts.entries) {
-      final column = _findColumn(entry.key);
-      if (column != null && _isEditDraftDirty(column, entry.value)) {
-        return true;
-      }
-    }
-    return false;
+    return _editDrafts.keys.any(_isDirty);
   }
 
   GridColumn<TItem, dynamic>? _findColumn(String fieldName) {
@@ -1224,7 +1219,10 @@ class ResponsiveDataGridState<TItem extends Object>
   Future<bool> _commitEdit({required bool restoreFocus}) async {
     // The row may have been replaced or removed since the last frame.
     _reconcileEdit();
-    if (!isEditing || _editSaving) return false;
+    // A pending or failed load may already have left this row behind.
+    if (!isEditing || _editSaving || isLoading || loadError != null) {
+      return false;
+    }
     final l10n = GridLocalizations.of(context);
     final item = _editingItem!;
     final changes = <String, dynamic>{};
@@ -1370,17 +1368,49 @@ class ResponsiveDataGridState<TItem extends Object>
     if (item == null || _editSaving || isLoading || loadError != null) return;
     final rows = displayedItems;
     final row = rows.indexOf(item);
-    final shown = layoutColumns.any(
-      (column) => widget.editMode == GridEditMode.inCell
-          ? column.fieldName == _editingFieldName
-          : _editDrafts.containsKey(column.fieldName),
-    );
-    if (row >= 0 && shown) {
-      _editingItem = rows[row];
-      return;
-    }
+    final laidOut = {for (final column in layoutColumns) column.fieldName};
+    // A changed draft must stay on screen; an unchanged one is never saved.
+    final shown =
+        _editDrafts.keys.any(laidOut.contains) &&
+        _editDrafts.keys.every(
+          (field) => laidOut.contains(field) || !_isDirty(field),
+        );
+    if (row >= 0 && shown && _followRow(rows[row])) return;
     setState(_clearEditFields);
     widget.controller?._emit();
+  }
+
+  /// Moves the edit onto [row], an equal object that replaced the edited one.
+  /// An unchanged draft takes the new value. A changed one whose value moved
+  /// underneath it cannot be kept, and returns false.
+  bool _followRow(TItem row) {
+    if (identical(row, _editingItem)) return true;
+    final drafts = <String, _EditDraft>{};
+    for (final entry in _editDrafts.entries) {
+      final column = _findColumn(entry.key);
+      if (column == null) continue;
+      if (column.value(row) == entry.value.originalValue) {
+        drafts[entry.key] = entry.value;
+      } else if (_isDirty(entry.key)) {
+        return false;
+      } else if (canEditCell(column, row)) {
+        drafts[entry.key] = _createEditDraft(column, row);
+      }
+    }
+    if (drafts.isEmpty) return false;
+    setState(() {
+      _editingItem = row;
+      _editDrafts
+        ..clear()
+        ..addAll(drafts);
+    });
+    return true;
+  }
+
+  bool _isDirty(String fieldName) {
+    final column = _findColumn(fieldName);
+    final draft = _editDrafts[fieldName];
+    return column != null && draft != null && _isEditDraftDirty(column, draft);
   }
 
   void _applyEditUpdate(ResponsiveDataGrid<TItem> oldWidget) {
