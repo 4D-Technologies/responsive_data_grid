@@ -175,7 +175,7 @@ Rows are matched by `==`. The selection persists across pages, sorts, filters an
 
 When selection is enabled, the grid body is one focus stop (buttons in cells and group headers keep their own): Up/Down move the row, Left/Right move the cell (RTL-aware), Space selects (or toggles in `multiple`), and Enter calls `itemTapped` or toggles row detail expansion. Moving to an off-screen cell scrolls it into view horizontally (including unbuilt columns and past frozen columns) and vertically.
 
-Theme colors live on `GridBodyTheme`: `selectedColor`, `currentCellBorderColor`, and `currentCellBorderWidth`. Rows with a selection checkbox, detail expander or reorder handle are at least as tall as that control (`expandExtent`, `dragHandleHeight`, both 32 by default).
+Theme colors live on `GridBodyTheme`: `selectedColor`, `currentCellBorderColor`, and `currentCellBorderWidth`. In a grid with selection checkboxes, detail rows or reordering, every row is at least as tall as those controls (`expandExtent`, `dragHandleHeight`, both 32 by default).
 
 ## Editing
 
