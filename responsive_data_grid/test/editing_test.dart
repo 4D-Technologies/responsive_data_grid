@@ -4,6 +4,7 @@ import 'package:client_filtering/client_filtering.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/services.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:responsive_data_grid/responsive_data_grid.dart';
@@ -772,16 +773,108 @@ void main() {
       final rows = _sampleRecords(3);
       final controller = await pump(tester, rows);
 
-      for (final key in [
-        LogicalKeyboardKey.shiftLeft,
-        LogicalKeyboardKey.controlLeft,
+      // Shift selects the row, then Ctrl takes it out again.
+      for (final (key, selected) in [
+        (LogicalKeyboardKey.shiftLeft, {rows[1]}),
+        (LogicalKeyboardKey.controlLeft, <_Record>{}),
       ]) {
         await tester.sendKeyDownEvent(key);
         await tester.tap(find.text('Item 2'), kind: PointerDeviceKind.mouse);
         await tester.sendKeyUpEvent(key);
         await tester.pumpAndSettle();
         expect(controller.isEditing, isFalse);
+        expect(controller.selectedItems, selected);
       }
+    });
+
+    testWidgets('selects only the row it edits', (tester) async {
+      final rows = _sampleRecords(3);
+      final controller = await pump(tester, rows);
+      controller.selectItems(rows.toSet());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Item 2'), kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+
+      expect(controller.editingItem, rows[1]);
+      expect(controller.selectedItems, {rows[1]});
+    });
+
+    testWidgets('on a read-only cell still opens the row', (tester) async {
+      final rows = _sampleRecords(2);
+      final controller = ResponsiveDataGridController<_Record>();
+      final opened = <_Record>[];
+      await _pumpGrid(
+        tester,
+        grid: ResponsiveDataGrid<_Record>.clientSide(
+          items: rows,
+          columns: _phoneColumns(editable: false),
+          controller: controller,
+          itemTapped: opened.add,
+          editMode: GridEditMode.inCell,
+          onCellCommit: (item, field, value) => null,
+        ),
+      );
+
+      await tester.tap(
+        find.byKey(ValueKey('rdg-cell-name-${rows.first}')),
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pumpAndSettle();
+
+      expect(opened, [rows.first]);
+      expect(controller.isEditing, isFalse);
+    });
+
+    testWidgets('is what a screen reader activation counts as', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final rows = _sampleRecords(2);
+      final controller = await pump(tester, rows);
+
+      tester.semantics.tap(find.semantics.byLabel(RegExp('^Item 2')));
+      await tester.pumpAndSettle();
+
+      expect(controller.editingItem, rows[1]);
+      semantics.dispose();
+    });
+
+    testWidgets('has a screen reader Edit action for inline rows', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      final rows = _sampleRecords(2);
+      final controller = await pump(
+        tester,
+        rows,
+        editMode: GridEditMode.inline,
+      );
+
+      tester.semantics.customAction(
+        find.semantics.byLabel(RegExp('^Item 2')),
+        const CustomSemanticsAction(label: 'Edit'),
+      );
+      await tester.pumpAndSettle();
+
+      expect(controller.editingItem, rows[1]);
+      semantics.dispose();
+    });
+
+    testWidgets('a long touch press without a menu does nothing', (
+      tester,
+    ) async {
+      final rows = _sampleRecords(3);
+      final controller = await pump(tester, rows);
+      controller.selectItems({rows[0], rows[1]});
+      await tester.pumpAndSettle();
+
+      await tester.longPress(find.text('Item 2'));
+      await tester.pumpAndSettle(const Duration(milliseconds: 10));
+      expect(controller.selectedItems, {rows[0], rows[1]});
+
+      // Nor is it the first of a double tap.
+      await tester.tap(find.text('Item 2'));
+      await tester.pumpAndSettle();
+      expect(controller.isEditing, isFalse);
     });
 
     testWidgets('selects first, and needs two for inline editing', (

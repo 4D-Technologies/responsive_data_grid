@@ -108,8 +108,8 @@ class ResponsiveDataGrid<TItem extends Object> extends StatefulWidget {
 
   /// Enables the row/cell context menu (right-click on desktop, long-press
   /// on touch, Shift+F10 / menu key when selection is enabled). Off by default.
-  /// When true, long-press on a cell opens this menu instead of starting an
-  /// edit; double-tap still edits.
+  /// A long press never starts an edit, with the menu or without it; a mouse
+  /// click (in [GridEditMode.inCell]) or a double tap does.
   final bool allowContextMenu;
 
   /// Adds to, reorders, or replaces the row/cell context menu items when

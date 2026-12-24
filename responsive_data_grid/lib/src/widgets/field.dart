@@ -149,7 +149,11 @@ class DataGridFieldWidget<TItem extends Object, TValue extends dynamic>
                 item,
                 definition.fieldName,
                 canEdit: canTriggerEdit,
-                mouse: details.kind == PointerDeviceKind.mouse,
+                // A screen reader's activation reports no pointer: it is
+                // a click.
+                click:
+                    details.kind == PointerDeviceKind.mouse ||
+                    details.kind == PointerDeviceKind.unknown,
               )
             : null,
         onLongPressStart: allowContextMenu
@@ -159,7 +163,8 @@ class DataGridFieldWidget<TItem extends Object, TValue extends dynamic>
                 definition,
                 globalPosition: details.globalPosition,
               )
-            : null,
+            // Takes the gesture, so a long press is not read as a tap.
+            : (canTriggerEdit ? (_) {} : null),
         onSecondaryTapUp: allowContextMenu
             ? (details) => gridState!._showCellContextMenu(
                 context,
@@ -174,6 +179,17 @@ class DataGridFieldWidget<TItem extends Object, TValue extends dynamic>
     return Semantics(
       label: definition.getFormattedValue(item) ?? '',
       selected: isCellSelectionMode ? isCurrent : null,
+      // Inline editing takes two taps, which a screen reader cannot time.
+      customSemanticsActions:
+          canTriggerEdit && editMode == GridEditMode.inline
+          ? {
+              CustomSemanticsAction(label: GridLocalizations.of(context).edit):
+                  () => gridState!.handleCellEditTrigger(
+                    item,
+                    definition.fieldName,
+                  ),
+            }
+          : null,
       child: content,
     );
   }

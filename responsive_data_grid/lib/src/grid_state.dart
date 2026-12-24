@@ -1344,17 +1344,25 @@ class ResponsiveDataGridState<TItem extends Object>
     TItem item,
     String fieldName, {
     required bool canEdit,
-    required bool mouse,
+    required bool click,
   }) {
     final cell = GridCell<TItem>(item, fieldName);
     final plain =
         !_isPrimaryModifierPressed &&
         !HardwareKeyboard.instance.isShiftPressed;
     final clickEdits =
-        mouse && canEdit && plain && widget.editMode == GridEditMode.inCell;
+        click && canEdit && plain && widget.editMode == GridEditMode.inCell;
     final second = _tappedCell == cell && plain;
     _doubleTapTimer?.cancel();
     _tappedCell = null;
+    // A click selects as any plain click does; a double tap keeps a multiple
+    // selection that holds the row.
+    if (clickEdits &&
+        (widget.selectionMode == GridSelectionMode.single ||
+            widget.selectionMode == GridSelectionMode.multiple)) {
+      _selectionAnchor = item;
+      _applySelection(<TItem>{item});
+    }
     if (clickEdits || second) {
       handleCellEditTrigger(item, fieldName);
       return;
