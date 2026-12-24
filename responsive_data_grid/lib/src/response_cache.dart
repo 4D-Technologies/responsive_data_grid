@@ -2,6 +2,7 @@ part of '../responsive_data_grid.dart';
 
 class ResponseCache<TItem extends Object> {
   final _onCleared = StreamController<void>.broadcast();
+  final _onRecomputed = StreamController<void>.broadcast();
 
   int totalCount = 0;
   Map<int, ListResponse<TItem>> pageMap = {};
@@ -73,9 +74,15 @@ class ResponseCache<TItem extends Object> {
 
   void dispose() {
     _onCleared.close();
+    _onRecomputed.close();
   }
 
   Stream<void> get onCleared => _onCleared.stream;
+
+  /// The cached pages were replaced without a load.
+  Stream<void> get onRecomputed => _onRecomputed.stream;
+
+  void notifyRecomputed() => _onRecomputed.add(null);
 
   void addPage(ListResponse<TItem> response, int pageNumber) {
     totalCount = response.totalCount;

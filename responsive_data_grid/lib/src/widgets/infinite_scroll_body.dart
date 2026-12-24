@@ -54,6 +54,7 @@ class _ResponsiveGridInfiniteScrollBodyWidgetState<TItem extends Object>
   late final PagingController<int, _GroupedInfiniteEntry<TItem>>
   _groupController;
   late final StreamSubscription<void> _onClearedSub;
+  late final StreamSubscription<void> _onRecomputedSub;
   late bool _grouped;
 
   bool get _isGrouped =>
@@ -75,7 +76,27 @@ class _ResponsiveGridInfiniteScrollBodyWidgetState<TItem extends Object>
       _rowController.refresh();
       _groupController.refresh();
     });
+    _onRecomputedSub = widget.gridState._dataCache.onRecomputed.listen(
+      (_) => _showRecomputedGroups(),
+    );
   }
+
+  /// Takes the recomputed pages where they are, so the list does not scroll
+  /// back to its top.
+  void _showRecomputedGroups() {
+    final keys = _groupController.value.keys;
+    if (keys == null) return;
+    final pages = widget.gridState._dataCache.pageMap;
+    _groupController.value = _groupController.value.copyWith(
+      pages: [for (final key in keys) _entries(pages[key]!)],
+      hasNextPage: keys.last < _pageCount(),
+    );
+  }
+
+  List<_GroupedInfiniteEntry<TItem>> _entries(ListResponse<TItem> page) => [
+    for (final group in page.groups)
+      _GroupedInfiniteEntry<TItem>(group: group, page: page),
+  ];
 
   @override
   void didUpdateWidget(
@@ -93,6 +114,7 @@ class _ResponsiveGridInfiniteScrollBodyWidgetState<TItem extends Object>
   @override
   void dispose() {
     _onClearedSub.cancel();
+    _onRecomputedSub.cancel();
     // A load still running must not write to a disposed controller.
     _rowController.cancel();
     _groupController.cancel();
@@ -142,10 +164,7 @@ class _ResponsiveGridInfiniteScrollBodyWidgetState<TItem extends Object>
           widget.gridState.widget.controller?._emit();
         }
       }
-      return [
-        for (final group in response.groups)
-          _GroupedInfiniteEntry<TItem>(group: group, page: response),
-      ];
+      return _entries(response);
     } catch (_) {
       throw const _PageLoadFailed();
     }

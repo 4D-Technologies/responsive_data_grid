@@ -676,6 +676,7 @@ class ResponsiveDataGridState<TItem extends Object>
     final startRow = rows.indexOf(anchorItem);
     if (startRow < 0) return;
 
+    var saved = false;
     _pasteInProgress = true;
     try {
       final ClipboardData? data;
@@ -809,11 +810,18 @@ class ResponsiveDataGridState<TItem extends Object>
           _setPasteError(error);
           return;
         }
-        // The host changed a row.
-        widget.controller?._emit();
+        saved = true;
+        // The host changed a row. The last save is reported below, with the
+        // new totals.
+        if (i < writes.length - 1) widget.controller?._emit();
       }
     } finally {
       _pasteInProgress = false;
+      // Once for the whole paste, including one that a later cell stopped.
+      if (saved && mounted) {
+        _recomputeClientPages();
+        widget.controller?._emit();
+      }
     }
   }
 
@@ -1833,7 +1841,13 @@ class ResponsiveDataGridState<TItem extends Object>
     });
     widget.controller?._emit();
     final errorMessage = await _invokeCommit(item, changes, l10n);
-    if (!mounted || generation != _editGeneration) return false;
+    if (!mounted) return false;
+    // The host saved, even if the editor has gone since.
+    if (errorMessage == null) _recomputeClientPages();
+    if (generation != _editGeneration) {
+      if (errorMessage == null) widget.controller?._emit();
+      return false;
+    }
     if (errorMessage != null) {
       setState(() {
         _editSaving = false;
@@ -1845,6 +1859,62 @@ class ResponsiveDataGridState<TItem extends Object>
     _finishEdit(restoreFocus: restoreFocus);
     return true;
   }
+
+  /// A client side grid computes its own totals and groups, so they are
+  /// computed again after the host saves an edit. Without groups the rows keep
+  /// their places until the next load; a grouped page takes the rows of its
+  /// new groups.
+  void _recomputeClientPages() {
+    // A load that is running, failed or due computes them itself.
+    if (widget.items == null || isLoading || loadError != null || _pagesStale) {
+      return;
+    }
+    final grouped = criteria.groupBy?.isNotEmpty ?? false;
+    setState(() {
+      for (final entry in _dataCache.pageMap.entries.toList()) {
+        final page = entry.value;
+        final fresh = _clientPage(entry.key);
+        _dataCache.addPage(
+          grouped
+              ? fresh
+              : ListResponse(
+                  totalCount: page.totalCount,
+                  items: page.items,
+                  groups: page.groups,
+                  aggregates: fresh.aggregates,
+                ),
+          entry.key,
+        );
+      }
+    });
+    if (!grouped) return;
+    // The grouped scroll list holds the pages it has shown.
+    _dataCache.notifyRecomputed();
+    // The edit can leave fewer pages of groups than the one shown. Turning
+    // back here, not with [setPage], keeps a paste's error on show.
+    final last = math.max(
+      1,
+      pagerPageCount(totalCount: _dataCache.totalCount, pageSize: _pageSize),
+    );
+    if (pageNumber <= last) return;
+    setState(() {
+      pageNumber = last;
+      criteria = criteria.copyWith(skip: () => _skipForPage(last));
+      _dataCache.addPage(_clientPage(last), last);
+    });
+    _reportedPage = last;
+    widget.onStateChanged?.call(captureState());
+  }
+
+  ListResponse<TItem> _clientPage(int pageNumber) => ListResponse.fromData(
+    data: widget.items!,
+    criteria: criteria.copyWith(
+      skip: () => _skipForPage(pageNumber),
+      take: () => _takeCount,
+    ),
+    getFieldValue: (fieldName, item) =>
+        widget.columns.firstWhere((c) => c.fieldName == fieldName).value(item),
+  );
 
   /// Saves [changes] through the host. Returns its error, or null if accepted.
   Future<String?> _invokeCommit(
@@ -2861,16 +2931,7 @@ class ResponsiveDataGridState<TItem extends Object>
 
     try {
       if (widget.items != null) {
-        response = ListResponse.fromData(
-          data: widget.items!,
-          criteria: criteria.copyWith(
-            skip: () => _skipForPage(pageNumber),
-            take: () => _takeCount,
-          ),
-          getFieldValue: (fieldName, item) => widget.columns
-              .firstWhere((c) => c.fieldName == fieldName)
-              .value(item),
-        );
+        response = _clientPage(pageNumber);
       } else if (widget.loadData != null) {
         response =
             await widget.loadData!(
