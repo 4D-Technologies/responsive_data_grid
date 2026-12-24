@@ -234,34 +234,43 @@ class ResponsiveDataGridPagedBodyWidget<TItem extends Object>
         );
       }
       if (useSticky) {
-        return LayoutBuilder(
-          builder: (context, box) => CustomScrollView(
-            key: scrollKey,
-            shrinkWrap: wrap,
-            physics: physics,
-            slivers: [
-              for (var i = 0; i < items.length; i++)
-                if (gridState.isRowSticky(items[i]))
-                  // As tall as the row is, with its detail or edit bar. A row
-                  // taller than the body scrolls within it.
-                  PinnedHeaderSliver(
-                    child: ColoredBox(
-                      color: ResponsiveDataGridTheme.of(
-                        context,
-                      ).body.background,
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(maxHeight: box.maxHeight),
-                        child: SingleChildScrollView(
-                          primary: false,
-                          child: rowFor(items[i], index: i),
-                        ),
+        return CustomScrollView(
+          key: scrollKey,
+          shrinkWrap: wrap,
+          physics: physics,
+          slivers: [
+            for (var i = 0; i < items.length; i++)
+              // A pinned header has one height, so a row showing its detail
+              // or edit bar is not pinned until it closes.
+              if (gridState.isRowSticky(items[i]) && !_isOpen(items[i]))
+                SliverPersistentHeader(
+                  pinned: true,
+                  delegate: _StickyRowHeaderDelegate(
+                    height: math.max(
+                      24 +
+                          gridState.widget
+                              .contentPaddingOf(
+                                ResponsiveDataGridTheme.of(gridState.context),
+                              )
+                              .vertical,
+                      gridState.leadingExtent(
+                        ResponsiveDataGridTheme.of(gridState.context),
                       ),
                     ),
-                  )
-                else
-                  SliverToBoxAdapter(child: rowFor(items[i], index: i)),
-            ],
-          ),
+                    background: ResponsiveDataGridTheme.of(
+                      gridState.context,
+                    ).body.background,
+                    child: rowFor(items[i], index: i),
+                  ),
+                )
+              else if (gridState.isRowSticky(items[i]))
+                SliverToBoxAdapter(
+                  key: ObjectKey(items[i]),
+                  child: _KeptInView(child: rowFor(items[i], index: i)),
+                )
+              else
+                SliverToBoxAdapter(child: rowFor(items[i], index: i)),
+          ],
         );
       }
       return ListView.separated(
@@ -288,12 +297,22 @@ class ResponsiveDataGridPagedBodyWidget<TItem extends Object>
         return ColoredBox(
           color: ResponsiveDataGridTheme.of(context).body.background,
           child: listWith(
-            physicsFor(_pageFitsViewport(items.length, constraints)),
+            // An open row is taller than the estimate, so never lock it.
+            physicsFor(
+              !items.any(_isOpen) &&
+                  _pageFitsViewport(items.length, constraints),
+            ),
           ),
         );
       },
     );
   }
+
+  /// Whether the row shows its detail or an edit bar below its cells.
+  bool _isOpen(TItem item) =>
+      (gridState.widget.detailBuilder != null &&
+          gridState.isRowExpanded(item)) ||
+      (gridState.isEditing && gridState.editingItem == item);
 
   bool get _usesFillChrome => gridState.widget.sizing == GridSizing.fill;
 
@@ -316,4 +335,66 @@ class ResponsiveDataGridPagedBodyWidget<TItem extends Object>
     if (slot <= 0) return true;
     return realCount * slot <= constraints.maxHeight + 0.5;
   }
+}
+
+class _StickyRowHeaderDelegate extends SliverPersistentHeaderDelegate {
+  final Widget child;
+  final double height;
+  final Color background;
+
+  _StickyRowHeaderDelegate({
+    required this.child,
+    required this.height,
+    required this.background,
+  });
+
+  @override
+  double get minExtent => height;
+
+  @override
+  double get maxExtent => height;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
+    return ColoredBox(color: background, child: child);
+  }
+
+  @override
+  bool shouldRebuild(covariant _StickyRowHeaderDelegate oldDelegate) {
+    return child != oldDelegate.child ||
+        height != oldDelegate.height ||
+        background != oldDelegate.background;
+  }
+}
+
+/// Scrolls back to a sticky row that stops being pinned: it was stuck at the
+/// top, and its own place may be above the viewport.
+class _KeptInView extends StatefulWidget {
+  final Widget child;
+
+  const _KeptInView({required this.child});
+
+  @override
+  State<_KeptInView> createState() => _KeptInViewState();
+}
+
+class _KeptInViewState extends State<_KeptInView> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      Scrollable.ensureVisible(
+        context,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

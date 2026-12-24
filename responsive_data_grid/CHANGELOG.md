@@ -2,7 +2,7 @@
 
 ## [3.7.1] - December 24th, 2026
 
-- Fixed: a sticky row (`isRowSticky`) was clipped when its detail was expanded or it was being edited. It is now pinned at the height of its content, and a row taller than the body scrolls within it (#190).
+- Fixed: a sticky row (`isRowSticky`) was clipped when its detail was expanded or it was being edited. A sticky row is now not pinned while its detail is open or it is being edited, and `GridSizing.fill` no longer locks scrolling on a page with such a row (#190).
 
 ## [3.7.0] - December 24th, 2026
 

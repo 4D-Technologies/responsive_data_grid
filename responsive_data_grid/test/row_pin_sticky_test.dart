@@ -191,6 +191,128 @@ void main() {
           expect(controller.isEditing, isFalse);
         });
 
+        testWidgets('keeps the in-cell edit bar within reach', (tester) async {
+          final controller = await _pumpTall(
+            tester,
+            width,
+            layoutMode,
+            editMode: GridEditMode.inCell,
+          );
+
+          controller.startEdit(const _Person(0, 'Row0'), fieldName: 'name');
+          await tester.pumpAndSettle();
+
+          expect(tester.takeException(), isNull);
+          await tester.tap(find.byKey(const ValueKey('rdg-edit-save')));
+          await tester.pumpAndSettle();
+          expect(controller.isEditing, isFalse);
+        });
+
+        testWidgets('expanded while stuck at the top stays in view', (
+          tester,
+        ) async {
+          await _pumpTall(tester, width, layoutMode, detailHeight: 80);
+          await tester.drag(
+            find.byKey(const ValueKey('rdg-body-scroll')),
+            const Offset(0, -300),
+          );
+          await tester.pumpAndSettle();
+
+          await tester.tap(
+            find.byKey(const ValueKey('rdg-detail-toggle-Row0')),
+          );
+          await tester.pumpAndSettle();
+
+          expect(find.text('detail').hitTestable(), findsOneWidget);
+        });
+
+        testWidgets('edited while stuck at the top stays in view', (
+          tester,
+        ) async {
+          final controller = await _pumpTall(tester, width, layoutMode);
+          await tester.drag(
+            find.byKey(const ValueKey('rdg-body-scroll')),
+            const Offset(0, -300),
+          );
+          await tester.pumpAndSettle();
+
+          controller.startEdit(const _Person(0, 'Row0'), fieldName: 'name');
+          await tester.pumpAndSettle();
+
+          expect(controller.isEditing, isTrue);
+          expect(
+            find.byKey(const ValueKey('rdg-edit-save')).hitTestable(),
+            findsOneWidget,
+          );
+          // Once saved it is pinned again.
+          await tester.tap(find.byKey(const ValueKey('rdg-edit-save')));
+          await tester.pumpAndSettle();
+          await tester.drag(
+            find.byKey(const ValueKey('rdg-body-scroll')),
+            const Offset(0, -300),
+          );
+          await tester.pumpAndSettle();
+          expect(find.text('Row0').hitTestable(), findsOneWidget);
+        });
+
+        testWidgets('open with another, both can be read', (tester) async {
+          await _pumpTall(
+            tester,
+            width,
+            layoutMode,
+            detailHeight: 350,
+            sticky: {0, 1},
+          );
+
+          for (final name in ['Row0', 'Row1']) {
+            final toggle = find.byKey(ValueKey('rdg-detail-toggle-$name'));
+            await tester.ensureVisible(toggle);
+            await tester.pumpAndSettle();
+            await tester.tap(toggle);
+            await tester.pumpAndSettle();
+          }
+          await tester.drag(
+            find.byKey(const ValueKey('rdg-body-scroll')),
+            const Offset(0, -300),
+          );
+          await tester.pumpAndSettle();
+
+          expect(tester.takeException(), isNull);
+          final body = find.byKey(const ValueKey('rdg-body-scroll'));
+          expect(
+            tester
+                .getBottomLeft(find.byKey(const ValueKey('detail-end')).last)
+                .dy,
+            lessThanOrEqualTo(tester.getBottomLeft(body).dy + 0.5),
+          );
+        });
+
+        testWidgets('low on a short page can be reached', (tester) async {
+          await _pumpTall(
+            tester,
+            width,
+            layoutMode,
+            detailHeight: 1000,
+            sticky: {3},
+            count: 5,
+          );
+
+          await tester.tap(
+            find.byKey(const ValueKey('rdg-detail-toggle-Row3')),
+          );
+          await tester.pumpAndSettle();
+          await tester.drag(
+            find.byKey(const ValueKey('rdg-body-scroll')),
+            const Offset(0, -2000),
+          );
+          await tester.pumpAndSettle();
+
+          expect(
+            find.byKey(const ValueKey('rdg-cell-name-Row4')).hitTestable(),
+            findsOneWidget,
+          );
+        });
+
         testWidgets('taller than the body scrolls to its end', (tester) async {
           await _pumpTall(tester, width, layoutMode, detailHeight: 1000);
 
@@ -198,7 +320,12 @@ void main() {
             find.byKey(const ValueKey('rdg-detail-toggle-Row0')),
           );
           await tester.pumpAndSettle();
-          await tester.drag(find.text('detail'), const Offset(0, -2000));
+          await tester.drag(find.text('detail'), const Offset(0, -400));
+          await tester.pumpAndSettle();
+          await tester.drag(
+            find.byKey(const ValueKey('rdg-body-scroll')),
+            const Offset(0, -450),
+          );
           await tester.pumpAndSettle();
 
           expect(tester.takeException(), isNull);
@@ -218,6 +345,9 @@ Future<ResponsiveDataGridController<_Person>> _pumpTall(
   double width,
   GridLayoutMode layoutMode, {
   double? detailHeight,
+  Set<int> sticky = const {0},
+  int count = 20,
+  GridEditMode editMode = GridEditMode.inline,
 }) async {
   tester.view.physicalSize = Size(width, 600);
   tester.view.devicePixelRatio = 1.0;
@@ -234,8 +364,8 @@ Future<ResponsiveDataGridController<_Person>> _pumpTall(
           pagingMode: PagingMode.pager,
           pageSize: 50,
           layoutMode: layoutMode,
-          isRowSticky: (row) => row.id == 0,
-          items: _people(),
+          isRowSticky: (row) => sticky.contains(row.id),
+          items: _people().take(count).toList(),
           detailBuilder: detailHeight == null
               ? null
               : (context, row) => SizedBox(
@@ -248,7 +378,8 @@ Future<ResponsiveDataGridController<_Person>> _pumpTall(
                     ],
                   ),
                 ),
-          editMode: GridEditMode.inline,
+          editMode: editMode,
+          onCellCommit: (row, field, value) => null,
           onRowEdit: (row, values) => null,
           columns: [
             StringColumn<_Person>(
