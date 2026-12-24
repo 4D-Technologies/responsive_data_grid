@@ -388,8 +388,10 @@ class _KeptInViewState extends State<_KeptInView> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      Scrollable.ensureVisible(
-        context,
+      // Only the body moves: walking every ancestor would also pull a fixed
+      // grid back to its first column.
+      Scrollable.of(context, axis: Axis.vertical).position.ensureVisible(
+        context.findRenderObject()!,
         alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
       );
     });

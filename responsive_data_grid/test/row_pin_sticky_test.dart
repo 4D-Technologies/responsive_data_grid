@@ -338,6 +338,66 @@ void main() {
       });
     }
   }
+
+  testWidgets('opening a sticky row keeps the columns where they were', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final controller = ResponsiveDataGridController<_Person>();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ResponsiveDataGrid<_Person>.clientSide(
+            controller: controller,
+            sizing: GridSizing.fill,
+            pagingMode: PagingMode.pager,
+            layoutMode: GridLayoutMode.fixed,
+            isRowSticky: (row) => row.id == 0,
+            items: _people(),
+            detailBuilder: (context, row) => const Text('detail'),
+            editMode: GridEditMode.inCell,
+            onCellCommit: (row, field, value) => null,
+            columns: [
+              for (var i = 0; i < 6; i++)
+                StringColumn<_Person>(
+                  fieldName: 'f$i',
+                  header: ColumnHeader(text: 'F$i'),
+                  value: (row) => row.name,
+                  editable: true,
+                  width: 200,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // Looked up each time: the grid may replace the position.
+    ScrollPosition horizontal() => tester
+        .stateList<ScrollableState>(find.byType(Scrollable))
+        .map((state) => state.position)
+        .firstWhere(
+          (position) =>
+              position.axis == Axis.horizontal && position.maxScrollExtent > 0,
+        );
+    horizontal().jumpTo(500);
+    await tester.pumpAndSettle();
+
+    controller.startEdit(const _Person(0, 'Row0'), fieldName: 'f3');
+    await tester.pumpAndSettle();
+    expect(horizontal().pixels, 500);
+
+    controller.cancelEdit();
+    await tester.pumpAndSettle();
+    horizontal().jumpTo(20);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('rdg-detail-toggle-Row0')));
+    await tester.pumpAndSettle();
+    expect(horizontal().pixels, 20);
+  });
 }
 
 Future<ResponsiveDataGridController<_Person>> _pumpTall(
