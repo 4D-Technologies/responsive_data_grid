@@ -27,6 +27,14 @@ Future<void> edit(
   await tester.pumpAndSettle();
 }
 
+/// The scrollables that have somewhere to go sideways.
+Iterable<ScrollableState> sideways(WidgetTester tester) => tester
+    .stateList<ScrollableState>(find.byType(Scrollable))
+    .where(
+      (s) =>
+          s.position.axis == Axis.horizontal && s.position.maxScrollExtent > 0,
+    );
+
 void main() {
   for (final width in const [390.0, 1280.0]) {
     testWidgets('selects, charts and lays out both modes at $width', (
@@ -46,6 +54,7 @@ void main() {
         tester.getCenter(find.text('Title')).dy,
       );
       expect(tester.getRect(find.text('Hours')).right, lessThan(width));
+      expect(sideways(tester), isEmpty);
       expect(find.text('Id'), width < 576 ? findsNothing : findsOneWidget);
 
       await tester.tap(find.text('Fixed'));
@@ -55,14 +64,7 @@ void main() {
         tester.getCenter(find.text('Title')).dy,
       );
       // Only the phone's columns are wider than the screen.
-      final scrolls = tester
-          .stateList<ScrollableState>(find.byType(Scrollable))
-          .where(
-            (s) =>
-                s.position.axis == Axis.horizontal &&
-                s.position.maxScrollExtent > 0,
-          );
-      expect(scrolls, width < 576 ? isNotEmpty : isEmpty);
+      expect(sideways(tester), width < 576 ? isNotEmpty : isEmpty);
       expect(grid.items, hasLength(12));
       expect(tester.takeException(), isNull);
     });
