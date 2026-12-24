@@ -10,7 +10,7 @@ flutter run --dart-define=DEMO_SCREEN=paged-fill-tab
 
 `DEMO_SCREEN` values:
 
-- Overview: `kitchen-sink`
+- Overview: `kitchen-sink`, `theme`, `work`
 - Data: `server-side`, `load-error`, `empty`
 - Paging: `paging-none`, `paging-auto`
 - Height: `paged-fill-tab`, `paged-fill-tall`, `paged-fill-sparse`, `paged-fill-unbounded`, `paged-fill-groups`, `infinite-bounds`, `infinite-unbounded`, `shrink-wrap`

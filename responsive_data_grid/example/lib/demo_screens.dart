@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:responsive_data_grid/responsive_data_grid.dart';
 
 import 'demo_data.dart';
+import 'work_screen.dart';
 
 class DemoEntry {
   final String id;
@@ -35,6 +36,13 @@ final demoEntries = <DemoEntry>[
     title: 'Theme override',
     subtitle: 'Kendo-like default vs host tokens (no rules, 16/14, zebra)',
     builder: (context) => const ThemeOverrideScreen(),
+  ),
+  DemoEntry(
+    id: 'work',
+    section: 'Overview',
+    title: 'Select, edit and print',
+    subtitle: 'Context menu, copy and paste, chart data and printing',
+    builder: (context) => const WorkScreen(),
   ),
   DemoEntry(
     id: 'server-side',
