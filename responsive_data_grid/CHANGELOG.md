@@ -3,6 +3,7 @@
 ## [3.7.2] - December 24th, 2026
 
 - Fixed: in a `clientSide` grid, footer totals and groups kept their old values after an accepted edit or paste, and a row edited into a new group disappeared. They are now computed again. Rows are not sorted or filtered again until the next sort, filter or page (#193).
+- Requires `client_filtering` ^0.0.31, so clearing the last value of an averaged column no longer throws.
 
 ## [3.7.1] - December 24th, 2026
 
