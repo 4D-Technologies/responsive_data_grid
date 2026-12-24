@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:client_filtering/client_filtering.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:responsive_data_grid/responsive_data_grid.dart';
@@ -81,13 +83,19 @@ class _WorkScreenState extends State<WorkScreen> {
   }
 
   String? _commit(Task task, String fieldName, dynamic value) {
+    // A cleared editor or an empty pasted cell arrives as null or ''.
     switch (fieldName) {
       case 'title':
-        task.title = value as String;
+        if (value is! String || value.trim().isEmpty) return 'Enter a title';
+        task.title = value;
       case 'hours':
-        task.hours = value as int;
+        if (value is! int || value < 0 || value > 24) {
+          return 'Enter 0 to 24 hours';
+        }
+        task.hours = value;
       case 'done':
-        task.done = value as bool;
+        if (value is! bool) return 'Choose yes or no';
+        task.done = value;
     }
     return null;
   }
@@ -157,6 +165,7 @@ class _HoursChart extends StatelessWidget {
     final rows = view?.items ?? const <Task>[];
     final selected = view?.selectedItems ?? const <Task>{};
     final colors = Theme.of(context).colorScheme;
+    final tallest = rows.fold(1, (most, task) => math.max(most, task.hours));
     return Column(
       children: [
         Text('Hours on this page, ${selected.length} selected'),
@@ -166,12 +175,14 @@ class _HoursChart extends StatelessWidget {
             children: [
               for (final task in rows)
                 Expanded(
-                  child: Container(
-                    height: task.hours * 7,
-                    margin: const EdgeInsets.symmetric(horizontal: 2),
-                    color: selected.contains(task)
-                        ? colors.tertiary
-                        : colors.primary,
+                  child: FractionallySizedBox(
+                    heightFactor: task.hours / tallest,
+                    child: Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 2),
+                      color: selected.contains(task)
+                          ? colors.tertiary
+                          : colors.primary,
+                    ),
                   ),
                 ),
             ],
