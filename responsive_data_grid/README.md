@@ -156,7 +156,7 @@ When the full pager does not fit, as on a phone, it keeps previous, next, the ra
 
 Grouped pager bodies pin the current group header while its rows scroll. Infinite scroll keeps group headers, nested groups, and group footers. Client-side grouped infinite scroll pages **groups**, not raw rows. A server `loadData` should return the same shape: `ListResponse.groups` for the requested `skip`/`take` of groups.
 
-Row pin, sticky rows, and row reorder apply to the ungrouped pager only.
+Row pin, sticky rows, and row reorder apply to the ungrouped pager only. A sticky row is pinned at the height of its content, detail and edit bar included, and one taller than the grid body scrolls within it.
 
 ## Selection
 

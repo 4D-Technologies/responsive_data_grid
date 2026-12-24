@@ -166,4 +166,110 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Row0'), findsOneWidget);
   });
+
+  for (final layoutMode in GridLayoutMode.values) {
+    for (final width in [390.0, 1280.0]) {
+      group('a sticky row in ${layoutMode.name} at $width', () {
+        testWidgets('shows its whole detail', (tester) async {
+          await _pumpTall(tester, width, layoutMode, detailHeight: 80);
+
+          await tester.tap(
+            find.byKey(const ValueKey('rdg-detail-toggle-Row0')),
+          );
+          await tester.pumpAndSettle();
+
+          expect(tester.takeException(), isNull);
+          expect(find.text('detail').hitTestable(), findsOneWidget);
+          expect(
+            tester.getBottomLeft(find.text('detail')).dy,
+            lessThanOrEqualTo(tester.getTopLeft(find.text('Row1')).dy),
+          );
+        });
+
+        testWidgets('keeps the edit bar within reach', (tester) async {
+          final controller = await _pumpTall(tester, width, layoutMode);
+
+          controller.startEdit(const _Person(0, 'Row0'), fieldName: 'name');
+          await tester.pumpAndSettle();
+
+          expect(tester.takeException(), isNull);
+          await tester.tap(find.byKey(const ValueKey('rdg-edit-save')));
+          await tester.pumpAndSettle();
+          expect(controller.isEditing, isFalse);
+        });
+
+        testWidgets('taller than the body scrolls to its end', (tester) async {
+          await _pumpTall(tester, width, layoutMode, detailHeight: 1000);
+
+          await tester.tap(
+            find.byKey(const ValueKey('rdg-detail-toggle-Row0')),
+          );
+          await tester.pumpAndSettle();
+          await tester.drag(find.text('detail'), const Offset(0, -2000));
+          await tester.pumpAndSettle();
+
+          expect(tester.takeException(), isNull);
+          final body = find.byKey(const ValueKey('rdg-body-scroll'));
+          expect(
+            tester.getBottomLeft(find.byKey(const ValueKey('detail-end'))).dy,
+            lessThanOrEqualTo(tester.getBottomLeft(body).dy + 0.5),
+          );
+        });
+      });
+    }
+  }
+}
+
+Future<ResponsiveDataGridController<_Person>> _pumpTall(
+  WidgetTester tester,
+  double width,
+  GridLayoutMode layoutMode, {
+  double? detailHeight,
+}) async {
+  tester.view.physicalSize = Size(width, 600);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+
+  final controller = ResponsiveDataGridController<_Person>();
+  await tester.pumpWidget(
+    MaterialApp(
+      home: Scaffold(
+        body: ResponsiveDataGrid<_Person>.clientSide(
+          controller: controller,
+          sizing: GridSizing.fill,
+          pagingMode: PagingMode.pager,
+          pageSize: 50,
+          layoutMode: layoutMode,
+          isRowSticky: (row) => row.id == 0,
+          items: _people(),
+          detailBuilder: detailHeight == null
+              ? null
+              : (context, row) => SizedBox(
+                  height: detailHeight,
+                  child: const Column(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text('detail'),
+                      SizedBox(key: ValueKey('detail-end'), height: 4),
+                    ],
+                  ),
+                ),
+          editMode: GridEditMode.inline,
+          onRowEdit: (row, values) => null,
+          columns: [
+            StringColumn<_Person>(
+              fieldName: 'name',
+              header: const ColumnHeader(text: 'Name'),
+              value: (row) => row.name,
+              editable: true,
+              xsCols: 12,
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return controller;
 }

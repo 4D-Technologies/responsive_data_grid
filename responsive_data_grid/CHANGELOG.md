@@ -1,5 +1,9 @@
 # Change Log
 
+## [3.7.1] - December 24th, 2026
+
+- Fixed: a sticky row (`isRowSticky`) was clipped when its detail was expanded or it was being edited. It is now pinned at the height of its content, and a row taller than the body scrolls within it (#190).
+
 ## [3.7.0] - December 24th, 2026
 
 - **Changed:** editing gestures now match Kendo. In `inCell` mode one mouse click on an editable cell starts editing (touch still takes a double tap), and a click that edits does not call `itemTapped`. A long press no longer starts an edit; it only opens the context menu when `allowContextMenu` is on. A screen reader's activation starts an in-cell edit, and `inline` cells offer it an Edit action (#188).

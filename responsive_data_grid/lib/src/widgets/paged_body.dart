@@ -234,36 +234,32 @@ class ResponsiveDataGridPagedBodyWidget<TItem extends Object>
         );
       }
       if (useSticky) {
-        return CustomScrollView(
-          key: scrollKey,
-          shrinkWrap: wrap,
-          physics: physics,
-          slivers: [
-            for (var i = 0; i < items.length; i++)
-              if (gridState.isRowSticky(items[i]))
-                SliverPersistentHeader(
-                  pinned: true,
-                  delegate: _StickyRowHeaderDelegate(
-                    height: math.max(
-                      24 +
-                          gridState.widget
-                              .contentPaddingOf(
-                                ResponsiveDataGridTheme.of(gridState.context),
-                              )
-                              .vertical,
-                      gridState.leadingExtent(
-                        ResponsiveDataGridTheme.of(gridState.context),
+        return LayoutBuilder(
+          builder: (context, box) => CustomScrollView(
+            key: scrollKey,
+            shrinkWrap: wrap,
+            physics: physics,
+            slivers: [
+              for (var i = 0; i < items.length; i++)
+                if (gridState.isRowSticky(items[i]))
+                  // As tall as the row is, with its detail or edit bar. A row
+                  // taller than the body scrolls within it.
+                  PinnedHeaderSliver(
+                    child: ColoredBox(
+                      color: ResponsiveDataGridTheme.of(context).body.background,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(maxHeight: box.maxHeight),
+                        child: SingleChildScrollView(
+                          primary: false,
+                          child: rowFor(items[i], index: i),
+                        ),
                       ),
                     ),
-                    background: ResponsiveDataGridTheme.of(
-                      gridState.context,
-                    ).body.background,
-                    child: rowFor(items[i], index: i),
-                  ),
-                )
-              else
-                SliverToBoxAdapter(child: rowFor(items[i], index: i)),
-          ],
+                  )
+                else
+                  SliverToBoxAdapter(child: rowFor(items[i], index: i)),
+            ],
+          ),
         );
       }
       return ListView.separated(
@@ -317,39 +313,5 @@ class ResponsiveDataGridPagedBodyWidget<TItem extends Object>
     final slot = _fillSlot;
     if (slot <= 0) return true;
     return realCount * slot <= constraints.maxHeight + 0.5;
-  }
-}
-
-class _StickyRowHeaderDelegate extends SliverPersistentHeaderDelegate {
-  final Widget child;
-  final double height;
-  final Color background;
-
-  _StickyRowHeaderDelegate({
-    required this.child,
-    required this.height,
-    required this.background,
-  });
-
-  @override
-  double get minExtent => height;
-
-  @override
-  double get maxExtent => height;
-
-  @override
-  Widget build(
-    BuildContext context,
-    double shrinkOffset,
-    bool overlapsContent,
-  ) {
-    return ColoredBox(color: background, child: child);
-  }
-
-  @override
-  bool shouldRebuild(covariant _StickyRowHeaderDelegate oldDelegate) {
-    return child != oldDelegate.child ||
-        height != oldDelegate.height ||
-        background != oldDelegate.background;
   }
 }
