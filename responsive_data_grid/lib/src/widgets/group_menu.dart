@@ -51,7 +51,7 @@ class GroupMenu<TItem extends Object> extends DropDownViewWidget {
                       close(context);
                       gridState.updateGroup(group);
                     },
-                    icon: const Icon(Icons.check),
+                    icon: Icon(menu.icons.apply),
                   ),
                 ),
                 Padding(
@@ -59,6 +59,7 @@ class GroupMenu<TItem extends Object> extends DropDownViewWidget {
                   child: TextButton.icon(
                     style: TextButton.styleFrom(
                       foregroundColor: menu.itemForeground,
+                      iconSize: menu.icons.size,
                       alignment: Alignment.centerLeft,
                     ),
                     label: Text(GridLocalizations.of(context).clearAll),
@@ -67,16 +68,14 @@ class GroupMenu<TItem extends Object> extends DropDownViewWidget {
                       close(context);
                       gridState.updateGroup(group);
                     },
-                    icon: Icon(
-                      Icons.clear_all,
-                      color: menu.itemIconColor,
-                    ),
+                    icon: Icon(menu.icons.clear, color: menu.itemIconColor),
                   ),
                 ),
                 Divider(height: menu.dividerHeight, color: menu.dividerColor),
                 TextButton.icon(
                   style: TextButton.styleFrom(
                     foregroundColor: menu.destructiveForeground,
+                    iconSize: menu.icons.size,
                     alignment: Alignment.centerLeft,
                   ),
                   label: Text(GridLocalizations.of(context).removeGroup),
@@ -85,7 +84,7 @@ class GroupMenu<TItem extends Object> extends DropDownViewWidget {
                     removeGroup(group);
                   },
                   icon: Icon(
-                    Icons.delete,
+                    menu.icons.remove,
                     color: menu.destructiveForeground,
                   ),
                 ),

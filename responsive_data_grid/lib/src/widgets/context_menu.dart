@@ -124,6 +124,15 @@ Widget _withContextMenuHost({
   return result;
 }
 
+/// A menu item's text, set off from its icon.
+Widget _menuLabel(String text) => Align(
+  alignment: AlignmentDirectional.centerStart,
+  child: Padding(
+    padding: const EdgeInsetsDirectional.only(start: 4),
+    child: Text(text, overflow: TextOverflow.ellipsis),
+  ),
+);
+
 class _GridContextMenu extends StatelessWidget {
   final List<GridContextMenuItem> items;
   final String semanticLabel;
@@ -165,15 +174,13 @@ class _GridContextMenu extends StatelessWidget {
         foregroundColor: foreground,
         alignment: Alignment.centerLeft,
         padding: menu.itemPadding,
+        iconSize: menu.icons.size,
         shape: const RoundedRectangleBorder(),
         minimumSize: Size(double.infinity, menu.itemMinHeight),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       );
       final onPressed = item.onPressed == null ? null : () => onSelect(item);
-      final label = Align(
-        alignment: Alignment.centerLeft,
-        child: Text(item.label, overflow: TextOverflow.ellipsis),
-      );
+      final label = _menuLabel(item.label);
       final autofocus = index == firstEnabledIndex;
       if (item.icon == null) {
         return TextButton(
@@ -196,11 +203,14 @@ class _GridContextMenu extends StatelessWidget {
       key: const ValueKey('rdg-context-menu'),
       color: panelColor,
       elevation: menu.elevation,
-      type: MaterialType.card,
+      // A sheet's panel is square: card corners would notch the sheet.
+      type: width == null ? MaterialType.canvas : MaterialType.card,
       child: ConstrainedBox(
         constraints: BoxConstraints(maxHeight: cap),
         child: SingleChildScrollView(
           primary: false,
+          // Only a sheet, which has no width, needs room under its corners.
+          padding: EdgeInsets.only(top: width == null ? _sheetPadding : 0),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -282,6 +292,9 @@ class _ContextMenuPositionDelegate extends SingleChildLayoutDelegate {
       anchor != oldDelegate.anchor || padding != oldDelegate.padding;
 }
 
+/// The space under a sheet's content where there is no system inset.
+const _sheetPadding = 8.0;
+
 Future<void> _showGridBottomSheet({
   required BuildContext context,
   required ThemeData theme,
@@ -303,6 +316,13 @@ Future<void> _showGridBottomSheet({
       120.0,
       (MediaQuery.sizeOf(sheetContext).height - keyboard) * 0.85,
     );
+    // The iOS home indicator needs less than its whole inset; an Android
+    // navigation bar has buttons and keeps all of it.
+    final inset = MediaQuery.paddingOf(sheetContext).bottom;
+    final bottom = math.max(
+      _sheetPadding,
+      theme.platform == TargetPlatform.iOS ? math.min(inset, 12.0) : inset,
+    );
     return _withContextMenuHost(
       context: sheetContext,
       theme: theme,
@@ -311,12 +331,22 @@ Future<void> _showGridBottomSheet({
         padding: EdgeInsets.only(bottom: keyboard),
         child: SafeArea(
           top: false,
-          // The sheet draws the shadow; the panel's own would leave a seam
-          // above the home indicator.
-          child: ClipRect(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: maxHeight),
-              child: builder(sheetContext, maxHeight),
+          bottom: false,
+          child: Padding(
+            padding: EdgeInsets.only(bottom: bottom),
+            // The sheet draws the shadow; the panel's own would leave a seam
+            // inside the padding.
+            child: ClipRect(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: maxHeight),
+                child: MediaQuery.removePadding(
+                  context: sheetContext,
+                  removeBottom: true,
+                  child: Builder(
+                    builder: (context) => builder(context, maxHeight),
+                  ),
+                ),
+              ),
             ),
           ),
         ),

@@ -351,7 +351,11 @@ class GridBodyTheme {
       dragIconSize: _lerpDouble(a.dragIconSize, b.dragIconSize, t),
       expandExtent: _lerpDouble(a.expandExtent, b.expandExtent, t),
       expandIconSize: _lerpDouble(a.expandIconSize, b.expandIconSize, t),
-      detailPadding: EdgeInsetsGeometry.lerp(a.detailPadding, b.detailPadding, t)!,
+      detailPadding: EdgeInsetsGeometry.lerp(
+        a.detailPadding,
+        b.detailPadding,
+        t,
+      )!,
       expandAnimationDuration: Duration(
         milliseconds:
             (a.expandAnimationDuration.inMilliseconds +
@@ -738,6 +742,60 @@ class GridGroupPanelTheme {
   }
 }
 
+/// The icons of the column, group and context menus.
+class GridMenuIcons {
+  final IconData copy;
+  final IconData copyRow;
+  final IconData copySelection;
+  final IconData paste;
+  final IconData edit;
+  final IconData pin;
+  final IconData hide;
+  final IconData autosize;
+  final IconData group;
+  final IconData ungroup;
+  final IconData clear;
+  final IconData apply;
+  final IconData remove;
+  final double size;
+
+  /// Material icons.
+  const GridMenuIcons({
+    this.copy = Icons.content_copy_rounded,
+    this.copyRow = Icons.table_rows_outlined,
+    this.copySelection = Icons.checklist_rounded,
+    this.paste = Icons.content_paste_rounded,
+    this.edit = Icons.edit_outlined,
+    this.pin = Icons.push_pin_outlined,
+    this.hide = Icons.visibility_off_outlined,
+    this.autosize = Icons.swap_horiz_rounded,
+    this.group = Icons.account_tree_outlined,
+    this.ungroup = Icons.link_off_rounded,
+    this.clear = Icons.close_rounded,
+    this.apply = Icons.check_rounded,
+    this.remove = Icons.delete_outline_rounded,
+    this.size = 22,
+  });
+
+  /// Cupertino icons, for a Cupertino host.
+  const GridMenuIcons.cupertino()
+    : this(
+        copy: cupertino.CupertinoIcons.doc_on_doc,
+        copyRow: cupertino.CupertinoIcons.rectangle_grid_1x2,
+        copySelection: cupertino.CupertinoIcons.checkmark_square,
+        paste: cupertino.CupertinoIcons.doc_on_clipboard,
+        edit: cupertino.CupertinoIcons.pencil,
+        pin: cupertino.CupertinoIcons.pin,
+        hide: cupertino.CupertinoIcons.eye_slash,
+        autosize: cupertino.CupertinoIcons.arrow_left_right,
+        group: cupertino.CupertinoIcons.square_stack_3d_up,
+        ungroup: cupertino.CupertinoIcons.square_stack_3d_up_slash,
+        clear: cupertino.CupertinoIcons.clear,
+        apply: cupertino.CupertinoIcons.checkmark_alt,
+        remove: cupertino.CupertinoIcons.trash,
+      );
+}
+
 /// Column menu, group menu, aggregate chooser, and dropdown overlay.
 class GridMenuTheme {
   final Color sectionBackground;
@@ -756,6 +814,7 @@ class GridMenuTheme {
   final EdgeInsets footerPadding;
   final EdgeInsets filterInset;
   final Offset alignmentOffset;
+  final GridMenuIcons icons;
 
   const GridMenuTheme({
     required this.sectionBackground,
@@ -774,6 +833,7 @@ class GridMenuTheme {
     required this.footerPadding,
     required this.filterInset,
     required this.alignmentOffset,
+    this.icons = const GridMenuIcons(),
   });
 
   GridMenuTheme copyWith({
@@ -793,6 +853,7 @@ class GridMenuTheme {
     EdgeInsets? footerPadding,
     EdgeInsets? filterInset,
     Offset? alignmentOffset,
+    GridMenuIcons? icons,
   }) {
     return GridMenuTheme(
       sectionBackground: sectionBackground ?? this.sectionBackground,
@@ -812,6 +873,7 @@ class GridMenuTheme {
       footerPadding: footerPadding ?? this.footerPadding,
       filterInset: filterInset ?? this.filterInset,
       alignmentOffset: alignmentOffset ?? this.alignmentOffset,
+      icons: icons ?? this.icons,
     );
   }
 
@@ -845,6 +907,7 @@ class GridMenuTheme {
       footerPadding: EdgeInsets.lerp(a.footerPadding, b.footerPadding, t)!,
       filterInset: EdgeInsets.lerp(a.filterInset, b.filterInset, t)!,
       alignmentOffset: Offset.lerp(a.alignmentOffset, b.alignmentOffset, t)!,
+      icons: t < 0.5 ? a.icons : b.icons,
     );
   }
 }
@@ -884,11 +947,7 @@ class ResponsiveDataGridTheme extends ThemeExtension<ResponsiveDataGridTheme> {
     final scheme = theme.colorScheme;
     final divider = theme.dividerTheme;
     final headerBg = scheme.surfaceContainerLow;
-    final headerFg = _contrastingForeground(
-      headerBg,
-      scheme,
-      scheme.onSurface,
-    );
+    final headerFg = _contrastingForeground(headerBg, scheme, scheme.onSurface);
     final headerStyle =
         theme.textTheme.titleSmall?.copyWith(
           color: headerFg,
@@ -1018,7 +1077,11 @@ class ResponsiveDataGridTheme extends ThemeExtension<ResponsiveDataGridTheme> {
               color: titleFg,
               fontWeight: FontWeight.w600,
             ) ??
-            TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: titleFg),
+            TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: titleFg,
+            ),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         iconSize: 20,
         actionExtent: 32,
@@ -1069,9 +1132,9 @@ class ResponsiveDataGridTheme extends ThemeExtension<ResponsiveDataGridTheme> {
       ),
       menu: GridMenuTheme(
         sectionBackground: menuSection,
-        sectionPadding: const EdgeInsets.all(8),
+        sectionPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         sectionTextStyle: sectionStyle,
-        itemPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        itemPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         itemMinHeight: 40,
         itemForeground: scheme.onSurface,
         itemIconColor: scheme.onSurfaceVariant,
@@ -1138,16 +1201,8 @@ class ResponsiveDataGridTheme extends ThemeExtension<ResponsiveDataGridTheme> {
       color: bodyFg,
       fontSize: 14,
     );
-    final groupHeaderFg = _contrastingForeground(
-      groupHeaderBg,
-      scheme,
-      bodyFg,
-    );
-    final groupFooterFg = _contrastingForeground(
-      groupFooterBg,
-      scheme,
-      bodyFg,
-    );
+    final groupHeaderFg = _contrastingForeground(groupHeaderBg, scheme, bodyFg);
+    final groupFooterFg = _contrastingForeground(groupFooterBg, scheme, bodyFg);
     final chooserFg = _contrastingForeground(groupFooterBg, scheme, bodyFg);
     final footerStyle = bodyStyle.copyWith(fontSize: 12, color: headerFg);
 
@@ -1275,10 +1330,11 @@ class ResponsiveDataGridTheme extends ThemeExtension<ResponsiveDataGridTheme> {
         iconSize: 18,
       ),
       menu: GridMenuTheme(
+        icons: const GridMenuIcons.cupertino(),
         sectionBackground: groupHeaderBg,
-        sectionPadding: const EdgeInsets.all(8),
+        sectionPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         sectionTextStyle: bodyStyle.copyWith(fontSize: 12, color: bodyFg),
-        itemPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        itemPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         itemMinHeight: 40,
         itemForeground: bodyFg,
         itemIconColor: bodyFg.withValues(alpha: 0.72),

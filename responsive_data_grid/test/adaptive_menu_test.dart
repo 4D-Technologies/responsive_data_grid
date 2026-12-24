@@ -1,4 +1,6 @@
 import 'package:client_filtering/client_filtering.dart';
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoIcons, CupertinoThemeData;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:responsive_data_grid/responsive_data_grid.dart';
@@ -12,6 +14,7 @@ Future<void> _pump(
   GridLayoutMode layoutMode = GridLayoutMode.fixed,
   double breakpoint = 576,
   bool grouped = false,
+  bool filtered = false,
 }) async {
   tester.view.physicalSize = Size(width, 800);
   tester.view.devicePixelRatio = 1;
@@ -41,7 +44,11 @@ Future<void> _pump(
           columns: [
             StringColumn(
               fieldName: 'name',
-              header: ColumnHeader(text: 'Name', showOrderBy: true),
+              header: ColumnHeader(
+                text: 'Name',
+                showOrderBy: true,
+                showFilter: filtered,
+              ),
               value: (item) => item,
               xsCols: 12,
             ),
@@ -70,7 +77,7 @@ void main() {
       expect(find.byType(BottomSheet), findsOneWidget);
       expect(panel.left, 0);
       expect(panel.width, 390);
-      expect(panel.bottom, 800);
+      expect(panel.bottom, 792);
     });
   }
 
@@ -114,6 +121,29 @@ void main() {
     );
   });
 
+  for (final mode in GridLayoutMode.values) {
+    testWidgets('${mode.name}: a filter applied from the sheet narrows rows', (
+      tester,
+    ) async {
+      await _pump(tester, width: 390, layoutMode: mode, filtered: true);
+      await _openMenu(tester);
+
+      await tester.tap(find.byType(DropdownButtonFormField<Logic?>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(Logic.contains.toString()).last);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField), 'a');
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text(LocalizedMessages.apply));
+      await tester.tap(find.text(LocalizedMessages.apply));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(find.text('a'), findsOneWidget);
+      expect(find.text('b'), findsNothing);
+    });
+  }
+
   testWidgets('the sheet stays above the keyboard', (tester) async {
     await _pump(tester, width: 390);
     await _openMenu(tester);
@@ -122,9 +152,38 @@ void main() {
     await tester.pumpAndSettle();
 
     final panel = tester.getRect(find.byKey(_sheet));
-    expect(panel.bottom, 500);
+    expect(panel.bottom, 492);
     expect(panel.top, greaterThanOrEqualTo(0));
     expect(tester.takeException(), isNull);
+  });
+
+  // An iPhone's home indicator needs less than its inset; Android's buttons
+  // need all of it.
+  for (final (platform, inset, gap) in [
+    (TargetPlatform.iOS, 34.0, 12.0),
+    (TargetPlatform.iOS, 0.0, 8.0),
+    (TargetPlatform.android, 48.0, 48.0),
+  ]) {
+    testWidgets(
+      '${platform.name}: a sheet over a $inset inset ends $gap from the bottom',
+      (tester) async {
+        tester.view.padding = FakeViewPadding(bottom: inset);
+        await _pump(tester, width: 390);
+        await _openMenu(tester);
+
+        expect(tester.getRect(find.byKey(_sheet)).bottom, 800 - gap);
+      },
+      variant: TargetPlatformVariant.only(platform),
+    );
+  }
+
+  test('a Cupertino host gets Cupertino menu icons', () {
+    final icons = ResponsiveDataGridTheme.fromCupertino(
+      const CupertinoThemeData(),
+    ).menu.icons;
+
+    expect(icons.copy, CupertinoIcons.doc_on_doc);
+    expect(const GridMenuIcons().copy, Icons.content_copy_rounded);
   });
 
   testWidgets('removing the grid closes its sheet', (tester) async {

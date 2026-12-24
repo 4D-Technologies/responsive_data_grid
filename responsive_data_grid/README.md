@@ -303,7 +303,7 @@ Header titles are centred in the space beside the sort and menu buttons. `Column
 
 ## Small screens
 
-On screens narrower than 576 (Bootstrap's `sm`) the column menu and group menu open as a bottom sheet across the screen, with the filter above the keyboard. Wider screens open them beside their button. `menuSheetBreakpoint` changes the width, and 0 always anchors the menu. A narrow pager keeps previous, next, the range and the page size.
+On screens narrower than 576 (Bootstrap's `sm`) the column menu and group menu open as a bottom sheet across the screen, with the filter above the keyboard. Wider screens open them beside their button. `menuSheetBreakpoint` changes the width, and 0 always anchors the menu. The menu icons are `GridMenuTheme.icons`: Material by default, Cupertino in `ResponsiveDataGridTheme.fromCupertino`. A narrow pager keeps previous, next, the range and the page size.
 
 `ColumnHeader(showMenu: false)` hides the column menu button, which leaves more room for the title on narrow columns. Menu filters go with it, so pair it with `FilterableMode.row` when the column still needs filtering.
 
