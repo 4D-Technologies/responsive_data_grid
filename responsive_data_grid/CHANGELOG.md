@@ -1,5 +1,9 @@
 # Change Log
 
+## [3.7.0] - December 24th, 2026
+
+- **Changed:** editing gestures now match Kendo. In `inCell` mode one mouse click on an editable cell starts editing (touch still takes a double tap), and a click that edits does not call `itemTapped`. A long press no longer starts an edit; it only opens the context menu when `allowContextMenu` is on (#188).
+
 ## [3.6.1] - December 22nd, 2026
 
 - Fixed: the selection checkbox, row expander and reorder handle were squeezed when the cells were shorter than they are, as with text-only columns on web and desktop. Rows of a grid with these controls are now at least as tall as them, 32px by default (#186).

@@ -144,11 +144,12 @@ class DataGridFieldWidget<TItem extends Object, TValue extends dynamic>
         behavior: HitTestBehavior.opaque,
         // Not onDoubleTap, which would hold every tap back until it had
         // waited for a second one.
-        onTap: selectionMode != GridSelectionMode.none || canTriggerEdit
-            ? () => gridState!.handleCellPress(
+        onTapUp: selectionMode != GridSelectionMode.none || canTriggerEdit
+            ? (details) => gridState!.handleCellPress(
                 item,
                 definition.fieldName,
                 canEdit: canTriggerEdit,
+                mouse: details.kind == PointerDeviceKind.mouse,
               )
             : null,
         onLongPressStart: allowContextMenu
@@ -158,12 +159,7 @@ class DataGridFieldWidget<TItem extends Object, TValue extends dynamic>
                 definition,
                 globalPosition: details.globalPosition,
               )
-            : (canTriggerEdit
-                  ? (_) => gridState!.handleCellEditTrigger(
-                      item,
-                      definition.fieldName,
-                    )
-                  : null),
+            : null,
         onSecondaryTapUp: allowContextMenu
             ? (details) => gridState!._showCellContextMenu(
                 context,

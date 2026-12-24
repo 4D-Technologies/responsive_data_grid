@@ -1337,17 +1337,25 @@ class ResponsiveDataGridState<TItem extends Object>
     if (!isEditingRow(item)) widget.itemTapped?.call(item);
   }
 
-  /// A press on a cell. The first one acts at once, so that Shift and Ctrl
+  /// A press on a cell. A mouse click starts an in-cell edit at once, as in
+  /// Kendo. Otherwise the first press acts at once, so that Shift and Ctrl
   /// are read while they are held; a second one in time starts an edit.
-  void handleCellPress(TItem item, String fieldName, {required bool canEdit}) {
+  void handleCellPress(
+    TItem item,
+    String fieldName, {
+    required bool canEdit,
+    required bool mouse,
+  }) {
     final cell = GridCell<TItem>(item, fieldName);
-    final second =
-        _tappedCell == cell &&
+    final plain =
         !_isPrimaryModifierPressed &&
         !HardwareKeyboard.instance.isShiftPressed;
+    final clickEdits =
+        mouse && canEdit && plain && widget.editMode == GridEditMode.inCell;
+    final second = _tappedCell == cell && plain;
     _doubleTapTimer?.cancel();
     _tappedCell = null;
-    if (second) {
+    if (clickEdits || second) {
       handleCellEditTrigger(item, fieldName);
       return;
     }

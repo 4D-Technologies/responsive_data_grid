@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:client_filtering/client_filtering.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/services.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:responsive_data_grid/responsive_data_grid.dart';
@@ -706,9 +707,120 @@ void main() {
     });
   });
 
+  group('Mouse click', () {
+    for (final layoutMode in GridLayoutMode.values) {
+      for (final width in [390.0, 1200.0]) {
+        testWidgets('starts an in-cell edit, ${layoutMode.name} at $width', (
+          tester,
+        ) async {
+          final rows = _sampleRecords(2);
+          final controller = ResponsiveDataGridController<_Record>();
+          final opened = <_Record>[];
+          await _pumpGrid(
+            tester,
+            size: Size(width, 700),
+            grid: ResponsiveDataGrid<_Record>.clientSide(
+              items: rows,
+              columns: _phoneColumns(editable: true),
+              controller: controller,
+              layoutMode: layoutMode,
+              itemTapped: opened.add,
+              editMode: GridEditMode.inCell,
+              onCellCommit: (item, field, value) => null,
+            ),
+          );
+
+          await tester.tap(
+            find.byKey(ValueKey('rdg-cell-name-${rows.first}')),
+            kind: PointerDeviceKind.mouse,
+          );
+          await tester.pumpAndSettle();
+
+          expect(controller.editingItem, rows.first);
+          expect(controller.editingFieldName, 'name');
+          // A click that edits does not also open the row.
+          expect(opened, isEmpty);
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+
+    Future<ResponsiveDataGridController<_Record>> pump(
+      WidgetTester tester,
+      List<_Record> rows, {
+      GridEditMode editMode = GridEditMode.inCell,
+      bool allowContextMenu = false,
+    }) async {
+      final controller = ResponsiveDataGridController<_Record>();
+      await _pumpGrid(
+        tester,
+        grid: ResponsiveDataGrid<_Record>.clientSide(
+          items: rows,
+          columns: _typedColumns(),
+          controller: controller,
+          selectionMode: GridSelectionMode.multiple,
+          editMode: editMode,
+          allowContextMenu: allowContextMenu,
+          onCellCommit: (item, field, value) => null,
+          onRowEdit: (item, values) => null,
+        ),
+      );
+      return controller;
+    }
+
+    testWidgets('with Shift or Ctrl held only selects', (tester) async {
+      final rows = _sampleRecords(3);
+      final controller = await pump(tester, rows);
+
+      for (final key in [
+        LogicalKeyboardKey.shiftLeft,
+        LogicalKeyboardKey.controlLeft,
+      ]) {
+        await tester.sendKeyDownEvent(key);
+        await tester.tap(find.text('Item 2'), kind: PointerDeviceKind.mouse);
+        await tester.sendKeyUpEvent(key);
+        await tester.pumpAndSettle();
+        expect(controller.isEditing, isFalse);
+      }
+    });
+
+    testWidgets('selects first, and needs two for inline editing', (
+      tester,
+    ) async {
+      final rows = _sampleRecords(3);
+      final controller = await pump(
+        tester,
+        rows,
+        editMode: GridEditMode.inline,
+      );
+
+      await tester.tap(find.text('Item 2'), kind: PointerDeviceKind.mouse);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(controller.isEditing, isFalse);
+      expect(controller.selectedItems, {rows[1]});
+
+      await tester.tap(find.text('Item 2'), kind: PointerDeviceKind.mouse);
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tap(find.text('Item 2'), kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+      expect(controller.editingItem, rows[1]);
+    });
+
+    testWidgets('a long press opens the menu without editing', (tester) async {
+      final rows = _sampleRecords(2);
+      final controller = await pump(tester, rows, allowContextMenu: true);
+
+      await tester.longPress(find.text('Item 2'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Edit'), findsOneWidget);
+      expect(controller.isEditing, isFalse);
+    });
+  });
+
   group('Keyboard and touch triggers', () {
     testWidgets(
-      'double tap and long press start edit with selectionMode none',
+      'a touch double tap starts an edit, a long press does not',
       (tester) async {
         final rows = _sampleRecords(2);
         final controller = ResponsiveDataGridController<_Record>();
@@ -736,11 +848,9 @@ void main() {
         await tester.pumpAndSettle();
         expect(controller.isEditing, isFalse);
 
-        // Touch long-press starts editing.
         await tester.longPress(cell);
         await tester.pumpAndSettle();
-        expect(controller.isEditing, isTrue);
-        expect(controller.editingFieldName, 'name');
+        expect(controller.isEditing, isFalse);
       },
     );
 
@@ -1182,12 +1292,6 @@ void main() {
       }
 
       controller.selectItems({rows[0], rows[1]});
-      await tester.pumpAndSettle();
-      await tester.longPress(find.text('Item 2'));
-      await tester.pumpAndSettle();
-      expect(controller.selectedItems, {rows[0], rows[1]});
-
-      controller.cancelEdit();
       await tester.pumpAndSettle();
       await doubleTap('Item 3');
       expect(controller.selectedItems, {rows[2]});
