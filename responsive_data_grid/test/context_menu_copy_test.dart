@@ -247,7 +247,7 @@ Future<void> _pressChord(
 }
 
 void main() {
-  testWidgets('context menu is off by default and long-press still edits', (
+  testWidgets('context menu is off by default, and long-press does nothing', (
     tester,
   ) async {
     await _pumpGrid(
@@ -264,7 +264,7 @@ void main() {
     await tester.longPress(cell);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('rdg-context-menu')), findsNothing);
-    expect(find.byKey(const ValueKey('rdg-edit-save')), findsOneWidget);
+    expect(find.byKey(const ValueKey('rdg-edit-save')), findsNothing);
   });
 
   for (final mode in GridLayoutMode.values) {

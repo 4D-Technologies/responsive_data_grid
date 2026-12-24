@@ -144,11 +144,16 @@ class DataGridFieldWidget<TItem extends Object, TValue extends dynamic>
         behavior: HitTestBehavior.opaque,
         // Not onDoubleTap, which would hold every tap back until it had
         // waited for a second one.
-        onTap: selectionMode != GridSelectionMode.none || canTriggerEdit
-            ? () => gridState!.handleCellPress(
+        onTapUp: selectionMode != GridSelectionMode.none || canTriggerEdit
+            ? (details) => gridState!.handleCellPress(
                 item,
                 definition.fieldName,
                 canEdit: canTriggerEdit,
+                // A screen reader's activation reports no pointer: it is
+                // a click.
+                click:
+                    details.kind == PointerDeviceKind.mouse ||
+                    details.kind == PointerDeviceKind.unknown,
               )
             : null,
         onLongPressStart: allowContextMenu
@@ -158,12 +163,7 @@ class DataGridFieldWidget<TItem extends Object, TValue extends dynamic>
                 definition,
                 globalPosition: details.globalPosition,
               )
-            : (canTriggerEdit
-                  ? (_) => gridState!.handleCellEditTrigger(
-                      item,
-                      definition.fieldName,
-                    )
-                  : null),
+            : null,
         onSecondaryTapUp: allowContextMenu
             ? (details) => gridState!._showCellContextMenu(
                 context,
@@ -174,10 +174,28 @@ class DataGridFieldWidget<TItem extends Object, TValue extends dynamic>
             : null,
         child: content,
       );
+      if (canTriggerEdit && !allowContextMenu) {
+        // Takes the gesture, so a long press is not read as a tap. Out of
+        // semantics, where it would be offered as an action that does nothing.
+        content = GestureDetector(
+          excludeFromSemantics: true,
+          onLongPress: () {},
+          child: content,
+        );
+      }
     }
     return Semantics(
       label: definition.getFormattedValue(item) ?? '',
       selected: isCellSelectionMode ? isCurrent : null,
+      // Inline editing takes two taps, which a screen reader cannot time.
+      customSemanticsActions: canTriggerEdit && editMode == GridEditMode.inline
+          ? {
+              CustomSemanticsAction(
+                label: GridLocalizations.of(context).edit,
+              ): () =>
+                  gridState!.handleCellEditTrigger(item, definition.fieldName),
+            }
+          : null,
       child: content,
     );
   }
