@@ -4,7 +4,7 @@ import 'package:client_filtering/client_filtering.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/services.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
-import 'package:flutter/semantics.dart' show CustomSemanticsAction;
+import 'package:flutter/semantics.dart' show CustomSemanticsAction, SemanticsAction;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:responsive_data_grid/responsive_data_grid.dart';
@@ -810,6 +810,7 @@ void main() {
           items: rows,
           columns: _phoneColumns(editable: false),
           controller: controller,
+          selectionMode: GridSelectionMode.single,
           itemTapped: opened.add,
           editMode: GridEditMode.inCell,
           onCellCommit: (item, field, value) => null,
@@ -866,6 +867,16 @@ void main() {
       final controller = await pump(tester, rows);
       controller.selectItems({rows[0], rows[1]});
       await tester.pumpAndSettle();
+
+      final semantics = tester.ensureSemantics();
+      expect(
+        tester
+            .getSemantics(find.text('Item 2'))
+            .getSemanticsData()
+            .hasAction(SemanticsAction.longPress),
+        isFalse,
+      );
+      semantics.dispose();
 
       await tester.longPress(find.text('Item 2'));
       await tester.pumpAndSettle(const Duration(milliseconds: 10));

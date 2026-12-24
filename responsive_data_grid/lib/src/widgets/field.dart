@@ -163,8 +163,7 @@ class DataGridFieldWidget<TItem extends Object, TValue extends dynamic>
                 definition,
                 globalPosition: details.globalPosition,
               )
-            // Takes the gesture, so a long press is not read as a tap.
-            : (canTriggerEdit ? (_) {} : null),
+            : null,
         onSecondaryTapUp: allowContextMenu
             ? (details) => gridState!._showCellContextMenu(
                 context,
@@ -175,6 +174,15 @@ class DataGridFieldWidget<TItem extends Object, TValue extends dynamic>
             : null,
         child: content,
       );
+      if (canTriggerEdit && !allowContextMenu) {
+        // Takes the gesture, so a long press is not read as a tap. Out of
+        // semantics, where it would be offered as an action that does nothing.
+        content = GestureDetector(
+          excludeFromSemantics: true,
+          onLongPress: () {},
+          child: content,
+        );
+      }
     }
     return Semantics(
       label: definition.getFormattedValue(item) ?? '',
