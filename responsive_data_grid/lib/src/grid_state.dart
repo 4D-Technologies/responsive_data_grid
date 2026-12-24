@@ -1841,7 +1841,13 @@ class ResponsiveDataGridState<TItem extends Object>
     });
     widget.controller?._emit();
     final errorMessage = await _invokeCommit(item, changes, l10n);
-    if (!mounted || generation != _editGeneration) return false;
+    if (!mounted) return false;
+    // The host saved, even if the editor has gone since.
+    if (errorMessage == null) _recomputeClientPages();
+    if (generation != _editGeneration) {
+      if (errorMessage == null) widget.controller?._emit();
+      return false;
+    }
     if (errorMessage != null) {
       setState(() {
         _editSaving = false;
@@ -1850,7 +1856,6 @@ class ResponsiveDataGridState<TItem extends Object>
       widget.controller?._emit();
       return false;
     }
-    _recomputeClientPages();
     _finishEdit(restoreFocus: restoreFocus);
     return true;
   }
@@ -1882,12 +1887,23 @@ class ResponsiveDataGridState<TItem extends Object>
         );
       }
     });
-    // The edit can move the only group of the last page onto an earlier one.
-    if (grouped &&
-        pageNumber > 1 &&
-        _dataCache.pageMap[pageNumber]!.items.isEmpty) {
-      setPage(pageNumber - 1);
-    }
+    if (!grouped) return;
+    // The grouped scroll list holds the pages it has shown.
+    _dataCache.notifyRecomputed();
+    // The edit can leave fewer pages of groups than the one shown. Turning
+    // back here, not with [setPage], keeps a paste's error on show.
+    final last = math.max(
+      1,
+      pagerPageCount(totalCount: _dataCache.totalCount, pageSize: _pageSize),
+    );
+    if (pageNumber <= last) return;
+    setState(() {
+      pageNumber = last;
+      criteria = criteria.copyWith(skip: () => _skipForPage(last));
+      _dataCache.addPage(_clientPage(last), last);
+    });
+    _reportedPage = last;
+    widget.onStateChanged?.call(captureState());
   }
 
   ListResponse<TItem> _clientPage(int pageNumber) => ListResponse.fromData(

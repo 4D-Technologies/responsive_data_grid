@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:client_filtering/client_filtering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -33,7 +35,10 @@ void main() {
     bool grouped = false,
     OrderDirections sort = OrderDirections.notSet,
     String? refuse,
+    String? refuseField,
+    Completer<String?>? save,
     int pageSize = 50,
+    PagingMode paging = PagingMode.pager,
   }) async {
     tester.view.physicalSize = const Size(900, 700);
     tester.view.devicePixelRatio = 1;
@@ -44,7 +49,7 @@ void main() {
           body: ResponsiveDataGrid<_Task>.clientSide(
             controller: controller,
             items: tasks,
-            pagingMode: PagingMode.pager,
+            pagingMode: paging,
             pageSize: pageSize,
             allowAggregations: true,
             editMode: GridEditMode.inCell,
@@ -57,10 +62,10 @@ void main() {
                   )
                 : null,
             onCellCommit: (task, field, value) {
-              if (refuse != null) return refuse;
+              if (refuse != null || field == refuseField) return refuse ?? 'no';
               if (field == 'team') task.team = value as String;
               if (field == 'hours') task.hours = value as int;
-              return null;
+              return save?.future;
             },
             columns: [
               StringColumn<_Task>(
@@ -108,6 +113,30 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> paste(WidgetTester tester, String text, String cell) async {
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async => call.method == 'Clipboard.getData'
+          ? <String, dynamic>{'text': text}
+          : null,
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await tester.tap(find.byKey(ValueKey('rdg-cell-$cell')));
+    await tester.pumpAndSettle();
+    // A click on an editable cell starts an edit, which would take the paste.
+    controller.cancelEdit();
+    await tester.pumpAndSettle();
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyV);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+  }
+
   dynamic sum() => controller.viewData!.aggregates.single.result;
 
   testWidgets('an accepted edit computes the total again', (tester) async {
@@ -142,27 +171,9 @@ void main() {
   });
 
   testWidgets('a paste computes the total again', (tester) async {
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
-      (call) async => call.method == 'Clipboard.getData'
-          ? <String, dynamic>{'text': '10\n20'}
-          : null,
-    );
-    addTearDown(
-      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        null,
-      ),
-    );
     await pump(tester);
 
-    // A click starts the edit, so leave the editor before pasting.
-    await tester.tap(find.byKey(const ValueKey('rdg-cell-hours-one')));
-    await tester.pumpAndSettle();
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-    await tester.sendKeyEvent(LogicalKeyboardKey.keyV);
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
-    await tester.pumpAndSettle();
+    await paste(tester, '10\n20', 'hours-one');
 
     expect([tasks[0].hours, tasks[1].hours], [10, 20]);
     expect(sum(), 33);
@@ -196,5 +207,56 @@ void main() {
 
     expect(grid.pageNumber, 1);
     expect(find.text('one'), findsOneWidget);
+  });
+
+  testWidgets('a grouped scroll list shows the new group and pastes into it', (
+    tester,
+  ) async {
+    await pump(tester, grouped: true, paging: PagingMode.infiniteScroll);
+
+    await edit(tester, tasks[0], 'team', 'green');
+
+    expect(find.textContaining('green'), findsWidgets);
+    expect(find.text('one'), findsOneWidget);
+
+    await paste(tester, '10', 'hours-three');
+
+    expect([for (final task in tasks) task.hours], [1, 2, 10]);
+    expect(sum(), 13);
+  });
+
+  testWidgets('a paste stopped partway keeps its error when a page empties', (
+    tester,
+  ) async {
+    await pump(tester, grouped: true, pageSize: 1, refuseField: 'hours');
+    final grid = tester.state<ResponsiveDataGridState<_Task>>(
+      find.byType(ResponsiveDataGrid<_Task>),
+    );
+    // The red group is the second page. Move one of its two rows away.
+    await grid.setPage(2);
+    await tester.pumpAndSettle();
+    await edit(tester, tasks[0], 'team', 'blue');
+
+    await paste(tester, 'blue\t99', 'team-two');
+
+    expect(grid.pageNumber, 1);
+    expect(find.byKey(const ValueKey('rdg-paste-error')), findsOneWidget);
+  });
+
+  testWidgets('a save accepted after a cancel still counts', (tester) async {
+    final save = Completer<String?>();
+    await pump(tester, save: save);
+    controller.startEdit(tasks[0], fieldName: 'hours');
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '50');
+    final committed = controller.commitEdit();
+    await tester.pump();
+
+    controller.cancelEdit();
+    save.complete(null);
+    await committed;
+    await tester.pumpAndSettle();
+
+    expect(sum(), 55);
   });
 }

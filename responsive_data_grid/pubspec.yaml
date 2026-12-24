@@ -24,7 +24,7 @@ dependencies:
   material_ui: ">=1.1.0 <2.0.0"
   cupertino_ui: ">=1.0.0 <2.0.0"
 
-  client_filtering: ^0.0.30
+  client_filtering: ^0.0.31
 
 dev_dependencies:
   flutter_lints: ^6.0.0
