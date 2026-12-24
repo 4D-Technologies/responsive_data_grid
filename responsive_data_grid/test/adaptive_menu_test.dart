@@ -248,6 +248,30 @@ void main() {
     expect(tester.getRect(find.text('Aggregates')).left, 16);
   });
 
+  testWidgets(
+    'a wide screen anchors the group menu without an error',
+    (tester) async {
+      await _pump(tester, width: 1000, grouped: true);
+      await tester.tap(
+        find.descendant(
+          of: find.byWidgetPredicate(
+            (w) => w.runtimeType.toString().startsWith('GroupMenu'),
+          ),
+          matching: find.byIcon(Icons.more_vert),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Remove Group'), findsOneWidget);
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+      TargetPlatform.macOS,
+    }),
+  );
+
   test('one menu icon can be replaced without losing the rest', () {
     final icons = const GridMenuIcons.cupertino().copyWith(pin: Icons.add);
 

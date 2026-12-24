@@ -93,6 +93,9 @@ class _GridGroupAggregateChooserState<TItem extends Object>
                 headerBuilder: (context, isExpanded) =>
                     ListTile(title: Text(e.header.text ?? e.fieldName)),
                 body: ListView.builder(
+                  // The menu around it scrolls.
+                  primary: false,
+                  physics: const NeverScrollableScrollPhysics(),
                   itemBuilder: (context, index) {
                     final aggView = aggViews[index];
                     return aggView;
