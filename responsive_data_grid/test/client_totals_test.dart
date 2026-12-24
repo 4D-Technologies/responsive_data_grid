@@ -12,6 +12,7 @@ class _Task {
   final String name;
   String team;
   int hours;
+  int? bonus;
 
   @override
   String toString() => name;
@@ -39,6 +40,7 @@ void main() {
     Completer<String?>? save,
     int pageSize = 50,
     PagingMode paging = PagingMode.pager,
+    bool bonus = false,
   }) async {
     tester.view.physicalSize = const Size(900, 700);
     tester.view.devicePixelRatio = 1;
@@ -65,6 +67,7 @@ void main() {
               if (refuse != null || field == refuseField) return refuse ?? 'no';
               if (field == 'team') task.team = value as String;
               if (field == 'hours') task.hours = value as int;
+              if (field == 'bonus') task.bonus = value as int?;
               return save?.future;
             },
             columns: [
@@ -92,6 +95,19 @@ void main() {
                 ],
                 xsCols: 4,
               ),
+              if (bonus)
+                IntColumn<_Task>(
+                  fieldName: 'bonus',
+                  value: (task) => task.bonus,
+                  editable: true,
+                  aggregations: const [
+                    AggregateCriteria(
+                      fieldName: 'bonus',
+                      aggregation: Aggregations.average,
+                    ),
+                  ],
+                  xsCols: 4,
+                ),
             ],
           ),
         ),
@@ -258,5 +274,23 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(sum(), 55);
+  });
+
+  testWidgets('clearing the last averaged value closes the editor', (
+    tester,
+  ) async {
+    tasks[0].bonus = 4;
+    await pump(tester, bonus: true);
+
+    await edit(tester, tasks[0], 'bonus', '');
+
+    expect(tasks[0].bonus, isNull);
+    expect(controller.isEditing, isFalse);
+    expect(
+      controller.viewData!.aggregates
+          .singleWhere((a) => a.fieldName == 'bonus')
+          .result,
+      isNull,
+    );
   });
 }
