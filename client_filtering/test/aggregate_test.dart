@@ -74,11 +74,47 @@ void main() {
     );
   });
 
-  test('formats times and durations', () {
+  test('formats dates, times and durations', () {
     String? shown(Object value) =>
         aggregate(Aggregations.maximum, [value]).formatResult();
 
+    expect(shown(DateTime(2026, 1, 3, 14, 5)), '2026-01-03 14:05');
+    expect(
+      aggregate(Aggregations.minimum, [
+        DateTime(2026, 1, 3),
+      ]).formatResult('yyyy'),
+      '2026',
+    );
     expect(shown(const TimeOfDay(hour: 8, minute: 5)), '08:05');
     expect(shown(const Duration(hours: 26, seconds: 5)), '26:00:05');
+  });
+
+  test('dates and times of day have no sum', () {
+    for (final value in [DateTime(2026), const TimeOfDay(hour: 8, minute: 0)]) {
+      expect(() => aggregate(Aggregations.sum, [value]), throwsFormatException);
+    }
+  });
+
+  test('a count never reads the field', () {
+    final result = LoadCriteria().createAggregation<int>(
+      items: [1, 2],
+      getFieldValue: (name, _) => throw StateError('no field $name'),
+      criteria: AggregateCriteria(
+        fieldName: 'x',
+        aggregation: Aggregations.count,
+      ),
+    );
+
+    expect(result.result, 2);
+  });
+
+  test('a NaN wins both extremes', () {
+    for (final values in [
+      [1.0, double.nan],
+      [double.nan, 1.0],
+    ]) {
+      expect(aggregate(Aggregations.maximum, values).result, isNaN);
+      expect(aggregate(Aggregations.minimum, values).result, isNaN);
+    }
   });
 }

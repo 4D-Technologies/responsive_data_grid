@@ -52,6 +52,9 @@ class AggregateResult {
           return intl.NumberFormat(format).format(result);
         }
         return switch (result) {
+          final DateTime date => intl.DateFormat(
+            format ?? 'yyyy-MM-dd HH:mm',
+          ).format(date),
           final TimeOfDay time =>
             '${time.hour.toString().padLeft(2, '0')}:'
                 '${time.minute.toString().padLeft(2, '0')}',

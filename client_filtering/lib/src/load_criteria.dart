@@ -318,7 +318,8 @@ class LoadCriteria with IJsonable {
     required dynamic Function(String fieldName, T item) getFieldValue,
     required AggregateCriteria criteria,
   }) {
-    final values = [
+    // Late, so a count never reads the field.
+    late final values = [
       for (final item in items) getFieldValue(criteria.fieldName, item),
     ].nonNulls;
     final dynamic result = switch (criteria.aggregation) {
@@ -351,13 +352,10 @@ class LoadCriteria with IJsonable {
       : values.map((v) => num.parse(v.toString())).sum;
 
   static Object _average(Iterable<Object> values) {
+    final first = values.first;
+    if (first is DateTime) return _averageDate(values.cast<DateTime>(), first);
     final mean = values.map(_magnitude).average;
-    switch (values.first) {
-      case final DateTime date:
-        return DateTime.fromMicrosecondsSinceEpoch(
-          mean.round(),
-          isUtc: date.isUtc,
-        );
+    switch (first) {
       case Duration():
         return Duration(microseconds: mean.round());
       case TimeOfDay():
@@ -368,14 +366,51 @@ class LoadCriteria with IJsonable {
     }
   }
 
+  /// Averages the clock readings, so a daylight saving change between local
+  /// dates cannot move the result to another day.
+  static DateTime _averageDate(Iterable<DateTime> dates, DateTime first) {
+    final mean = dates
+        .map(
+          (d) => DateTime.utc(
+            d.year,
+            d.month,
+            d.day,
+            d.hour,
+            d.minute,
+            d.second,
+            d.millisecond,
+            d.microsecond,
+          ).microsecondsSinceEpoch,
+        )
+        .average;
+    final clock = DateTime.fromMicrosecondsSinceEpoch(
+      mean.round(),
+      isUtc: true,
+    );
+    if (first.isUtc) return clock;
+    return DateTime(
+      clock.year,
+      clock.month,
+      clock.day,
+      clock.hour,
+      clock.minute,
+      clock.second,
+      clock.millisecond,
+      clock.microsecond,
+    );
+  }
+
   /// The largest value when [sign] is 1, the smallest when it is -1. Dates and
   /// times come back as they are, other values as numbers.
   static Object _extreme(Iterable<Object> values, int sign) {
-    final found = values.reduce(
-      (a, b) => _magnitude(b).compareTo(_magnitude(a)) * sign > 0 ? b : a,
-    );
-    return found is DateTime || found is Duration || found is TimeOfDay
-        ? found
-        : _magnitude(found);
+    final first = values.first;
+    if (first is DateTime || first is Duration || first is TimeOfDay) {
+      return values.reduce(
+        (a, b) => _magnitude(b).compareTo(_magnitude(a)) * sign > 0 ? b : a,
+      );
+    }
+    // Numbers keep [max] and [min], which pass a NaN on.
+    final numbers = values.map(_magnitude);
+    return sign > 0 ? numbers.max : numbers.min;
   }
 }
