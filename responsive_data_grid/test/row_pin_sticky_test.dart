@@ -18,9 +18,7 @@ class _Person {
   String toString() => name;
 }
 
-List<_Person> _people() => [
-  for (var i = 0; i < 20; i++) _Person(i, 'Row$i'),
-];
+List<_Person> _people() => [for (var i = 0; i < 20; i++) _Person(i, 'Row$i')];
 
 Future<ResponsiveDataGridState<_Person>> _pump(
   WidgetTester tester, {
@@ -106,10 +104,7 @@ void main() {
     await tester.drag(_verticalScroll(), const Offset(0, -240));
     await tester.pumpAndSettle();
     expect(find.text('Row19'), findsOneWidget);
-    expect(
-      tester.getTopLeft(find.text('Row19')).dy,
-      closeTo(bottomY, 8),
-    );
+    expect(tester.getTopLeft(find.text('Row19')).dy, closeTo(bottomY, 8));
   });
 
   testWidgets('sticky row stays visible after scrolling past it', (
@@ -145,8 +140,7 @@ void main() {
   testWidgets('unpinRow overrides a rowPin selector', (tester) async {
     final state = await _pump(
       tester,
-      rowPin: (item) =>
-          item.id == 0 ? GridRowPin.top : GridRowPin.none,
+      rowPin: (item) => item.id == 0 ? GridRowPin.top : GridRowPin.none,
     );
     state.unpinRow(const _Person(0, 'Row0'));
     await tester.pump();
@@ -159,8 +153,7 @@ void main() {
   testWidgets('rowPin selector pins without an API call', (tester) async {
     await _pump(
       tester,
-      rowPin: (item) =>
-          item.id == 0 ? GridRowPin.top : GridRowPin.none,
+      rowPin: (item) => item.id == 0 ? GridRowPin.top : GridRowPin.none,
     );
     await tester.drag(_verticalScroll(), const Offset(0, -240));
     await tester.pumpAndSettle();

@@ -246,7 +246,9 @@ class ResponsiveDataGridPagedBodyWidget<TItem extends Object>
                   // taller than the body scrolls within it.
                   PinnedHeaderSliver(
                     child: ColoredBox(
-                      color: ResponsiveDataGridTheme.of(context).body.background,
+                      color: ResponsiveDataGridTheme.of(
+                        context,
+                      ).body.background,
                       child: ConstrainedBox(
                         constraints: BoxConstraints(maxHeight: box.maxHeight),
                         child: SingleChildScrollView(
