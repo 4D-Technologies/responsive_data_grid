@@ -131,4 +131,13 @@ void main() {
       expect(average.isAtSameMomentAs(noon), isTrue);
     }
   });
+
+  test('a daylight saving change does not move a date average', () {
+    final average = aggregate(Aggregations.average, [
+      DateTime(2026, 3, 7),
+      DateTime(2026, 3, 9),
+    ]).result;
+
+    expect(average, DateTime(2026, 3, 8));
+  });
 }
