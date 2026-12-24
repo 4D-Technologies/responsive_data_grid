@@ -188,14 +188,12 @@ class DataGridFieldWidget<TItem extends Object, TValue extends dynamic>
       label: definition.getFormattedValue(item) ?? '',
       selected: isCellSelectionMode ? isCurrent : null,
       // Inline editing takes two taps, which a screen reader cannot time.
-      customSemanticsActions:
-          canTriggerEdit && editMode == GridEditMode.inline
+      customSemanticsActions: canTriggerEdit && editMode == GridEditMode.inline
           ? {
-              CustomSemanticsAction(label: GridLocalizations.of(context).edit):
-                  () => gridState!.handleCellEditTrigger(
-                    item,
-                    definition.fieldName,
-                  ),
+              CustomSemanticsAction(
+                label: GridLocalizations.of(context).edit,
+              ): () =>
+                  gridState!.handleCellEditTrigger(item, definition.fieldName),
             }
           : null,
       child: content,

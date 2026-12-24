@@ -4,7 +4,8 @@ import 'package:client_filtering/client_filtering.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/services.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
-import 'package:flutter/semantics.dart' show CustomSemanticsAction, SemanticsAction;
+import 'package:flutter/semantics.dart'
+    show CustomSemanticsAction, SemanticsAction;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:responsive_data_grid/responsive_data_grid.dart';
@@ -923,40 +924,39 @@ void main() {
   });
 
   group('Keyboard and touch triggers', () {
-    testWidgets(
-      'a touch double tap starts an edit, a long press does not',
-      (tester) async {
-        final rows = _sampleRecords(2);
-        final controller = ResponsiveDataGridController<_Record>();
-        await _pumpGrid(
-          tester,
-          grid: ResponsiveDataGrid<_Record>.clientSide(
-            items: rows,
-            columns: _phoneColumns(editable: true),
-            controller: controller,
-            editMode: GridEditMode.inCell,
-            onCellCommit: (item, field, value) => null,
-          ),
-        );
+    testWidgets('a touch double tap starts an edit, a long press does not', (
+      tester,
+    ) async {
+      final rows = _sampleRecords(2);
+      final controller = ResponsiveDataGridController<_Record>();
+      await _pumpGrid(
+        tester,
+        grid: ResponsiveDataGrid<_Record>.clientSide(
+          items: rows,
+          columns: _phoneColumns(editable: true),
+          controller: controller,
+          editMode: GridEditMode.inCell,
+          onCellCommit: (item, field, value) => null,
+        ),
+      );
 
-        final cell = find.byKey(ValueKey('rdg-cell-name-${rows.first}'));
-        await tester.tap(cell);
-        await tester.pump(const Duration(milliseconds: 50));
-        await tester.tap(cell);
-        await tester.pumpAndSettle();
-        expect(controller.isEditing, isTrue);
-        expect(controller.editingItem, rows.first);
-        expect(controller.editingFieldName, 'name');
+      final cell = find.byKey(ValueKey('rdg-cell-name-${rows.first}'));
+      await tester.tap(cell);
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tap(cell);
+      await tester.pumpAndSettle();
+      expect(controller.isEditing, isTrue);
+      expect(controller.editingItem, rows.first);
+      expect(controller.editingFieldName, 'name');
 
-        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-        await tester.pumpAndSettle();
-        expect(controller.isEditing, isFalse);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(controller.isEditing, isFalse);
 
-        await tester.longPress(cell);
-        await tester.pumpAndSettle();
-        expect(controller.isEditing, isFalse);
-      },
-    );
+      await tester.longPress(cell);
+      await tester.pumpAndSettle();
+      expect(controller.isEditing, isFalse);
+    });
 
     testWidgets(
       'Enter/F2 start edit; Enter commits, Escape cancels, Tab/Shift+Tab move across editable cells',
