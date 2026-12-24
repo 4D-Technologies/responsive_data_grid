@@ -27,7 +27,10 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: dart analyze
+      # A zone with daylight saving, or the date average tests cannot fail.
       - run: flutter test
+        env:
+          TZ: America/Toronto
 
   responsive-data-grid:
     name: responsive_data_grid

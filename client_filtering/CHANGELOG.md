@@ -1,5 +1,11 @@
 # Change Log
 
+## [0.0.31] - December 24th, 2026
+
+- Fixed: average, maximum and minimum of a `DateTime`, `TimeOfDay` or `Duration` field threw. They now return a value of that type, and `Duration` also sums (#195).
+- Fixed: the average of no values threw. It is now null.
+- `formatResult` shows a `DateTime` as `yyyy-MM-dd HH:mm` (or in the `format` you pass), a `TimeOfDay` as `HH:mm` and a `Duration` as `h:mm:ss`.
+
 ## [0.0.30] - December 20th, 2026
 
 - `Logic` adds `isNull`, `isNotNull`, `isEmpty`, and `isNotEmpty`, with matching `ClientFilteringLocalizedMessages`. Exhaustive `switch`es over `Logic` need the new cases.
