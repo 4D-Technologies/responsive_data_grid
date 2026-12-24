@@ -370,6 +370,8 @@ class LoadCriteria with IJsonable {
   /// dates cannot move the result to another day.
   static DateTime _averageDate(Iterable<DateTime> dates, DateTime first) {
     final mean = dates
+        // Read every clock in one zone, that of the first date.
+        .map((d) => first.isUtc ? d.toUtc() : d.toLocal())
         .map(
           (d) => DateTime.utc(
             d.year,

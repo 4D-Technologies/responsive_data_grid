@@ -117,4 +117,18 @@ void main() {
       expect(aggregate(Aggregations.minimum, values).result, isNaN);
     }
   });
+
+  test('mixed UTC and local dates average in the zone of the first', () {
+    final noon = DateTime.utc(2026, 1, 1, 12);
+
+    for (final values in [
+      [noon, noon.toLocal()],
+      [noon.toLocal(), noon],
+    ]) {
+      final average = aggregate(Aggregations.average, values).result;
+
+      expect((average as DateTime).isUtc, values.first.isUtc);
+      expect(average.isAtSameMomentAs(noon), isTrue);
+    }
+  });
 }
