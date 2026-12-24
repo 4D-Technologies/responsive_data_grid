@@ -13,7 +13,7 @@ dependencies:
     sdk: flutter
 
   darq: ^2.0.0
-  intl: ">=0.0.17"
+  intl: ">=0.0.17 <1.0.0"
   odata_query: ">=2.4.0 <3.0.0"
   collection: ">=1.19.1 <2.0.0"
   material_ui: ">=1.1.0 <2.0.0"
