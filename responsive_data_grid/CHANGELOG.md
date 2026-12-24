@@ -1,5 +1,9 @@
 # Change Log
 
+## [3.7.2] - December 24th, 2026
+
+- Fixed: in a `clientSide` grid, footer totals and groups kept their old values after an accepted edit or paste, and a row edited into a new group disappeared. They are now computed again. Rows are not sorted or filtered again until the next sort, filter or page (#193).
+
 ## [3.7.1] - December 24th, 2026
 
 - Fixed: a sticky row (`isRowSticky`) was clipped when its detail was expanded or it was being edited. A sticky row is now not pinned while its detail is open or it is being edited, and `GridSizing.fill` no longer locks scrolling on a page with such a row (#190).
