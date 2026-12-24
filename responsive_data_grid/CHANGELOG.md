@@ -1,5 +1,12 @@
 # Change Log
 
+## [3.7.3] - December 24th, 2026
+
+- Fixed: on a phone, the context menu and column menu sheets left a deep gap under their last item. They now keep just enough room for the iOS home indicator, and Android keeps its whole navigation inset (#199).
+- The menus have one consistent, larger set of icons, and Cupertino icons under a Cupertino theme. `GridMenuTheme.icons` holds them; `GridMenuIcons.copyWith` replaces any of them.
+- The group menu lines its rows and heading up with the other menus.
+- Fixed: on a tablet, opening the group menu threw a `PrimaryScrollController` error.
+
 ## [3.7.2] - December 24th, 2026
 
 - Fixed: in a `clientSide` grid, footer totals and groups kept their old values after an accepted edit or paste, and a row edited into a new group disappeared. They are now computed again. Rows are not sorted or filtered again until the next sort, filter or page (#193).

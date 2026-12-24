@@ -66,6 +66,7 @@ class ColumnMenu<T extends Object> extends DropDownViewWidget {
       foregroundColor: menu.itemForeground,
       alignment: Alignment.centerLeft,
       padding: menu.itemPadding,
+      iconSize: menu.icons.size,
       minimumSize: Size(double.infinity, menu.itemMinHeight),
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
     );
@@ -79,10 +80,7 @@ class ColumnMenu<T extends Object> extends DropDownViewWidget {
         style: itemStyle,
         onPressed: onPressed,
         icon: Icon(icon, color: menu.itemIconColor),
-        label: Align(
-          alignment: Alignment.centerLeft,
-          child: Text(label, overflow: TextOverflow.ellipsis),
-        ),
+        label: _menuLabel(label),
       );
     }
 
@@ -125,7 +123,7 @@ class ColumnMenu<T extends Object> extends DropDownViewWidget {
         section(l10n.groupBy),
         action(
           label: grouped ? l10n.ungroup : l10n.groupColumn,
-          icon: grouped ? Icons.link_off : Icons.account_tree,
+          icon: grouped ? menu.icons.ungroup : menu.icons.group,
           onPressed: () {
             close(context);
             if (grouped) {
@@ -148,7 +146,7 @@ class ColumnMenu<T extends Object> extends DropDownViewWidget {
       section(l10n.columnMenu),
       action(
         label: column.frozen ? l10n.unpin : l10n.pinLeft,
-        icon: Icons.push_pin_outlined,
+        icon: menu.icons.pin,
         onPressed: () {
           close(context);
           gridState.setColumnFrozen(column.fieldName, !column.frozen);
@@ -156,7 +154,7 @@ class ColumnMenu<T extends Object> extends DropDownViewWidget {
       ),
       action(
         label: l10n.hideColumn,
-        icon: Icons.visibility_off_outlined,
+        icon: menu.icons.hide,
         onPressed: canHide
             ? () {
                 close(context);
@@ -166,7 +164,7 @@ class ColumnMenu<T extends Object> extends DropDownViewWidget {
       ),
       action(
         label: l10n.autosizeColumn,
-        icon: Icons.width_normal_outlined,
+        icon: menu.icons.autosize,
         onPressed: () {
           close(context);
           gridState.autosizeColumn(
@@ -178,7 +176,7 @@ class ColumnMenu<T extends Object> extends DropDownViewWidget {
       if (gridState._isCopyableColumn(column))
         action(
           label: l10n.copyColumnValues,
-          icon: Icons.content_copy_outlined,
+          icon: menu.icons.copy,
           onPressed: () {
             close(context);
             gridState._copyColumnValues(column);
@@ -207,18 +205,19 @@ class ColumnMenu<T extends Object> extends DropDownViewWidget {
                   close(context);
                   gridState.refreshData();
                 },
-                icon: Icon(Icons.clear_all, color: menu.itemIconColor),
+                icon: Icon(menu.icons.clear, color: menu.itemIconColor),
                 label: Text(l10n.clear, overflow: TextOverflow.ellipsis),
               ),
             ),
             const SizedBox(width: 8),
             Expanded(
               child: FilledButton.icon(
+                style: FilledButton.styleFrom(iconSize: menu.icons.size),
                 onPressed: () {
                   close(context);
                   gridState.refreshData();
                 },
-                icon: const Icon(Icons.check),
+                icon: Icon(menu.icons.apply),
                 label: Text(l10n.apply, overflow: TextOverflow.ellipsis),
               ),
             ),
@@ -231,7 +230,6 @@ class ColumnMenu<T extends Object> extends DropDownViewWidget {
       key: const ValueKey('rdg-column-menu'),
       color: panelColor,
       elevation: menu.elevation,
-      type: MaterialType.card,
       child: ConstrainedBox(
         constraints: BoxConstraints(maxHeight: cap),
         child: Column(

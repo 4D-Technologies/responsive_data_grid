@@ -894,6 +894,7 @@ class ResponsiveDataGridState<TItem extends Object>
     }
 
     final l10n = GridLocalizations.of(cellContext);
+    final icons = ResponsiveDataGridTheme.of(cellContext).menu.icons;
     final hasCopyableColumn = layoutColumns.any(_isCopyableColumn);
     final keepsFocus = <GridContextMenuItem>{};
     final defaultItems = <GridContextMenuItem>[];
@@ -901,7 +902,7 @@ class ResponsiveDataGridState<TItem extends Object>
     if (_isCopyableColumn(column)) {
       final copyCell = GridContextMenuItem(
         label: l10n.copyCell,
-        icon: Icons.content_copy_outlined,
+        icon: icons.copy,
         onPressed: () => _copyToClipboard(_copyCellText(column, item)),
       );
       keepsFocus.add(copyCell);
@@ -910,7 +911,7 @@ class ResponsiveDataGridState<TItem extends Object>
     if (hasCopyableColumn) {
       final copyRow = GridContextMenuItem(
         label: l10n.copyRow,
-        icon: Icons.copy_all_outlined,
+        icon: icons.copyRow,
         onPressed: () => _copyToClipboard(_copyRowText(item)),
       );
       keepsFocus.add(copyRow);
@@ -921,7 +922,7 @@ class ResponsiveDataGridState<TItem extends Object>
         hasCopyableColumn) {
       final copySelection = GridContextMenuItem(
         label: l10n.copySelection,
-        icon: Icons.select_all_outlined,
+        icon: icons.copySelection,
         onPressed: () => _copyToClipboard(_copySelectionText()),
       );
       keepsFocus.add(copySelection);
@@ -933,7 +934,7 @@ class ResponsiveDataGridState<TItem extends Object>
         !isEditing) {
       final pasteItem = GridContextMenuItem(
         label: l10n.paste,
-        icon: Icons.content_paste_outlined,
+        icon: icons.paste,
         onPressed: () => unawaited(_pasteAt(item, column.fieldName)),
       );
       keepsFocus.add(pasteItem);
@@ -951,7 +952,7 @@ class ResponsiveDataGridState<TItem extends Object>
       defaultItems.add(
         GridContextMenuItem(
           label: l10n.edit,
-          icon: Icons.edit_outlined,
+          icon: icons.edit,
           onPressed: () => handleCellEditTrigger(item, column.fieldName),
         ),
       );
@@ -2880,8 +2881,7 @@ class ResponsiveDataGridState<TItem extends Object>
     } catch (error) {
       // A newer refresh or page change owns what is shown. A failed refresh
       // is never ignored: the cached pages are from before it.
-      if (loadId == _loadId &&
-          (refreshing || pageNumber == this.pageNumber)) {
+      if (loadId == _loadId && (refreshing || pageNumber == this.pageNumber)) {
         loadError = error;
         _pagesStale |= refreshing;
         // A failed refresh retries as a refresh: the cached page is from the

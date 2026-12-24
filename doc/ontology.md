@@ -81,6 +81,9 @@ Paths are in `responsive_data_grid/`.
 - Below `menuSheetBreakpoint`, measured on the screen width, the column,
   group, and row/cell context menus are a bottom sheet that stays above
   the keyboard. Any action that ends the menu closes the sheet.
+- A menu sheet ends 8 below its content, or at the system inset: capped at 12
+  on iOS for the home indicator, whole elsewhere. Menu icons come from
+  `GridMenuTheme.icons`.
 - Right-clicking, long-pressing, or pressing `Shift+F10` / the context
   menu key on a header opens the existing column menu, which includes
   **Copy column values** for non-widget/non-command columns. Header

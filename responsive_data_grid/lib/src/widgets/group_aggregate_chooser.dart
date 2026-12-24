@@ -64,8 +64,13 @@ class _GridGroupAggregateChooserState<TItem extends Object>
               color: ResponsiveDataGridTheme.of(context).menu.sectionBackground,
             ),
             child: Padding(
-              padding: EdgeInsets.all(3),
-              child: Text(GridLocalizations.of(context).aggregates),
+              padding: ResponsiveDataGridTheme.of(context).menu.sectionPadding,
+              child: Text(
+                GridLocalizations.of(context).aggregates,
+                style: ResponsiveDataGridTheme.of(
+                  context,
+                ).menu.sectionTextStyle,
+              ),
             ),
           ),
           ExpansionPanelList(
@@ -88,6 +93,9 @@ class _GridGroupAggregateChooserState<TItem extends Object>
                 headerBuilder: (context, isExpanded) =>
                     ListTile(title: Text(e.header.text ?? e.fieldName)),
                 body: ListView.builder(
+                  // The menu around it scrolls.
+                  primary: false,
+                  physics: const NeverScrollableScrollPhysics(),
                   itemBuilder: (context, index) {
                     final aggView = aggViews[index];
                     return aggView;
