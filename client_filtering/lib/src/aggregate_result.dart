@@ -50,9 +50,14 @@ class AggregateResult {
         if (result is num) {
           format ??= "#.0#";
           return intl.NumberFormat(format).format(result);
-        } else {
-          return result.toString();
         }
+        return switch (result) {
+          final TimeOfDay time =>
+            '${time.hour.toString().padLeft(2, '0')}:'
+                '${time.minute.toString().padLeft(2, '0')}',
+          final Duration duration => duration.toString().split('.').first,
+          _ => result.toString(),
+        };
       case Aggregations.count:
         return result.toString();
     }

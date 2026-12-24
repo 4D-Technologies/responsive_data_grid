@@ -318,52 +318,64 @@ class LoadCriteria with IJsonable {
     required dynamic Function(String fieldName, T item) getFieldValue,
     required AggregateCriteria criteria,
   }) {
-    dynamic result;
-    final nonNullItems = items.where(
-      (e) => getFieldValue(criteria.fieldName, e) != null,
-    );
-    switch (criteria.aggregation) {
-      case Aggregations.sum:
-        result = nonNullItems
-            .map(
-              (e) =>
-                  num.parse(getFieldValue(criteria.fieldName, e)!.toString()),
-            )
-            .sum;
-        break;
-      case Aggregations.average:
-        result = nonNullItems
-            .map(
-              (e) =>
-                  num.parse(getFieldValue(criteria.fieldName, e)!.toString()),
-            )
-            .average;
-        break;
-      case Aggregations.maximum:
-        result = nonNullItems
-            .map(
-              (e) =>
-                  num.parse(getFieldValue(criteria.fieldName, e)!.toString()),
-            )
-            .maxOrNull;
-        break;
-      case Aggregations.minimum:
-        result = nonNullItems
-            .map(
-              (e) =>
-                  num.parse(getFieldValue(criteria.fieldName, e)!.toString()),
-            )
-            .minOrNull;
-        break;
-      case Aggregations.count:
-        result = items.length;
-        break;
-    }
+    final values = [
+      for (final item in items) getFieldValue(criteria.fieldName, item),
+    ].nonNulls;
+    final dynamic result = switch (criteria.aggregation) {
+      Aggregations.count => items.length,
+      Aggregations.sum => _sum(values),
+      _ when values.isEmpty => null,
+      Aggregations.average => _average(values),
+      Aggregations.maximum => _extreme(values, 1),
+      Aggregations.minimum => _extreme(values, -1),
+    };
 
     return AggregateResult(
       fieldName: criteria.fieldName,
       aggregation: criteria.aggregation,
       result: result,
     );
+  }
+
+  /// Where [value] sits on its own scale, to compare and average it.
+  static num _magnitude(Object value) => switch (value) {
+    DateTime() => value.microsecondsSinceEpoch,
+    Duration() => value.inMicroseconds,
+    TimeOfDay() => value.hour * 60 + value.minute,
+    _ => num.parse(value.toString()),
+  };
+
+  /// Dates and times of day have no sum, so asking for one throws.
+  static Object _sum(Iterable<Object> values) => values.firstOrNull is Duration
+      ? values.cast<Duration>().fold<Duration>(Duration.zero, (a, b) => a + b)
+      : values.map((v) => num.parse(v.toString())).sum;
+
+  static Object _average(Iterable<Object> values) {
+    final mean = values.map(_magnitude).average;
+    switch (values.first) {
+      case final DateTime date:
+        return DateTime.fromMicrosecondsSinceEpoch(
+          mean.round(),
+          isUtc: date.isUtc,
+        );
+      case Duration():
+        return Duration(microseconds: mean.round());
+      case TimeOfDay():
+        final minutes = mean.round();
+        return TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60);
+      default:
+        return mean;
+    }
+  }
+
+  /// The largest value when [sign] is 1, the smallest when it is -1. Dates and
+  /// times come back as they are, other values as numbers.
+  static Object _extreme(Iterable<Object> values, int sign) {
+    final found = values.reduce(
+      (a, b) => _magnitude(b).compareTo(_magnitude(a)) * sign > 0 ? b : a,
+    );
+    return found is DateTime || found is Duration || found is TimeOfDay
+        ? found
+        : _magnitude(found);
   }
 }
