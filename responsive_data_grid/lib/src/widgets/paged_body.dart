@@ -240,7 +240,9 @@ class ResponsiveDataGridPagedBodyWidget<TItem extends Object>
           physics: physics,
           slivers: [
             for (var i = 0; i < items.length; i++)
-              if (gridState.isRowSticky(items[i]))
+              // A pinned header has one height, so a row showing its detail
+              // or edit bar is not pinned until it closes.
+              if (gridState.isRowSticky(items[i]) && !_isOpen(items[i]))
                 SliverPersistentHeader(
                   pinned: true,
                   delegate: _StickyRowHeaderDelegate(
@@ -260,6 +262,11 @@ class ResponsiveDataGridPagedBodyWidget<TItem extends Object>
                     ).body.background,
                     child: rowFor(items[i], index: i),
                   ),
+                )
+              else if (gridState.isRowSticky(items[i]))
+                SliverToBoxAdapter(
+                  key: ObjectKey(items[i]),
+                  child: _KeptInView(child: rowFor(items[i], index: i)),
                 )
               else
                 SliverToBoxAdapter(child: rowFor(items[i], index: i)),
@@ -290,12 +297,22 @@ class ResponsiveDataGridPagedBodyWidget<TItem extends Object>
         return ColoredBox(
           color: ResponsiveDataGridTheme.of(context).body.background,
           child: listWith(
-            physicsFor(_pageFitsViewport(items.length, constraints)),
+            // An open row is taller than the estimate, so never lock it.
+            physicsFor(
+              !items.any(_isOpen) &&
+                  _pageFitsViewport(items.length, constraints),
+            ),
           ),
         );
       },
     );
   }
+
+  /// Whether the row shows its detail or an edit bar below its cells.
+  bool _isOpen(TItem item) =>
+      (gridState.widget.detailBuilder != null &&
+          gridState.isRowExpanded(item)) ||
+      (gridState.isEditing && gridState.editingItem == item);
 
   bool get _usesFillChrome => gridState.widget.sizing == GridSizing.fill;
 
@@ -352,4 +369,34 @@ class _StickyRowHeaderDelegate extends SliverPersistentHeaderDelegate {
         height != oldDelegate.height ||
         background != oldDelegate.background;
   }
+}
+
+/// Scrolls back to a sticky row that stops being pinned: it was stuck at the
+/// top, and its own place may be above the viewport.
+class _KeptInView extends StatefulWidget {
+  final Widget child;
+
+  const _KeptInView({required this.child});
+
+  @override
+  State<_KeptInView> createState() => _KeptInViewState();
+}
+
+class _KeptInViewState extends State<_KeptInView> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      // Only the body moves: walking every ancestor would also pull a fixed
+      // grid back to its first column.
+      Scrollable.of(context, axis: Axis.vertical).position.ensureVisible(
+        context.findRenderObject()!,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
