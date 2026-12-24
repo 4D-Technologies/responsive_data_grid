@@ -794,6 +794,40 @@ class GridMenuIcons {
         apply: cupertino.CupertinoIcons.checkmark_alt,
         remove: cupertino.CupertinoIcons.trash,
       );
+
+  GridMenuIcons copyWith({
+    IconData? copy,
+    IconData? copyRow,
+    IconData? copySelection,
+    IconData? paste,
+    IconData? edit,
+    IconData? pin,
+    IconData? hide,
+    IconData? autosize,
+    IconData? group,
+    IconData? ungroup,
+    IconData? clear,
+    IconData? apply,
+    IconData? remove,
+    double? size,
+  }) {
+    return GridMenuIcons(
+      copy: copy ?? this.copy,
+      copyRow: copyRow ?? this.copyRow,
+      copySelection: copySelection ?? this.copySelection,
+      paste: paste ?? this.paste,
+      edit: edit ?? this.edit,
+      pin: pin ?? this.pin,
+      hide: hide ?? this.hide,
+      autosize: autosize ?? this.autosize,
+      group: group ?? this.group,
+      ungroup: ungroup ?? this.ungroup,
+      clear: clear ?? this.clear,
+      apply: apply ?? this.apply,
+      remove: remove ?? this.remove,
+      size: size ?? this.size,
+    );
+  }
 }
 
 /// Column menu, group menu, aggregate chooser, and dropdown overlay.

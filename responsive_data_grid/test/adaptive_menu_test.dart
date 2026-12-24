@@ -15,6 +15,7 @@ Future<void> _pump(
   double breakpoint = 576,
   bool grouped = false,
   bool filtered = false,
+  TargetPlatform? themePlatform,
 }) async {
   tester.view.physicalSize = Size(width, 800);
   tester.view.devicePixelRatio = 1;
@@ -22,6 +23,7 @@ Future<void> _pump(
 
   await tester.pumpWidget(
     MaterialApp(
+      theme: ThemeData(platform: themePlatform),
       home: Scaffold(
         body: ResponsiveDataGrid<String>.clientSide(
           items: const ['b', 'a'],
@@ -41,6 +43,7 @@ Future<void> _pump(
                 )
               : null,
           groupPanel: GroupPanelDisplay.always,
+          allowContextMenu: true,
           columns: [
             StringColumn(
               fieldName: 'name',
@@ -184,6 +187,72 @@ void main() {
 
     expect(icons.copy, CupertinoIcons.doc_on_doc);
     expect(const GridMenuIcons().copy, Icons.content_copy_rounded);
+  });
+
+  testWidgets('an iOS theme on Android still clears the navigation buttons', (
+    tester,
+  ) async {
+    tester.view.padding = const FakeViewPadding(bottom: 48);
+    await _pump(tester, width: 390, themePlatform: TargetPlatform.iOS);
+    await _openMenu(tester);
+
+    expect(tester.getRect(find.byKey(_sheet)).bottom, 752);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  testWidgets('the context menu sheet has 8 above and below its rows', (
+    tester,
+  ) async {
+    await _pump(tester, width: 390);
+    await tester.longPress(find.text('a'));
+    await tester.pumpAndSettle();
+
+    final panel = tester.getRect(
+      find.byKey(const ValueKey('rdg-context-menu')),
+    );
+    final rows = find.descendant(
+      of: find.byType(BottomSheet),
+      matching: find.bySubtype<TextButton>(),
+    );
+    expect(tester.getRect(rows.first).top - panel.top, 8);
+    expect(panel.bottom, 792);
+  });
+
+  testWidgets('a section title and a row share a left edge', (tester) async {
+    await _pump(tester, width: 390);
+    await _openMenu(tester);
+
+    expect(tester.getRect(find.text('Sort')).left, 16);
+    expect(tester.getRect(find.byIcon(Icons.arrow_upward).last).left, 16);
+  });
+
+  testWidgets('the group menu sheet lines up with the other menus', (
+    tester,
+  ) async {
+    await _pump(tester, width: 390, grouped: true);
+    await tester.tap(
+      find.descendant(
+        of: find.byWidgetPredicate(
+          (w) => w.runtimeType.toString().startsWith('GroupMenu'),
+        ),
+        matching: find.byIcon(Icons.more_vert),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    const icons = GridMenuIcons();
+    expect(tester.getRect(find.byIcon(icons.clear)).left, 16);
+    expect(tester.getRect(find.byIcon(icons.remove)).left, 16);
+    final apply = tester.getRect(find.bySubtype<FilledButton>());
+    expect((apply.left, apply.right), (16, 374));
+    expect(tester.getSize(find.byIcon(icons.apply)).width, icons.size);
+    expect(tester.getRect(find.text('Aggregates')).left, 16);
+  });
+
+  test('one menu icon can be replaced without losing the rest', () {
+    final icons = const GridMenuIcons.cupertino().copyWith(pin: Icons.add);
+
+    expect(icons.pin, Icons.add);
+    expect(icons.copy, CupertinoIcons.doc_on_doc);
   });
 
   testWidgets('removing the grid closes its sheet', (tester) async {

@@ -321,7 +321,10 @@ Future<void> _showGridBottomSheet({
     final inset = MediaQuery.paddingOf(sheetContext).bottom;
     final bottom = math.max(
       _sheetPadding,
-      theme.platform == TargetPlatform.iOS ? math.min(inset, 12.0) : inset,
+      // The device, not the theme, says which inset this is.
+      defaultTargetPlatform == TargetPlatform.iOS
+          ? math.min(inset, 12.0)
+          : inset,
     );
     return _withContextMenuHost(
       context: sheetContext,

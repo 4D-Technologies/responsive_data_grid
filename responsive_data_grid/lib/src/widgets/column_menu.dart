@@ -212,6 +212,7 @@ class ColumnMenu<T extends Object> extends DropDownViewWidget {
             const SizedBox(width: 8),
             Expanded(
               child: FilledButton.icon(
+                style: FilledButton.styleFrom(iconSize: menu.icons.size),
                 onPressed: () {
                   close(context);
                   gridState.refreshData();

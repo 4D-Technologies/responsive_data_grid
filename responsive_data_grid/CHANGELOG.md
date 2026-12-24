@@ -3,7 +3,8 @@
 ## [3.7.3] - December 24th, 2026
 
 - Fixed: on a phone, the context menu and column menu sheets left a deep gap under their last item. They now keep just enough room for the iOS home indicator, and Android keeps its whole navigation inset (#199).
-- The menus have one consistent, larger set of icons, and Cupertino icons under a Cupertino theme. `GridMenuTheme.icons` (`GridMenuIcons`) replaces any of them.
+- The menus have one consistent, larger set of icons, and Cupertino icons under a Cupertino theme. `GridMenuTheme.icons` holds them; `GridMenuIcons.copyWith` replaces any of them.
+- The group menu lines its rows and heading up with the other menus.
 
 ## [3.7.2] - December 24th, 2026
 

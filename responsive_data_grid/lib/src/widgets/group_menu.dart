@@ -23,20 +23,26 @@ class GroupMenu<TItem extends Object> extends DropDownViewWidget {
     double? maxHeight,
   }) {
     final menu = ResponsiveDataGridTheme.of(context).menu;
+    ButtonStyle rowStyle(Color foreground) => TextButton.styleFrom(
+      foregroundColor: foreground,
+      iconSize: menu.icons.size,
+      alignment: Alignment.centerLeft,
+      padding: menu.itemPadding,
+      minimumSize: Size(double.infinity, menu.itemMinHeight),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    );
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(height: 5),
         Material(
+          color: Theme.of(context).colorScheme.surface,
           elevation: menu.elevation,
-          type: MaterialType.card,
-          child: Container(
-            padding: menu.sectionPadding,
+          child: SizedBox(
             width: dropDownWidth ?? menu.width,
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 GridGroupAggregateChooser<TItem>(
                   gridState: gridState,
@@ -44,8 +50,12 @@ class GroupMenu<TItem extends Object> extends DropDownViewWidget {
                   criteria: group,
                 ),
                 Padding(
-                  padding: menu.footerPadding,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: menu.itemPadding.left,
+                    vertical: menu.sectionPadding.top,
+                  ),
                   child: FilledButton.icon(
+                    style: FilledButton.styleFrom(iconSize: menu.icons.size),
                     label: Text(GridLocalizations.of(context).apply),
                     onPressed: () {
                       close(context);
@@ -54,31 +64,20 @@ class GroupMenu<TItem extends Object> extends DropDownViewWidget {
                     icon: Icon(menu.icons.apply),
                   ),
                 ),
-                Padding(
-                  padding: menu.itemPadding,
-                  child: TextButton.icon(
-                    style: TextButton.styleFrom(
-                      foregroundColor: menu.itemForeground,
-                      iconSize: menu.icons.size,
-                      alignment: Alignment.centerLeft,
-                    ),
-                    label: Text(GridLocalizations.of(context).clearAll),
-                    onPressed: () {
-                      group.aggregates.clear();
-                      close(context);
-                      gridState.updateGroup(group);
-                    },
-                    icon: Icon(menu.icons.clear, color: menu.itemIconColor),
-                  ),
+                TextButton.icon(
+                  style: rowStyle(menu.itemForeground),
+                  label: _menuLabel(GridLocalizations.of(context).clearAll),
+                  onPressed: () {
+                    group.aggregates.clear();
+                    close(context);
+                    gridState.updateGroup(group);
+                  },
+                  icon: Icon(menu.icons.clear, color: menu.itemIconColor),
                 ),
                 Divider(height: menu.dividerHeight, color: menu.dividerColor),
                 TextButton.icon(
-                  style: TextButton.styleFrom(
-                    foregroundColor: menu.destructiveForeground,
-                    iconSize: menu.icons.size,
-                    alignment: Alignment.centerLeft,
-                  ),
-                  label: Text(GridLocalizations.of(context).removeGroup),
+                  style: rowStyle(menu.destructiveForeground),
+                  label: _menuLabel(GridLocalizations.of(context).removeGroup),
                   onPressed: () {
                     close(context);
                     removeGroup(group);
