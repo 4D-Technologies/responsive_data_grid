@@ -200,6 +200,8 @@ Paths are in `responsive_data_grid/`.
   for the same criteria. Clauses combine left to right.
 - A filter restored from JSON works the same as one set by the user.
 - Only Between has an end value. Choosing another operator drops it.
+- A Between with only one value is no filter: the grid neither sends nor
+  applies it.
 
 | What | Where |
 | --- | --- |

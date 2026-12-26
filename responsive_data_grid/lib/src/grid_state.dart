@@ -2638,6 +2638,7 @@ class ResponsiveDataGridState<TItem extends Object>
   ) {
     final applied = <FilterCriteria<dynamic>>[];
     for (final filter in filters) {
+      if (_isHalfBetween(filter)) continue;
       final column = widget.columns
           .where((c) => c.fieldName == filter.fieldName)
           .firstOrDefault();

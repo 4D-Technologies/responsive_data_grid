@@ -299,6 +299,8 @@ Nested types: `chrome`, `header`, `body`, `filterRow`, `toolbar`, `title`, `page
 
 `FilterableMode.menu` (default) keeps typed editors in the column menu. `row` / `menuAndRow` add a compact filter row for string, num, bool, date range (`Logic.between`), time, duration, and value-map columns. DateTime row filters use `showDateRangePicker` and a dedicated clear control so they stay usable on narrow columns.
 
+A Between with only one value filled in applies no filter: it is not sent to `loadData` and hides no rows.
+
 Header titles are centred in the space beside the sort and menu buttons. `ColumnHeader(alignment: AlignmentDirectional.centerStart)` puts a title at the start and `centerEnd` at the end, just before the buttons. This is separate from the column's `alignment`, which places the cell values.
 
 ## Small screens
