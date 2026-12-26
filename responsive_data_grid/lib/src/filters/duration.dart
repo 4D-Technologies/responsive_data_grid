@@ -100,6 +100,9 @@ class DataGridDurationColumnFilterState<TItem extends Object>
           onChanged: (Logic? value) {
             setState(() {
               op = value;
+              if (value != Logic.between) {
+                dValue2 = null;
+              }
               writeCriteria(op, [
                 ?dValue1,
                 ?dValue2,

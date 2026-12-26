@@ -83,6 +83,10 @@ class DataGridNumColumnFilterState<TItem extends Object>
           onChanged: (Logic? value) {
             setState(() {
               op = value;
+              if (value != Logic.between) {
+                nValue2 = null;
+                tecValue2.clear();
+              }
               writeCriteria(op, [
                 ?nValue,
                 ?nValue2,

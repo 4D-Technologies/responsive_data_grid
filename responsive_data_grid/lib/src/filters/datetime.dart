@@ -82,6 +82,9 @@ class DataGridDateTimeColumnFilterState<TItem extends Object>
           onChanged: (Logic? value) {
             setState(() {
               op = value;
+              if (value != Logic.between) {
+                dtEnd = null;
+              }
               writeCriteria(op, [?dtStart, ?dtEnd]);
             });
           },

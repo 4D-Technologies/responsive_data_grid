@@ -82,6 +82,10 @@ class DataGridIntColumnFilterState<TItem extends Object>
           onChanged: (Logic? value) {
             setState(() {
               logic = value;
+              if (value != Logic.between) {
+                iValue2 = null;
+                tecValue2.clear();
+              }
               applyCriteria();
             });
           },

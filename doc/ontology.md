@@ -199,6 +199,7 @@ Paths are in `responsive_data_grid/`.
 - The grid, the .NET library and `toOdata()` must select the same rows
   for the same criteria. Clauses combine left to right.
 - A filter restored from JSON works the same as one set by the user.
+- Only Between has an end value. Choosing another operator drops it.
 
 | What | Where |
 | --- | --- |

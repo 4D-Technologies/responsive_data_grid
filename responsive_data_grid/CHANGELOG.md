@@ -1,5 +1,9 @@
 # Change Log
 
+## [Unreleased]
+
+- Fixed: in the column menu, changing a date, time, duration or number filter away from Between kept the end value, so Equals sent two values. The end value is now dropped.
+
 ## [3.7.3] - December 24th, 2026
 
 - Fixed: on a phone, the context menu and column menu sheets left a deep gap under their last item. They now keep just enough room for the iOS home indicator, and Android keeps its whole navigation inset (#199).

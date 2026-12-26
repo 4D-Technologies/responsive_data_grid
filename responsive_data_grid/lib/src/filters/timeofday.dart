@@ -59,6 +59,9 @@ class DataGridTimeOfDayColumnFilterState<TItem extends Object>
           onChanged: (Logic? value) {
             setState(() {
               op = value;
+              if (value != Logic.between) {
+                tEnd = null;
+              }
               writeCriteria(op, [
                 ?tStart,
                 ?tEnd,
