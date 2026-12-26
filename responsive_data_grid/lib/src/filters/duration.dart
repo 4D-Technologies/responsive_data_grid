@@ -17,6 +17,9 @@ class DurationFilterRules<TItem extends Object>
        lastDate = lastDate ?? DateTime.parse("3000-01-01");
 
   @override
+  bool get _isRange => true;
+
+  @override
   FilterCriteria<Duration> typedCriteria(FilterCriteria<dynamic> filter) =>
       filter is FilterCriteria<Duration>
       ? filter
@@ -78,7 +81,10 @@ class DataGridDurationColumnFilterState<TItem extends Object>
     final criteria = filterRules.criteria;
     if (criteria != null) {
       dValue1 = criteria.values.isNotEmpty ? criteria.values.first : null;
-      dValue2 = criteria.values.length > 1 ? criteria.values.last : null;
+      dValue2 =
+          criteria.logicalOperator == Logic.between && criteria.values.length > 1
+          ? criteria.values.last
+          : null;
       op = criteria.logicalOperator;
     }
 

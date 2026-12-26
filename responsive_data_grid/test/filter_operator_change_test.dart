@@ -114,6 +114,74 @@ void _testDropsEndAndHalfBetween<TValue extends Object>(
 ) {
   _testDropsEnd<TValue>(type, start, end, column);
   _testHalfBetween<TValue>(type, start, end, column);
+  _testRestoredEnd<TValue>(type, start, end, column);
+}
+
+/// State saved while the editors kept the end value: "equals" with two values.
+void _testRestoredEnd<TValue extends Object>(
+  String type,
+  TValue start,
+  TValue end,
+  _Column<TValue> column,
+) {
+  testWidgets('$type filter restores without a stale end', (tester) async {
+    final requests = <List<FilterCriteria<dynamic>>>[];
+    final saved = _criteria<TValue>(Logic.equals, [start, end]);
+    final json = FilterCriteria.fromJson<dynamic>(saved.toJson());
+    final col = column(saved);
+    expect(col.filterRules.criteria!.values, [start]);
+
+    await _pumpGrid(
+      tester,
+      ResponsiveDataGrid<_Row>.serverSide(
+        height: 600,
+        loadData: (criteria) async {
+          requests.add(List.of(criteria.filterBy));
+          return _noRows();
+        },
+        columns: [col],
+      ),
+    );
+    final grid = tester.state<ResponsiveDataGridState<_Row>>(
+      find.byType(ResponsiveDataGrid<_Row>),
+    );
+
+    grid.restoreState(
+      GridStateSnapshot(
+        pageNumber: 1,
+        pageSize: 10,
+        criteria: LoadCriteria(filterBy: [json]),
+        columns: const [],
+      ),
+    );
+    await tester.pumpAndSettle();
+    await grid.updateFilterCriteria([json]);
+    await tester.pumpAndSettle();
+
+    expect(requests, hasLength(greaterThan(2)));
+    for (final request in requests) {
+      expect(request.single.values, [start]);
+    }
+  });
+
+  testWidgets('$type editor loads no end without between', (tester) async {
+    final col = column(null);
+    await _pumpGrid(
+      tester,
+      ResponsiveDataGrid<_Row>.clientSide(
+        height: 600,
+        filterable: FilterableMode.menu,
+        items: const [_Row()],
+        columns: [col],
+      ),
+    );
+    col.filterRules.criteria = _criteria<TValue>(Logic.equals, [start, end]);
+    await tester.tap(find.byKey(const ValueKey('rdg-header-menu-v')));
+    await tester.pumpAndSettle();
+
+    await _choose(tester, Logic.between);
+    expect(col.filterRules.criteria, isNull);
+  });
 }
 
 Future<void> _choose(WidgetTester tester, Logic logic) async {
@@ -332,5 +400,51 @@ void main() {
     expect(requests, hasLength(greaterThan(2)));
     expect(requests, everyElement(isEmpty));
     expect(grid.captureState().criteria.filterBy, isEmpty);
+  });
+
+  testWidgets('updating to a half-filled between clears the active filter', (
+    tester,
+  ) async {
+    final requests = <List<FilterCriteria<dynamic>>>[];
+    final col = IntColumn<_Row>(
+      fieldName: 'v',
+      header: header,
+      value: (row) => row.value as int?,
+      xsCols: 12,
+      filterRules: IntFilterRules<_Row>(
+        criteria: _criteria<int>(Logic.equals, [1]),
+      ),
+    );
+    await _pumpGrid(
+      tester,
+      ResponsiveDataGrid<_Row>.serverSide(
+        height: 600,
+        loadData: (criteria) async {
+          requests.add(List.of(criteria.filterBy));
+          return _noRows();
+        },
+        columns: [col],
+      ),
+    );
+    final grid = tester.state<ResponsiveDataGridState<_Row>>(
+      find.byType(ResponsiveDataGrid<_Row>),
+    );
+    expect(requests.last, hasLength(1));
+
+    await grid.updateFilterCriteria([
+      _criteria<int>(Logic.between, [1]),
+    ]);
+    await tester.pumpAndSettle();
+
+    expect(requests.last, isEmpty);
+    expect(col.filterRules.criteria, isNull);
+  });
+
+  testWidgets('a restored value list keeps every value', (tester) async {
+    final rules = ValueMapFilterRules<_Row, int>(
+      valueMap: const {1: Text('one'), 2: Text('two')},
+      criteria: _criteria<int>(Logic.equals, [1, 2]),
+    );
+    expect(rules.criteria!.values, [1, 2]);
   });
 }

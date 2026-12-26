@@ -3,7 +3,8 @@
 ## [Unreleased]
 
 - Fixed: in the column menu, changing a date, time, duration or number filter away from Between kept the end value, so Equals sent two values. The end value is now dropped.
-- Changed: a Between filter with only one value filled in now applies no filter, in server requests and in `clientSide` grids, including filters that are restored or set in code. Before, it was sent with one value, and a `clientSide` grid showed no rows.
+- Changed: a Between filter with only one value filled in now applies no filter, in server requests and in `clientSide` grids, including filters that are restored or set in code. Before, it was sent with one value, and a `clientSide` grid showed no rows. Passing one to `updateFilterCriteria` clears that column's filter.
+- Fixed: a date, time, duration or number filter saved with an end value and another operator than Between is restored with its first value only. This also applies to such a filter passed to `FilterRules` or `updateFilterCriteria`.
 
 ## [3.7.3] - December 24th, 2026
 

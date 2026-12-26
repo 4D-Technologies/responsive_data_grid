@@ -15,6 +15,9 @@ class DoubleFilterRules<TItem extends Object>
   }) : hintText = hintText ?? LocalizedMessages.value;
 
   @override
+  bool get _isRange => true;
+
+  @override
   DataGridDoubleColumnFilter<TItem> showFilter(
     GridColumn<TItem, double> definition,
     ResponsiveDataGridState<TItem> grid,
@@ -53,7 +56,10 @@ class DataGridDoubleColumnFilterState<TItem extends Object>
     if (criteria != null) {
       dValue = criteria.values.isNotEmpty ? criteria.values.first : null;
       tecValue1 = TextEditingController(text: dValue?.toString());
-      dValue2 = criteria.values.length > 1 ? criteria.values.last : null;
+      dValue2 =
+          criteria.logicalOperator == Logic.between && criteria.values.length > 1
+          ? criteria.values.last
+          : null;
       tecValue2 = TextEditingController(text: dValue2?.toString());
       op = criteria.logicalOperator;
     } else {

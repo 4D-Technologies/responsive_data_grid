@@ -13,6 +13,9 @@ class IntFilterRules<TItem extends Object>
   }) : hintText = hintText ?? LocalizedMessages.value;
 
   @override
+  bool get _isRange => true;
+
+  @override
   DataGridIntColumnFilter<TItem> showFilter(
     GridColumn<TItem, int> definition,
     ResponsiveDataGridState<TItem> grid,
@@ -52,7 +55,10 @@ class DataGridIntColumnFilterState<TItem extends Object>
     if (criteria != null) {
       iValue = criteria.values.isNotEmpty ? criteria.values.first : null;
       tecValue1 = TextEditingController(text: iValue?.toString());
-      iValue2 = criteria.values.length > 1 ? criteria.values.last : null;
+      iValue2 =
+          criteria.logicalOperator == Logic.between && criteria.values.length > 1
+          ? criteria.values.last
+          : null;
       tecValue2 = TextEditingController(text: iValue2?.toString());
       logic = criteria.logicalOperator;
     } else {

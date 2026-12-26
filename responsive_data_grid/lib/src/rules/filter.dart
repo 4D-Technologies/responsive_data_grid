@@ -19,8 +19,20 @@ abstract class FilterRules<
   }
 
   FilterRules({FilterCriteria<TValue>? criteria}) {
-    this.criteria = criteria;
+    this.criteria = criteria == null ? null : _trimmed(criteria);
   }
+
+  /// Whether only Between uses a second value in this column's editor.
+  bool get _isRange => false;
+
+  /// Drops the end value that a restored range filter kept with another
+  /// operator.
+  FilterCriteria<TValue> _trimmed(FilterCriteria<TValue> filter) =>
+      _isRange &&
+          filter.logicalOperator != Logic.between &&
+          filter.values.length > 1
+      ? filter.copyWith(values: () => [filter.values.first])
+      : filter;
 
   /// Returns [filter] with this column's value type. Filters parsed from JSON
   /// are `FilterCriteria<dynamic>` with string values.

@@ -2638,18 +2638,19 @@ class ResponsiveDataGridState<TItem extends Object>
   ) {
     final applied = <FilterCriteria<dynamic>>[];
     for (final filter in filters) {
-      if (_isHalfBetween(filter)) continue;
       final column = widget.columns
           .where((c) => c.fieldName == filter.fieldName)
           .firstOrDefault();
       if (column == null) {
-        applied.add(filter);
+        if (!_isHalfBetween(filter)) applied.add(filter);
         continue;
       }
-      final typed = column.filterRules.typedCriteria(filter);
+      final rules = column.filterRules;
+      final typed = rules.typedCriteria(filter);
       if (typed.values.isEmpty && filter.values.isNotEmpty) continue;
-      column.filterRules.criteria = typed;
-      applied.add(typed);
+      rules.criteria = rules._trimmed(typed);
+      final kept = rules.criteria;
+      if (kept != null) applied.add(kept);
     }
     return applied;
   }

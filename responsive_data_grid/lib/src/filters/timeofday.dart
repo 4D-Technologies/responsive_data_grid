@@ -6,6 +6,9 @@ class TimeOfDayFilterRules<TItem extends Object>
   TimeOfDayFilterRules({super.criteria});
 
   @override
+  bool get _isRange => true;
+
+  @override
   DataGridTimeOfDayColumnFilter<TItem> showFilter(
     GridColumn<TItem, TimeOfDay> definition,
     ResponsiveDataGridState<TItem> grid,
@@ -38,7 +41,10 @@ class DataGridTimeOfDayColumnFilterState<TItem extends Object>
     final criteria = filterRules.criteria;
     if (criteria != null) {
       tStart = criteria.values.isNotEmpty ? criteria.values.first : null;
-      tEnd = criteria.values.length > 1 ? criteria.values.last : null;
+      tEnd =
+          criteria.logicalOperator == Logic.between && criteria.values.length > 1
+          ? criteria.values.last
+          : null;
       op = criteria.logicalOperator;
     }
     super.initState();

@@ -202,6 +202,8 @@ Paths are in `responsive_data_grid/`.
 - Only Between has an end value. Choosing another operator drops it.
 - A Between with only one value is no filter: the grid neither sends nor
   applies it.
+- A restored date, time, duration or number filter with another operator
+  keeps only its first value.
 
 | What | Where |
 | --- | --- |
