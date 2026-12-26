@@ -202,6 +202,9 @@ Paths are in `responsive_data_grid/`.
 - Only Between has an end value. Choosing another operator drops it.
 - A Between with only one value is no filter: the grid neither sends nor
   applies it.
+- Saved filter state that already holds two values is left as saved until
+  the user picks the operator or edits the value in the column menu. A list
+  set in code with `equals` or `notEqual` is still sent in full.
 
 | What | Where |
 | --- | --- |

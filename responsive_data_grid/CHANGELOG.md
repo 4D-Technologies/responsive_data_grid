@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-- Fixed: in the column menu, changing a date, time, duration or number filter away from Between kept the end value, so Equals sent two values. The end value is now dropped.
+- Fixed: in the column menu, changing a date, time, duration or number filter away from Between kept the end value, so Equals sent two values. The end value is now dropped. Saved filter state that already holds two values is left as saved, and is sent that way until the user picks the operator or edits the value in the column menu. A list set in code with `equals` or `notEqual` is still sent in full.
 - Changed: a Between filter with only one value filled in now applies no filter, in server requests and in `clientSide` grids, including filters that are restored or set in code. Before, it was sent with one value, and a `clientSide` grid showed no rows. Passing one to `updateFilterCriteria` clears that column's filter.
 
 ## [3.7.3] - December 24th, 2026
