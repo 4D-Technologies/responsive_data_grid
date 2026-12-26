@@ -15,9 +15,6 @@ class DoubleFilterRules<TItem extends Object>
   }) : hintText = hintText ?? LocalizedMessages.value;
 
   @override
-  bool get _isRange => true;
-
-  @override
   DataGridDoubleColumnFilter<TItem> showFilter(
     GridColumn<TItem, double> definition,
     ResponsiveDataGridState<TItem> grid,

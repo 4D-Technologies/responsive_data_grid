@@ -17,9 +17,6 @@ class DurationFilterRules<TItem extends Object>
        lastDate = lastDate ?? DateTime.parse("3000-01-01");
 
   @override
-  bool get _isRange => true;
-
-  @override
   FilterCriteria<Duration> typedCriteria(FilterCriteria<dynamic> filter) =>
       filter is FilterCriteria<Duration>
       ? filter

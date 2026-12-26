@@ -2645,11 +2645,10 @@ class ResponsiveDataGridState<TItem extends Object>
         if (!_isHalfBetween(filter)) applied.add(filter);
         continue;
       }
-      final rules = column.filterRules;
-      final typed = rules.typedCriteria(filter);
+      final typed = column.filterRules.typedCriteria(filter);
       if (typed.values.isEmpty && filter.values.isNotEmpty) continue;
-      rules.criteria = rules._trimmed(typed);
-      final kept = rules.criteria;
+      column.filterRules.criteria = typed;
+      final kept = column.filterRules.criteria;
       if (kept != null) applied.add(kept);
     }
     return applied;

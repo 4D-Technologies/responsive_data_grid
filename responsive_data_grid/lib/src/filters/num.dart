@@ -15,9 +15,6 @@ class NumFilterRules<TItem extends Object>
   }) : hintText = hintText ?? LocalizedMessages.value;
 
   @override
-  bool get _isRange => true;
-
-  @override
   DataGridNumColumnFilter<TItem> showFilter(
     GridColumn<TItem, num> definition,
     ResponsiveDataGridState<TItem> grid,

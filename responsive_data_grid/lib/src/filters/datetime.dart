@@ -17,9 +17,6 @@ class DateTimeFilterRules<TItem extends Object>
        lastDate = lastDate ?? DateTime.parse("3000-01-01");
 
   @override
-  bool get _isRange => true;
-
-  @override
   DataGridDateTimeColumnFilter<TItem> showFilter(
     GridColumn<TItem, DateTime> definition,
     ResponsiveDataGridState<TItem> grid,

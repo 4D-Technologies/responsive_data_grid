@@ -6,9 +6,6 @@ class TimeOfDayFilterRules<TItem extends Object>
   TimeOfDayFilterRules({super.criteria});
 
   @override
-  bool get _isRange => true;
-
-  @override
   DataGridTimeOfDayColumnFilter<TItem> showFilter(
     GridColumn<TItem, TimeOfDay> definition,
     ResponsiveDataGridState<TItem> grid,

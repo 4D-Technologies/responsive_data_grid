@@ -114,56 +114,74 @@ void _testDropsEndAndHalfBetween<TValue extends Object>(
 ) {
   _testDropsEnd<TValue>(type, start, end, column);
   _testHalfBetween<TValue>(type, start, end, column);
-  _testRestoredEnd<TValue>(type, start, end, column);
+  _testCodeSuppliedList<TValue>(type, start, end, column);
+  _testEditorEnd<TValue>(type, start, end, column);
 }
 
-/// State saved while the editors kept the end value: "equals" with two values.
-void _testRestoredEnd<TValue extends Object>(
+/// Several values with "equals" or "notEqual" mean "any of" to a server.
+void _testCodeSuppliedList<TValue extends Object>(
+  String type,
+  TValue first,
+  TValue second,
+  _Column<TValue> column,
+) {
+  for (final logic in [Logic.equals, Logic.notEqual]) {
+    testWidgets('$type ${logic.name} keeps every supplied value', (
+      tester,
+    ) async {
+      final requests = <List<FilterCriteria<dynamic>>>[];
+      final supplied = _criteria<TValue>(logic, [first, second]);
+      final json = FilterCriteria.fromJson<dynamic>(supplied.toJson());
+      final col = column(supplied);
+      expect(col.filterRules.criteria!.values, [first, second]);
+
+      await _pumpGrid(
+        tester,
+        ResponsiveDataGrid<_Row>.serverSide(
+          height: 600,
+          filterable: FilterableMode.menu,
+          initialState: GridStateSnapshot(
+            pageNumber: 1,
+            pageSize: 10,
+            criteria: LoadCriteria(filterBy: [json]),
+            columns: const [],
+          ),
+          loadData: (criteria) async {
+            requests.add(List.of(criteria.filterBy));
+            return _noRows();
+          },
+          columns: [col],
+        ),
+      );
+      final grid = tester.state<ResponsiveDataGridState<_Row>>(
+        find.byType(ResponsiveDataGrid<_Row>),
+      );
+
+      grid.restoreState(grid.captureState());
+      await tester.pumpAndSettle();
+      await grid.updateFilterCriteria([json]);
+      await tester.pumpAndSettle();
+
+      // Opening the menu and applying leaves the list alone.
+      await tester.tap(find.byKey(const ValueKey('rdg-header-menu-v')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(LocalizedMessages.apply));
+      await tester.pumpAndSettle();
+
+      expect(requests, hasLength(greaterThan(3)));
+      for (final request in requests) {
+        expect(request.single.values, [first, second]);
+      }
+    });
+  }
+}
+
+void _testEditorEnd<TValue extends Object>(
   String type,
   TValue start,
   TValue end,
   _Column<TValue> column,
 ) {
-  testWidgets('$type filter restores without a stale end', (tester) async {
-    final requests = <List<FilterCriteria<dynamic>>>[];
-    final saved = _criteria<TValue>(Logic.equals, [start, end]);
-    final json = FilterCriteria.fromJson<dynamic>(saved.toJson());
-    final col = column(saved);
-    expect(col.filterRules.criteria!.values, [start]);
-
-    await _pumpGrid(
-      tester,
-      ResponsiveDataGrid<_Row>.serverSide(
-        height: 600,
-        loadData: (criteria) async {
-          requests.add(List.of(criteria.filterBy));
-          return _noRows();
-        },
-        columns: [col],
-      ),
-    );
-    final grid = tester.state<ResponsiveDataGridState<_Row>>(
-      find.byType(ResponsiveDataGrid<_Row>),
-    );
-
-    grid.restoreState(
-      GridStateSnapshot(
-        pageNumber: 1,
-        pageSize: 10,
-        criteria: LoadCriteria(filterBy: [json]),
-        columns: const [],
-      ),
-    );
-    await tester.pumpAndSettle();
-    await grid.updateFilterCriteria([json]);
-    await tester.pumpAndSettle();
-
-    expect(requests, hasLength(greaterThan(2)));
-    for (final request in requests) {
-      expect(request.single.values, [start]);
-    }
-  });
-
   testWidgets('$type editor loads no end without between', (tester) async {
     final col = column(null);
     await _pumpGrid(
@@ -438,13 +456,5 @@ void main() {
 
     expect(requests.last, isEmpty);
     expect(col.filterRules.criteria, isNull);
-  });
-
-  testWidgets('a restored value list keeps every value', (tester) async {
-    final rules = ValueMapFilterRules<_Row, int>(
-      valueMap: const {1: Text('one'), 2: Text('two')},
-      criteria: _criteria<int>(Logic.equals, [1, 2]),
-    );
-    expect(rules.criteria!.values, [1, 2]);
   });
 }
