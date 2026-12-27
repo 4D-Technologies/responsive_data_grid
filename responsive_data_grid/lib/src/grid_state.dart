@@ -2497,6 +2497,7 @@ class ResponsiveDataGridState<TItem extends Object>
     _carryColumnChoices();
     criteria = _criteriaFromInitial();
     _applyOrderByToColumns(criteria.orderBy);
+    _applyFiltersToColumns(criteria.filterBy);
     if (widget.initialState != null) {
       _restoredColumnLayout = widget.initialState!.columns.isNotEmpty;
       _applySnapshot(widget.initialState!, notify: false);
@@ -2566,6 +2567,11 @@ class ResponsiveDataGridState<TItem extends Object>
             previousInitialOrderBy: previousInitialOrderBy,
           );
         }
+        _replaceInitialFilters(
+          oldWidget.initialLoadCriteria?.filterBy ??
+              const <FilterCriteria<dynamic>>[],
+          criteria.filterBy,
+        );
       }
       refreshData();
     }
@@ -2624,6 +2630,33 @@ class ResponsiveDataGridState<TItem extends Object>
         );
   }
 
+  /// Swaps the parent's initial filters for new ones. Unchanged filters are
+  /// left alone, so the user's own edits to them stay.
+  void _replaceInitialFilters(
+    List<FilterCriteria<dynamic>> previous,
+    List<FilterCriteria<dynamic>> next,
+  ) {
+    if (listEquals(previous, next)) return;
+    for (final column in widget.columns) {
+      if (previous.any((f) => f.fieldName == column.fieldName)) {
+        column.filterRules.criteria = null;
+      }
+    }
+    _applyFiltersToColumns(next);
+  }
+
+  /// The filters a load sends: each column's, after the initial ones no column
+  /// can hold, which only `loadData` can apply.
+  List<FilterCriteria<dynamic>> _filtersToLoad() => [
+    if (widget.loadData != null)
+      ...?widget.initialLoadCriteria?.filterBy.where(
+        (f) =>
+            !_isHalfBetween(f) &&
+            widget.columns.every((c) => c.fieldName != f.fieldName),
+      ),
+    for (final column in widget.columns) ?column.filterRules.criteria,
+  ];
+
   Future<void> updateFilterCriteria(
     List<FilterCriteria<dynamic>> filterCriteria,
   ) async {
@@ -2676,10 +2709,7 @@ class ResponsiveDataGridState<TItem extends Object>
         skip: () => _skipForPage(pageNumber),
         take: () => _takeCount,
         filterBy: () {
-          final filters = widget.columns
-              .where((c) => c.filterRules.criteria != null)
-              .map((c) => c.filterRules.criteria!)
-              .toList();
+          final filters = _filtersToLoad();
           if (_searchQuery.isNotEmpty) {
             for (final column in widget.columns) {
               if (column.filterRules is StringFilterRules) {
@@ -2863,10 +2893,7 @@ class ResponsiveDataGridState<TItem extends Object>
     criteria = criteria.copyWith(
       skip: () => _skipForPage(pageNumber),
       take: () => _takeCount,
-      filterBy: () => widget.columns
-          .where((c) => c.filterRules.criteria != null)
-          .map((c) => c.filterRules.criteria!)
-          .toList(),
+      filterBy: _filtersToLoad,
       orderBy: () => _orderByFromColumns(),
       aggregates: () => widget.columns
           .map((e) => e.aggregations)
