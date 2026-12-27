@@ -2437,9 +2437,8 @@ class ResponsiveDataGridState<TItem extends Object>
     }
     _filterUnderSearch = null;
     _applyOrderByToColumns(criteria.orderBy);
-    _savedFilters = _applyFiltersToColumns(
-      criteria.filterBy,
-    ).where(_namesNoColumn).toList();
+    _savedFilters = _applyFiltersToColumns(criteria.filterBy);
+    _pruneSavedFilters();
     criteria = criteria.copyWith(filterBy: _filtersToLoad);
     if (notify) {
       setState(() {});
@@ -2580,6 +2579,7 @@ class ResponsiveDataGridState<TItem extends Object>
       _columnOrder = [for (final c in widget.columns) c.fieldName];
     }
     _filterNewColumns(oldWidget.columns);
+    _pruneSavedFilters();
 
     if (_parentRequiresReload(oldWidget)) {
       if (oldWidget.initialLoadCriteria != widget.initialLoadCriteria) {
@@ -2667,24 +2667,28 @@ class ResponsiveDataGridState<TItem extends Object>
           column.fieldName,
     };
     _applyFiltersToColumns([
-      for (final filter in _parentAndSavedFilters)
+      for (final filter in _savedAndInitialFilters)
         if (added.contains(filter.fieldName)) filter,
     ]);
-    // A column holds these now, and the user may change them there.
-    _savedFilters = _savedFilters.where(_namesNoColumn).toList();
   }
 
   bool _namesNoColumn(FilterCriteria<dynamic> filter) =>
       widget.columns.every((c) => c.fieldName != filter.fieldName);
 
-  /// The saved filters for fields `initialLoadCriteria` leaves alone, then
-  /// the initial ones.
-  List<FilterCriteria<dynamic>> get _parentAndSavedFilters {
+  List<FilterCriteria<dynamic>> get _savedAndInitialFilters => [
+    ..._savedFilters,
+    ...?widget.initialLoadCriteria?.filterBy,
+  ];
+
+  /// Forgets the saved filters a column now holds, where the user may change
+  /// them, and those for a field `initialLoadCriteria` names, which wins.
+  void _pruneSavedFilters() {
     final initial = widget.initialLoadCriteria?.filterBy ?? const [];
-    return [
+    _savedFilters = [
       for (final saved in _savedFilters)
-        if (initial.every((f) => f.fieldName != saved.fieldName)) saved,
-      ...initial,
+        if (_namesNoColumn(saved) &&
+            initial.every((f) => f.fieldName != saved.fieldName))
+          saved,
     ];
   }
 
@@ -2709,7 +2713,7 @@ class ResponsiveDataGridState<TItem extends Object>
   List<FilterCriteria<dynamic>> _filtersToLoad() => [
     for (final column in widget.columns) ?column.filterRules.criteria,
     if (widget.loadData != null)
-      for (final filter in _parentAndSavedFilters)
+      for (final filter in _savedAndInitialFilters)
         if (!_isHalfBetween(filter) && _namesNoColumn(filter)) filter,
   ];
 

@@ -246,6 +246,40 @@ void main() {
     }
   });
 
+  testWidgets('removing an initial filter does not uncover a saved one', (
+    tester,
+  ) async {
+    for (final value in ['1', 'other']) {
+      final state = saved([_contains(value, 'tenant')]);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        _grid(filters: [_contains('1', 'tenant')], state: state, load: record),
+      );
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(_grid(filters: [], state: state, load: record));
+      await tester.pumpAndSettle();
+
+      expect(sent.last, isEmpty);
+    }
+  });
+
+  testWidgets('an initial filter given and then removed takes the saved one '
+      'with it', (tester) async {
+    final state = saved([_contains('old', 'tenant')]);
+    for (final filters in [
+      <FilterCriteria<dynamic>>[],
+      [_contains('new', 'tenant')],
+      <FilterCriteria<dynamic>>[],
+    ]) {
+      await tester.pumpWidget(
+        _grid(filters: filters, state: state, load: record),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    expect(sent.last, isEmpty);
+  });
+
   testWidgets('an `or` column filter cannot get around a filter naming no '
       'column', (tester) async {
     await tester.pumpWidget(
