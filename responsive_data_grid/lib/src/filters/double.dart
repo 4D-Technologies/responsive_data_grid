@@ -53,7 +53,10 @@ class DataGridDoubleColumnFilterState<TItem extends Object>
     if (criteria != null) {
       dValue = criteria.values.isNotEmpty ? criteria.values.first : null;
       tecValue1 = TextEditingController(text: dValue?.toString());
-      dValue2 = criteria.values.length > 1 ? criteria.values.last : null;
+      dValue2 =
+          criteria.logicalOperator == Logic.between && criteria.values.length > 1
+          ? criteria.values.last
+          : null;
       tecValue2 = TextEditingController(text: dValue2?.toString());
       op = criteria.logicalOperator;
     } else {
@@ -83,6 +86,10 @@ class DataGridDoubleColumnFilterState<TItem extends Object>
           onChanged: (Logic? value) {
             setState(() {
               op = value;
+              if (value != Logic.between) {
+                dValue2 = null;
+                tecValue2.clear();
+              }
               writeCriteria(op, [
                 ?dValue,
                 ?dValue2,

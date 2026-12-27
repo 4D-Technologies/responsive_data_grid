@@ -49,7 +49,10 @@ class DataGridDateTimeColumnFilterState<TItem extends Object>
     final criteria = filterRules.criteria;
     if (criteria != null) {
       dtStart = criteria.values.isNotEmpty ? criteria.values.first : null;
-      dtEnd = criteria.values.length > 1 ? criteria.values.last : null;
+      dtEnd =
+          criteria.logicalOperator == Logic.between && criteria.values.length > 1
+          ? criteria.values.last
+          : null;
       op = criteria.logicalOperator;
     }
     super.initState();
@@ -82,6 +85,9 @@ class DataGridDateTimeColumnFilterState<TItem extends Object>
           onChanged: (Logic? value) {
             setState(() {
               op = value;
+              if (value != Logic.between) {
+                dtEnd = null;
+              }
               writeCriteria(op, [?dtStart, ?dtEnd]);
             });
           },

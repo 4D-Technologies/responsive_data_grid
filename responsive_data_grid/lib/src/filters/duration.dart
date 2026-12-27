@@ -78,7 +78,10 @@ class DataGridDurationColumnFilterState<TItem extends Object>
     final criteria = filterRules.criteria;
     if (criteria != null) {
       dValue1 = criteria.values.isNotEmpty ? criteria.values.first : null;
-      dValue2 = criteria.values.length > 1 ? criteria.values.last : null;
+      dValue2 =
+          criteria.logicalOperator == Logic.between && criteria.values.length > 1
+          ? criteria.values.last
+          : null;
       op = criteria.logicalOperator;
     }
 
@@ -100,6 +103,9 @@ class DataGridDurationColumnFilterState<TItem extends Object>
           onChanged: (Logic? value) {
             setState(() {
               op = value;
+              if (value != Logic.between) {
+                dValue2 = null;
+              }
               writeCriteria(op, [
                 ?dValue1,
                 ?dValue2,

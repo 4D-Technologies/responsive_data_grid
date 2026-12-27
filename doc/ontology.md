@@ -199,6 +199,12 @@ Paths are in `responsive_data_grid/`.
 - The grid, the .NET library and `toOdata()` must select the same rows
   for the same criteria. Clauses combine left to right.
 - A filter restored from JSON works the same as one set by the user.
+- Only Between has an end value. Choosing another operator drops it.
+- A Between with only one value is no filter: the grid neither sends nor
+  applies it.
+- Saved filter state that already holds two values is left as saved until
+  the user picks the operator or edits the value in the column menu. A list
+  set in code with `equals` or `notEqual` is still sent in full.
 
 | What | Where |
 | --- | --- |

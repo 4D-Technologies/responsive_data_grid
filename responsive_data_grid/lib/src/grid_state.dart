@@ -2642,13 +2642,14 @@ class ResponsiveDataGridState<TItem extends Object>
           .where((c) => c.fieldName == filter.fieldName)
           .firstOrDefault();
       if (column == null) {
-        applied.add(filter);
+        if (!_isHalfBetween(filter)) applied.add(filter);
         continue;
       }
       final typed = column.filterRules.typedCriteria(filter);
       if (typed.values.isEmpty && filter.values.isNotEmpty) continue;
       column.filterRules.criteria = typed;
-      applied.add(typed);
+      final kept = column.filterRules.criteria;
+      if (kept != null) applied.add(kept);
     }
     return applied;
   }

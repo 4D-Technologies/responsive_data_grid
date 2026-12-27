@@ -1,13 +1,26 @@
 part of '../../responsive_data_grid.dart';
 
+/// A between with a single value filled in is no filter.
+bool _isHalfBetween(FilterCriteria<dynamic> filter) =>
+    filter.logicalOperator == Logic.between && filter.values.length < 2;
+
 abstract class FilterRules<
   TItem extends Object,
   TColumnFilter extends DataGridColumnFilter<TItem, TValue>,
   TValue extends dynamic
 > {
-  FilterCriteria<TValue>? criteria;
+  FilterCriteria<TValue>? _criteria;
 
-  FilterRules({this.criteria});
+  /// The column's filter, null when it filters nothing.
+  FilterCriteria<TValue>? get criteria => _criteria;
+
+  set criteria(FilterCriteria<TValue>? value) {
+    _criteria = value == null || _isHalfBetween(value) ? null : value;
+  }
+
+  FilterRules({FilterCriteria<TValue>? criteria}) {
+    this.criteria = criteria;
+  }
 
   /// Returns [filter] with this column's value type. Filters parsed from JSON
   /// are `FilterCriteria<dynamic>` with string values.

@@ -38,7 +38,10 @@ class DataGridTimeOfDayColumnFilterState<TItem extends Object>
     final criteria = filterRules.criteria;
     if (criteria != null) {
       tStart = criteria.values.isNotEmpty ? criteria.values.first : null;
-      tEnd = criteria.values.length > 1 ? criteria.values.last : null;
+      tEnd =
+          criteria.logicalOperator == Logic.between && criteria.values.length > 1
+          ? criteria.values.last
+          : null;
       op = criteria.logicalOperator;
     }
     super.initState();
@@ -59,6 +62,9 @@ class DataGridTimeOfDayColumnFilterState<TItem extends Object>
           onChanged: (Logic? value) {
             setState(() {
               op = value;
+              if (value != Logic.between) {
+                tEnd = null;
+              }
               writeCriteria(op, [
                 ?tStart,
                 ?tEnd,
