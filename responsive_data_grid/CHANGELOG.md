@@ -1,5 +1,12 @@
 # Change Log
 
+## [3.7.5] - December 27th, 2026
+
+- Fixed: `filterBy` in `initialLoadCriteria` was ignored, so a grid showed unfiltered rows. It is now set on its column, where the user can change or clear it, and follows a changed `initialLoadCriteria`. A filter naming no column is sent to every `loadData` call. For column filters `initialState` still takes precedence; for a filter naming no column, `initialLoadCriteria` wins over the saved state (#204).
+- Fixed: a saved filter naming no column was sent with the first load only. It is now sent until `clearFilters`.
+- Fixed: clearing the toolbar search removed the filter on the first string column. That filter now comes back.
+- Check any `initialLoadCriteria.filterBy` you already pass: it now takes effect.
+
 ## [3.7.4] - December 27th, 2026
 
 - Fixed: in the column menu, changing a date, time, duration or number filter away from Between kept the end value, so Equals sent two values. The end value is now dropped. Saved filter state that already holds two values is left as saved, and is sent that way until the user picks the operator or edits the value in the column menu. A list set in code with `equals` or `notEqual` is still sent in full (#202).

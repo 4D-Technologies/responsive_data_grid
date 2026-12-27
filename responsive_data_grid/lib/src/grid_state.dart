@@ -73,6 +73,12 @@ class ResponsiveDataGridState<TItem extends Object>
   final Set<TItem> _unpinned = <TItem>{};
   GridDensity density = GridDensity.standard;
   String _searchQuery = '';
+
+  /// The saved state's filters that no column holds.
+  List<FilterCriteria<dynamic>> _savedFilters = const [];
+
+  /// The column filter the search took the place of.
+  FilterCriteria<dynamic>? _filterUnderSearch;
   Timer? _searchDebounce;
   final Set<String> _collapsedGroups = <String>{};
 
@@ -2429,9 +2435,11 @@ class ResponsiveDataGridState<TItem extends Object>
       column.sortDirection = OrderDirections.notSet;
       column.filterRules.criteria = null;
     }
+    _filterUnderSearch = null;
     _applyOrderByToColumns(criteria.orderBy);
-    final filters = _applyFiltersToColumns(criteria.filterBy);
-    criteria = criteria.copyWith(filterBy: () => filters);
+    _savedFilters = _applyFiltersToColumns(criteria.filterBy);
+    _pruneSavedFilters();
+    criteria = criteria.copyWith(filterBy: _filtersToLoad);
     if (notify) {
       setState(() {});
       _notifyState();
@@ -2454,24 +2462,39 @@ class ResponsiveDataGridState<TItem extends Object>
   }
 
   Future<void> setSearch(String query) async {
+    final previous = _searchQuery;
     _searchQuery = query.trim();
     for (final column in widget.columns) {
       if (column.filterRules is StringFilterRules) {
-        column.filterRules.criteria = _searchQuery.isEmpty
-            ? null
-            : FilterCriteria<String>(
-                fieldName: column.fieldName,
-                op: Operators.and,
-                logicalOperator: Logic.contains,
-                values: [_searchQuery],
-              );
+        final current = column.filterRules.criteria;
+        final searching =
+            previous.isNotEmpty &&
+            current == _searchFilter(column.fieldName, previous);
+        if (_searchQuery.isNotEmpty) {
+          if (!searching) _filterUnderSearch = current;
+          column.filterRules.criteria = _searchFilter(
+            column.fieldName,
+            _searchQuery,
+          );
+        } else if (searching) {
+          column.filterRules.criteria = _filterUnderSearch;
+        }
         break;
       }
     }
     await refreshData();
   }
 
+  static FilterCriteria<String> _searchFilter(String fieldName, String query) =>
+      FilterCriteria<String>(
+        fieldName: fieldName,
+        op: Operators.and,
+        logicalOperator: Logic.contains,
+        values: [query],
+      );
+
   Future<void> clearFilters() async {
+    _savedFilters = const [];
     for (final column in widget.columns) {
       column.filterRules.criteria = null;
     }
@@ -2497,6 +2520,7 @@ class ResponsiveDataGridState<TItem extends Object>
     _carryColumnChoices();
     criteria = _criteriaFromInitial();
     _applyOrderByToColumns(criteria.orderBy);
+    _applyFiltersToColumns(criteria.filterBy);
     if (widget.initialState != null) {
       _restoredColumnLayout = widget.initialState!.columns.isNotEmpty;
       _applySnapshot(widget.initialState!, notify: false);
@@ -2554,6 +2578,8 @@ class ResponsiveDataGridState<TItem extends Object>
     if (_columnsChanged(oldWidget.columns, widget.columns)) {
       _columnOrder = [for (final c in widget.columns) c.fieldName];
     }
+    _filterNewColumns(oldWidget.columns);
+    _pruneSavedFilters();
 
     if (_parentRequiresReload(oldWidget)) {
       if (oldWidget.initialLoadCriteria != widget.initialLoadCriteria) {
@@ -2566,6 +2592,11 @@ class ResponsiveDataGridState<TItem extends Object>
             previousInitialOrderBy: previousInitialOrderBy,
           );
         }
+        _replaceInitialFilters(
+          oldWidget.initialLoadCriteria?.filterBy ??
+              const <FilterCriteria<dynamic>>[],
+          criteria.filterBy,
+        );
       }
       refreshData();
     }
@@ -2624,6 +2655,68 @@ class ResponsiveDataGridState<TItem extends Object>
         );
   }
 
+  /// Gives a column the parent has just added, or retyped, its initial filter.
+  void _filterNewColumns(List<GridColumn<TItem, dynamic>> oldColumns) {
+    final added = {
+      for (final column in widget.columns)
+        if (!oldColumns.any(
+          (old) =>
+              old.fieldName == column.fieldName &&
+              old.runtimeType == column.runtimeType,
+        ))
+          column.fieldName,
+    };
+    _applyFiltersToColumns([
+      for (final filter in _savedAndInitialFilters)
+        if (added.contains(filter.fieldName)) filter,
+    ]);
+  }
+
+  bool _namesNoColumn(FilterCriteria<dynamic> filter) =>
+      widget.columns.every((c) => c.fieldName != filter.fieldName);
+
+  List<FilterCriteria<dynamic>> get _savedAndInitialFilters => [
+    ..._savedFilters,
+    ...?widget.initialLoadCriteria?.filterBy,
+  ];
+
+  /// Forgets the saved filters a column now holds, where the user may change
+  /// them, and those for a field `initialLoadCriteria` names, which wins.
+  void _pruneSavedFilters() {
+    final initial = widget.initialLoadCriteria?.filterBy ?? const [];
+    _savedFilters = [
+      for (final saved in _savedFilters)
+        if (_namesNoColumn(saved) &&
+            initial.every((f) => f.fieldName != saved.fieldName))
+          saved,
+    ];
+  }
+
+  /// Swaps the parent's initial filters for new ones. A column whose initial
+  /// filter is unchanged is left alone, so the user's own edit to it stays.
+  void _replaceInitialFilters(
+    List<FilterCriteria<dynamic>> previous,
+    List<FilterCriteria<dynamic>> next,
+  ) {
+    for (final column in widget.columns) {
+      bool named(FilterCriteria<dynamic> f) => f.fieldName == column.fieldName;
+      final filters = next.where(named).toList();
+      if (listEquals(previous.where(named).toList(), filters)) continue;
+      column.filterRules.criteria = null;
+      _applyFiltersToColumns(filters);
+    }
+  }
+
+  /// The filters a load sends: each column's, then the saved and initial ones
+  /// no column can hold, which only `loadData` can apply. The initial ones go
+  /// last, so that an `or` before them cannot get around them.
+  List<FilterCriteria<dynamic>> _filtersToLoad() => [
+    for (final column in widget.columns) ?column.filterRules.criteria,
+    if (widget.loadData != null)
+      for (final filter in _savedAndInitialFilters)
+        if (!_isHalfBetween(filter) && _namesNoColumn(filter)) filter,
+  ];
+
   Future<void> updateFilterCriteria(
     List<FilterCriteria<dynamic>> filterCriteria,
   ) async {
@@ -2676,21 +2769,11 @@ class ResponsiveDataGridState<TItem extends Object>
         skip: () => _skipForPage(pageNumber),
         take: () => _takeCount,
         filterBy: () {
-          final filters = widget.columns
-              .where((c) => c.filterRules.criteria != null)
-              .map((c) => c.filterRules.criteria!)
-              .toList();
+          final filters = _filtersToLoad();
           if (_searchQuery.isNotEmpty) {
             for (final column in widget.columns) {
               if (column.filterRules is StringFilterRules) {
-                filters.add(
-                  FilterCriteria<String>(
-                    fieldName: column.fieldName,
-                    op: Operators.and,
-                    logicalOperator: Logic.contains,
-                    values: [_searchQuery],
-                  ),
-                );
+                filters.add(_searchFilter(column.fieldName, _searchQuery));
                 break;
               }
             }
@@ -2863,10 +2946,7 @@ class ResponsiveDataGridState<TItem extends Object>
     criteria = criteria.copyWith(
       skip: () => _skipForPage(pageNumber),
       take: () => _takeCount,
-      filterBy: () => widget.columns
-          .where((c) => c.filterRules.criteria != null)
-          .map((c) => c.filterRules.criteria!)
-          .toList(),
+      filterBy: _filtersToLoad,
       orderBy: () => _orderByFromColumns(),
       aggregates: () => widget.columns
           .map((e) => e.aggregations)

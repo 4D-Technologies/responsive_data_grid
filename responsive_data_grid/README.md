@@ -301,6 +301,8 @@ Nested types: `chrome`, `header`, `body`, `filterRow`, `toolbar`, `title`, `page
 
 A Between with only one value filled in applies no filter: it is not sent to `loadData` and hides no rows.
 
+`initialLoadCriteria.filterBy` starts the grid filtered. Each filter is set on the column with its `fieldName`, so the user can change or clear it. A column holds one filter, so of two with the same `fieldName` only the last is used; use Between for a range. A filter naming no column is sent to every `loadData` call, the user cannot remove it, and a saved state does not replace it. One that only a saved state names is sent until `clearFilters`. A `clientSide` grid ignores it.
+
 Header titles are centred in the space beside the sort and menu buttons. `ColumnHeader(alignment: AlignmentDirectional.centerStart)` puts a title at the start and `centerEnd` at the end, just before the buttons. This is separate from the column's `alignment`, which places the cell values.
 
 ## Small screens
