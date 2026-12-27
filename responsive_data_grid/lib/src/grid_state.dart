@@ -2437,11 +2437,9 @@ class ResponsiveDataGridState<TItem extends Object>
     }
     _filterUnderSearch = null;
     _applyOrderByToColumns(criteria.orderBy);
-    final initial = widget.initialLoadCriteria?.filterBy ?? const [];
-    _savedFilters = [
-      for (final filter in _applyFiltersToColumns(criteria.filterBy))
-        if (initial.every((f) => f.fieldName != filter.fieldName)) filter,
-    ];
+    _savedFilters = _applyFiltersToColumns(
+      criteria.filterBy,
+    ).where(_namesNoColumn).toList();
     criteria = criteria.copyWith(filterBy: _filtersToLoad);
     if (notify) {
       setState(() {});
@@ -2669,12 +2667,25 @@ class ResponsiveDataGridState<TItem extends Object>
           column.fieldName,
     };
     _applyFiltersToColumns([
-      for (final filter in [
-        ...?widget.initialLoadCriteria?.filterBy,
-        ..._savedFilters,
-      ])
+      for (final filter in _parentAndSavedFilters)
         if (added.contains(filter.fieldName)) filter,
     ]);
+    // A column holds these now, and the user may change them there.
+    _savedFilters = _savedFilters.where(_namesNoColumn).toList();
+  }
+
+  bool _namesNoColumn(FilterCriteria<dynamic> filter) =>
+      widget.columns.every((c) => c.fieldName != filter.fieldName);
+
+  /// The saved filters for fields `initialLoadCriteria` leaves alone, then
+  /// the initial ones.
+  List<FilterCriteria<dynamic>> get _parentAndSavedFilters {
+    final initial = widget.initialLoadCriteria?.filterBy ?? const [];
+    return [
+      for (final saved in _savedFilters)
+        if (initial.every((f) => f.fieldName != saved.fieldName)) saved,
+      ...initial,
+    ];
   }
 
   /// Swaps the parent's initial filters for new ones. A column whose initial
@@ -2692,19 +2703,14 @@ class ResponsiveDataGridState<TItem extends Object>
     }
   }
 
-  /// The filters a load sends: each column's, then the initial and saved ones
-  /// no column can hold, which only `loadData` can apply. Those go last, so
-  /// that an `or` among the column filters cannot get around them.
+  /// The filters a load sends: each column's, then the saved and initial ones
+  /// no column can hold, which only `loadData` can apply. The initial ones go
+  /// last, so that an `or` before them cannot get around them.
   List<FilterCriteria<dynamic>> _filtersToLoad() => [
     for (final column in widget.columns) ?column.filterRules.criteria,
     if (widget.loadData != null)
-      for (final filter in [
-        ...?widget.initialLoadCriteria?.filterBy,
-        ..._savedFilters,
-      ])
-        if (!_isHalfBetween(filter) &&
-            widget.columns.every((c) => c.fieldName != filter.fieldName))
-          filter,
+      for (final filter in _parentAndSavedFilters)
+        if (!_isHalfBetween(filter) && _namesNoColumn(filter)) filter,
   ];
 
   Future<void> updateFilterCriteria(

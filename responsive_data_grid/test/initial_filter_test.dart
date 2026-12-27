@@ -205,6 +205,47 @@ void main() {
     ]);
   });
 
+  testWidgets('an initial filter given later replaces the saved one, after '
+      'any saved `or`', (tester) async {
+    final or = _contains('y', 'team').copyWith(op: () => Operators.or);
+    final state = saved([_contains('old', 'tenant'), or]);
+    await tester.pumpWidget(_grid(filters: [], state: state, load: record));
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(
+      _grid(filters: [_contains('new', 'tenant')], state: state, load: record),
+    );
+    await tester.pumpAndSettle();
+
+    expect(sent.last, ['team=y', 'tenant=new']);
+  });
+
+  testWidgets('a saved filter does not come back over the user\'s edit when '
+      'its column does', (tester) async {
+    Widget build(List<String> fields) => _grid(
+      filters: [],
+      fields: fields,
+      state: saved([_contains('x', 'city')]),
+      load: record,
+    );
+    for (final late in [false, true]) {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        build(late ? const ['name'] : const ['name', 'city']),
+      );
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(build(const ['name', 'city']));
+      await tester.pumpAndSettle();
+      await grid(tester).updateFilterCriteria([_contains('user', 'city')]);
+      await tester.pumpWidget(build(const ['name']));
+      await tester.pumpAndSettle();
+      expect(sent.last, isEmpty);
+      await tester.pumpWidget(build(const ['name', 'city']));
+      await tester.pumpAndSettle();
+      // The column brings back what the user last set.
+      expect(sent.last, ['city=user']);
+    }
+  });
+
   testWidgets('an `or` column filter cannot get around a filter naming no '
       'column', (tester) async {
     await tester.pumpWidget(
