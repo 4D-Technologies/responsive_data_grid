@@ -218,11 +218,6 @@ void _testDropsEnd<TValue extends Object>(
   testWidgets('$type filter drops the between end with the operator', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(900, 700);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
     final col = column(
       FilterCriteria<TValue>.between(
         fieldName: 'v',
@@ -232,23 +227,15 @@ void _testDropsEnd<TValue extends Object>(
         value2: end,
       ),
     );
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: SizedBox(
-            width: 900,
-            height: 600,
-            child: ResponsiveDataGrid<_Row>.clientSide(
-              height: 600,
-              filterable: FilterableMode.menu,
-              items: const [_Row()],
-              columns: [col],
-            ),
-          ),
-        ),
+    await _pumpGrid(
+      tester,
+      ResponsiveDataGrid<_Row>.clientSide(
+        height: 600,
+        filterable: FilterableMode.menu,
+        items: const [_Row()],
+        columns: [col],
       ),
     );
-    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('rdg-header-menu-v')));
     await tester.pumpAndSettle();
 
@@ -259,6 +246,11 @@ void _testDropsEnd<TValue extends Object>(
     // The discarded end does not come back with "between".
     await _choose(tester, Logic.between);
     expect(col.filterRules.criteria, isNull);
+    // The number filters type into fields, so the end one must be empty too.
+    if (start is num) {
+      final fields = tester.widgetList<EditableText>(find.byType(EditableText));
+      expect(fields.map((f) => f.controller.text), ['$start', '']);
+    }
     expect(tester.takeException(), isNull);
   });
 }
