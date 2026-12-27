@@ -73,6 +73,12 @@ class ResponsiveDataGridState<TItem extends Object>
   final Set<TItem> _unpinned = <TItem>{};
   GridDensity density = GridDensity.standard;
   String _searchQuery = '';
+
+  /// The saved state's filters that no column holds.
+  List<FilterCriteria<dynamic>> _savedFilters = const [];
+
+  /// The column filter the search took the place of.
+  FilterCriteria<dynamic>? _filterUnderSearch;
   Timer? _searchDebounce;
   final Set<String> _collapsedGroups = <String>{};
 
@@ -2429,9 +2435,14 @@ class ResponsiveDataGridState<TItem extends Object>
       column.sortDirection = OrderDirections.notSet;
       column.filterRules.criteria = null;
     }
+    _filterUnderSearch = null;
     _applyOrderByToColumns(criteria.orderBy);
-    final filters = _applyFiltersToColumns(criteria.filterBy);
-    criteria = criteria.copyWith(filterBy: () => filters);
+    final initial = widget.initialLoadCriteria?.filterBy ?? const [];
+    _savedFilters = [
+      for (final filter in _applyFiltersToColumns(criteria.filterBy))
+        if (initial.every((f) => f.fieldName != filter.fieldName)) filter,
+    ];
+    criteria = criteria.copyWith(filterBy: _filtersToLoad);
     if (notify) {
       setState(() {});
       _notifyState();
@@ -2454,24 +2465,39 @@ class ResponsiveDataGridState<TItem extends Object>
   }
 
   Future<void> setSearch(String query) async {
+    final previous = _searchQuery;
     _searchQuery = query.trim();
     for (final column in widget.columns) {
       if (column.filterRules is StringFilterRules) {
-        column.filterRules.criteria = _searchQuery.isEmpty
-            ? null
-            : FilterCriteria<String>(
-                fieldName: column.fieldName,
-                op: Operators.and,
-                logicalOperator: Logic.contains,
-                values: [_searchQuery],
-              );
+        final current = column.filterRules.criteria;
+        final searching =
+            previous.isNotEmpty &&
+            current == _searchFilter(column.fieldName, previous);
+        if (_searchQuery.isNotEmpty) {
+          if (!searching) _filterUnderSearch = current;
+          column.filterRules.criteria = _searchFilter(
+            column.fieldName,
+            _searchQuery,
+          );
+        } else if (searching) {
+          column.filterRules.criteria = _filterUnderSearch;
+        }
         break;
       }
     }
     await refreshData();
   }
 
+  static FilterCriteria<String> _searchFilter(String fieldName, String query) =>
+      FilterCriteria<String>(
+        fieldName: fieldName,
+        op: Operators.and,
+        logicalOperator: Logic.contains,
+        values: [query],
+      );
+
   Future<void> clearFilters() async {
+    _savedFilters = const [];
     for (final column in widget.columns) {
       column.filterRules.criteria = null;
     }
@@ -2555,6 +2581,7 @@ class ResponsiveDataGridState<TItem extends Object>
     if (_columnsChanged(oldWidget.columns, widget.columns)) {
       _columnOrder = [for (final c in widget.columns) c.fieldName];
     }
+    _filterNewColumns(oldWidget.columns);
 
     if (_parentRequiresReload(oldWidget)) {
       if (oldWidget.initialLoadCriteria != widget.initialLoadCriteria) {
@@ -2630,31 +2657,54 @@ class ResponsiveDataGridState<TItem extends Object>
         );
   }
 
-  /// Swaps the parent's initial filters for new ones. Unchanged filters are
-  /// left alone, so the user's own edits to them stay.
+  /// Gives a column the parent has just added, or retyped, its initial filter.
+  void _filterNewColumns(List<GridColumn<TItem, dynamic>> oldColumns) {
+    final added = {
+      for (final column in widget.columns)
+        if (!oldColumns.any(
+          (old) =>
+              old.fieldName == column.fieldName &&
+              old.runtimeType == column.runtimeType,
+        ))
+          column.fieldName,
+    };
+    _applyFiltersToColumns([
+      for (final filter in [
+        ...?widget.initialLoadCriteria?.filterBy,
+        ..._savedFilters,
+      ])
+        if (added.contains(filter.fieldName)) filter,
+    ]);
+  }
+
+  /// Swaps the parent's initial filters for new ones. A column whose initial
+  /// filter is unchanged is left alone, so the user's own edit to it stays.
   void _replaceInitialFilters(
     List<FilterCriteria<dynamic>> previous,
     List<FilterCriteria<dynamic>> next,
   ) {
-    if (listEquals(previous, next)) return;
     for (final column in widget.columns) {
-      if (previous.any((f) => f.fieldName == column.fieldName)) {
-        column.filterRules.criteria = null;
-      }
+      bool named(FilterCriteria<dynamic> f) => f.fieldName == column.fieldName;
+      final filters = next.where(named).toList();
+      if (listEquals(previous.where(named).toList(), filters)) continue;
+      column.filterRules.criteria = null;
+      _applyFiltersToColumns(filters);
     }
-    _applyFiltersToColumns(next);
   }
 
-  /// The filters a load sends: each column's, after the initial ones no column
-  /// can hold, which only `loadData` can apply.
+  /// The filters a load sends: each column's, then the initial and saved ones
+  /// no column can hold, which only `loadData` can apply. Those go last, so
+  /// that an `or` among the column filters cannot get around them.
   List<FilterCriteria<dynamic>> _filtersToLoad() => [
-    if (widget.loadData != null)
-      ...?widget.initialLoadCriteria?.filterBy.where(
-        (f) =>
-            !_isHalfBetween(f) &&
-            widget.columns.every((c) => c.fieldName != f.fieldName),
-      ),
     for (final column in widget.columns) ?column.filterRules.criteria,
+    if (widget.loadData != null)
+      for (final filter in [
+        ...?widget.initialLoadCriteria?.filterBy,
+        ..._savedFilters,
+      ])
+        if (!_isHalfBetween(filter) &&
+            widget.columns.every((c) => c.fieldName != filter.fieldName))
+          filter,
   ];
 
   Future<void> updateFilterCriteria(
@@ -2713,14 +2763,7 @@ class ResponsiveDataGridState<TItem extends Object>
           if (_searchQuery.isNotEmpty) {
             for (final column in widget.columns) {
               if (column.filterRules is StringFilterRules) {
-                filters.add(
-                  FilterCriteria<String>(
-                    fieldName: column.fieldName,
-                    op: Operators.and,
-                    logicalOperator: Logic.contains,
-                    values: [_searchQuery],
-                  ),
-                );
+                filters.add(_searchFilter(column.fieldName, _searchQuery));
                 break;
               }
             }

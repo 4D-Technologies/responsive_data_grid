@@ -200,8 +200,12 @@ Paths are in `responsive_data_grid/`.
   for the same criteria. Clauses combine left to right.
 - A filter restored from JSON works the same as one set by the user.
 - `initialLoadCriteria.filterBy` seeds the column filters, and re-seeds them
-  when it changes. A filter naming no column goes with every `loadData` call.
-  `initialState` takes precedence.
+  when it changes. For column filters `initialState` takes precedence.
+- A filter naming no column goes with every `loadData` call, after the column
+  filters. `initialLoadCriteria` wins over a saved state for the same field. A
+  saved one for another field stays until `clearFilters`.
+- The toolbar search takes over the first string column's filter. Clearing the
+  search puts that filter back.
 - Only Between has an end value. Choosing another operator drops it.
 - A Between with only one value is no filter: the grid neither sends nor
   applies it.

@@ -2,7 +2,9 @@
 
 ## [3.7.5] - December 27th, 2026
 
-- Fixed: `filterBy` in `initialLoadCriteria` was ignored, so a grid showed unfiltered rows. It is now set on its column, where the user can change or clear it, and follows a changed `initialLoadCriteria`. A filter naming no column is sent to every `loadData` call. `initialState` still takes precedence (#204).
+- Fixed: `filterBy` in `initialLoadCriteria` was ignored, so a grid showed unfiltered rows. It is now set on its column, where the user can change or clear it, and follows a changed `initialLoadCriteria`. A filter naming no column is sent to every `loadData` call. For column filters `initialState` still takes precedence; for a filter naming no column, `initialLoadCriteria` wins over the saved state (#204).
+- Fixed: a saved filter naming no column was sent with the first load only. It is now sent until `clearFilters`.
+- Fixed: clearing the toolbar search removed the filter on the first string column. That filter now comes back.
 - Check any `initialLoadCriteria.filterBy` you already pass: it now takes effect.
 
 ## [3.7.4] - December 27th, 2026

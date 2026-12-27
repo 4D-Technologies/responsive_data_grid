@@ -16,14 +16,16 @@ Widget _grid({
   String filter = 'ban',
   GridStateSnapshot? state,
   Future<ListResponse<String>?> Function(LoadCriteria)? load,
+  List<String> fields = const ['name'],
 }) {
   final columns = [
-    StringColumn<String>(
-      fieldName: 'name',
-      header: const ColumnHeader(text: 'Name', showFilter: true),
-      value: (item) => item,
-      xsCols: 12,
-    ),
+    for (final field in fields)
+      StringColumn<String>(
+        fieldName: field,
+        header: ColumnHeader(text: field, showFilter: true),
+        value: (item) => item,
+        xsCols: 12 ~/ fields.length,
+      ),
   ];
   final initial = LoadCriteria(filterBy: filters ?? [_contains(filter)]);
   return MaterialApp(
@@ -131,7 +133,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(requests.length, greaterThan(2));
-    expect(requests, everyElement(['tenant', 'name']));
+    expect(requests, everyElement(['name', 'tenant']));
   });
 
   testWidgets('a client grid ignores a filter naming no column', (
@@ -142,6 +144,114 @@ void main() {
 
     expect(find.text('apple'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  List<List<String>> sent = [];
+  Future<ListResponse<String>?> record(LoadCriteria criteria) async {
+    sent.add([
+      for (final f in criteria.filterBy) '${f.fieldName}=${f.values.single}',
+    ]);
+    return ListResponse<String>(
+      items: [],
+      totalCount: 0,
+      aggregates: [],
+      groups: [],
+    );
+  }
+
+  setUp(() => sent = []);
+
+  GridStateSnapshot saved(List<FilterCriteria<dynamic>> filters) =>
+      GridStateSnapshot(
+        pageNumber: 1,
+        pageSize: 50,
+        criteria: LoadCriteria(filterBy: filters),
+        columns: const [],
+      );
+
+  testWidgets('a saved or restored state cannot drop or replace a filter '
+      'naming no column', (tester) async {
+    await tester.pumpWidget(
+      _grid(
+        filters: [_contains('b', 'tenant')],
+        state: saved([_contains('x'), _contains('a', 'tenant')]),
+        load: record,
+      ),
+    );
+    await tester.pumpAndSettle();
+    grid(tester).restoreState(saved([]));
+    await tester.pumpAndSettle();
+
+    expect(sent, [
+      ['name=x', 'tenant=b'],
+      ['tenant=b'],
+    ]);
+  });
+
+  testWidgets('a saved filter naming no column stays until the filters are '
+      'cleared', (tester) async {
+    await tester.pumpWidget(
+      _grid(filters: [], state: saved([_contains('a', 'team')]), load: record),
+    );
+    await tester.pumpAndSettle();
+    await grid(tester).updateFilterCriteria([]);
+    await grid(tester).clearFilters();
+    await tester.pumpAndSettle();
+
+    expect(sent, [
+      ['team=a'],
+      ['team=a'],
+      <String>[],
+    ]);
+  });
+
+  testWidgets('an `or` column filter cannot get around a filter naming no '
+      'column', (tester) async {
+    await tester.pumpWidget(
+      _grid(filters: [_contains('b', 'tenant'), _contains('x')], load: record),
+    );
+    await tester.pumpAndSettle();
+
+    expect(sent.last, ['name=x', 'tenant=b']);
+  });
+
+  testWidgets('changing one initial filter keeps the user\'s others', (
+    tester,
+  ) async {
+    Widget build(String city) => _grid(
+      filters: [_contains('a'), _contains(city, 'city')],
+      fields: const ['name', 'city'],
+      load: record,
+    );
+    await tester.pumpWidget(build('x'));
+    await tester.pumpAndSettle();
+    await grid(tester).updateFilterCriteria([_contains('user')]);
+    await tester.pumpWidget(build('y'));
+    await tester.pumpAndSettle();
+
+    expect(sent.last, ['name=user', 'city=y']);
+  });
+
+  testWidgets('a column added later takes its initial filter', (tester) async {
+    Widget build(List<String> fields) =>
+        _grid(filters: [_contains('x', 'city')], fields: fields, load: record);
+    await tester.pumpWidget(build(const ['name']));
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(build(const ['name', 'city']));
+    await tester.pumpAndSettle();
+
+    expect(sent.last, ['city=x']);
+  });
+
+  testWidgets('clearing a search puts the column filter back', (tester) async {
+    await tester.pumpWidget(_grid(filter: 'a', load: record));
+    await tester.pumpAndSettle();
+    await grid(tester).setSearch('z');
+    await grid(tester).setSearch('zz');
+    await grid(tester).setSearch('');
+    await tester.pumpAndSettle();
+
+    expect(sent.last, ['name=a']);
   });
 
   testWidgets('saved state wins over the initial filter', (tester) async {
