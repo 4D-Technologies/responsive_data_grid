@@ -14,10 +14,13 @@ dotnet package add clientfiltering
 
 ### Create an HttpGet endpoint within an ApiController
 
-```
+```csharp
+using ClientFiltering.Extensions;
+using ClientFiltering.Models;
+
 [HttpGet("SomeGet")]
-public Task<ActionResult<IEnumerable<SomeDto>>> List([FromBody] LoadCriteria? criteria = null, [FromService] DbSession session, CancellationToken cancellationToken = default) {
-    return session.SomeCollection.ApplyLoadCriteria(criteria).ToArrayAsync(cancellationToken);
+public async Task<ActionResult<IEnumerable<SomeDto>>> List([FromServices] DbSession session, [FromBody] LoadCriteria? criteria = null, CancellationToken cancellationToken = default) {
+    return Ok(await session.SomeCollection.ApplyLoadCriteria(criteria).ToArrayAsync(cancellationToken));
 }
 ```
 
