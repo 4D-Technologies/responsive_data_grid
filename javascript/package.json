@@ -2,8 +2,13 @@
 	"name": "4d.clientfiltering",
 	"version": "1.0.1",
 	"description": "Javascript client for the client filtering library",
-	"author": "4D Tecnologies LLC",
-	"license": "ISC",
+	"author": "Objective Holdings Inc.",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/Objective-Holdings-Inc/responsive_data_grid.git",
+		"directory": "javascript"
+	},
+	"license": "SEE LICENSE IN LICENSE",
 	"sideEffects": true,
 	"private": false,
 	"dependencies": {
