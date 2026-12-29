@@ -29,3 +29,5 @@ node_modules/
 javascript/node_modules/
 coverage/
 ./playwright-mcp/
+# Visual Studio caches
+.vs/

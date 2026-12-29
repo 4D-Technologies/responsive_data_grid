@@ -5,7 +5,6 @@
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
     <RootNamespace>ClientFiltering</RootNamespace>
-    <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
     <PackageLicenseFile>
       LICENSE</PackageLicenseFile>
     <PackageRequireLicenseAcceptance>False</PackageRequireLicenseAcceptance>

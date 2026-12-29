@@ -11,8 +11,9 @@ open source, and that changes a few things about how you contribute.
 4. Delete your fork (or make it private and stop using it) within 30 days after your last pull request from it is merged
    or closed.
 
-Read `AGENTS.md` first: it is the binding contract for changes. In the package you changed, run `dart analyze` and
-`flutter test` (`dotnet test` in `dotnet/`, `npm test` in `javascript/`).
+Read `AGENTS.md` first: it is the binding contract for changes. In the Dart or Flutter package you changed, run
+`dart analyze` and `flutter test`. In `dotnet/`, run `dotnet test`. In `javascript/`, run `npm ci --ignore-scripts` and
+then `npx --yes tsx --test test/contract.test.ts`.
 
 ## Your fork is temporary
 

@@ -55,7 +55,7 @@ packages:
       path: "../client_filtering"
       relative: true
     source: path
-    version: "0.0.30"
+    version: "0.1.0"
   clock:
     dependency: transitive
     description:
@@ -354,7 +354,7 @@ packages:
       path: "../responsive_data_grid"
       relative: true
     source: path
-    version: "3.6.0"
+    version: "4.0.0"
   sky_engine:
     dependency: transitive
     description: flutter

@@ -61,4 +61,4 @@ This summary is not the license. [LICENSE.md](https://github.com/Objective-Holdi
 
 Versions published before 2026-12-29 (up to commit
 `0b9def16efaa8eac03c9495c75c875f730a53771`) were released under the Apache License 2.0 and remain under it, for those versions
-only.
+only. The `javascript/` package was released under the ISC License until then.
