@@ -25,10 +25,12 @@
     <PackageReleaseNotes>License changed from Apache-2.0 to the Objective Holdings Source-Available License 1.0; see LICENSE. Adds null and empty filter operators and aligns LoadCriteria JSON with the Dart and JavaScript packages.</PackageReleaseNotes>
     <AssemblyVersion>$(Version)</AssemblyVersion>
     <FileVersion>$(Version)</FileVersion>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
     <Title>Automatic Client Filtering, Sorting and Paging</Title>
   </PropertyGroup>
   <ItemGroup>
     <None Include="LICENSE" Pack="true" PackagePath="" />
+    <None Include="README.md" Pack="true" PackagePath="" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="System.Linq.Dynamic.Core" Version="1.6.0" />
