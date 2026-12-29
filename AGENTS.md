@@ -95,3 +95,7 @@ package:
 
 Then run the tests in a new app that gets the package from pub.dev, and
 tell the apps that asked, with the version.
+
+`ClientFiltering` goes to NuGet from GitHub Actions: in its project file raise
+`<Version>` and rewrite `<PackageReleaseNotes>`, merge, then
+`gh workflow run publish-nuget.yml`. James approves the run.
