@@ -8,7 +8,7 @@ What must stay true, and where the code is. Terms are in
 
 Columns never stack. `fixed` scrolls horizontally; `responsive` scales
 every column to the width available, by the Bootstrap breakpoints. Spec:
-[#151](https://github.com/4D-Technologies/responsive_data_grid/issues/151).
+[#151](https://github.com/Objective-Holdings-Inc/responsive_data_grid/issues/151).
 
 - Columns are on one line in both modes, at every width.
 - Header, filter row, body, group footers and footer use one list of

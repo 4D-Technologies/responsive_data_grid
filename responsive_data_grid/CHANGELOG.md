@@ -1,5 +1,11 @@
 # Change Log
 
+## [4.0.0] - December 29th, 2026
+
+- **License changed** from Apache-2.0 to the source-available [Objective Holdings Source-Available License 1.0](https://github.com/Objective-Holdings-Inc/responsive_data_grid/blob/main/LICENSE.md). Organizations with more than US$30 million in yearly revenue or financing need a commercial license. Earlier versions stay under Apache-2.0.
+- The repository moved to [Objective-Holdings-Inc](https://github.com/Objective-Holdings-Inc/responsive_data_grid). No code changes.
+- Requires `client_filtering` ^0.1.0. No other code changes since 3.7.5.
+
 ## [3.7.5] - December 27th, 2026
 
 - Fixed: `filterBy` in `initialLoadCriteria` was ignored, so a grid showed unfiltered rows. It is now set on its column, where the user can change or clear it, and follows a changed `initialLoadCriteria`. A filter naming no column is sent to every `loadData` call. For column filters `initialState` still takes precedence; for a filter naming no column, `initialLoadCriteria` wins over the saved state (#204).

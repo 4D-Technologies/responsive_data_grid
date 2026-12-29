@@ -18,7 +18,7 @@ dependencies:
   responsive_data_grid_print:
     path: ../../responsive_data_grid_print
 
-  client_filtering: ^0.0.30
+  client_filtering: ^0.1.0
 
   cupertino_icons: ">=1.0.8 <2.0.0"
   material_ui: ">=1.1.0 <2.0.0"

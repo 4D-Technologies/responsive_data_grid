@@ -1,6 +1,6 @@
 # responsive_data_grid
 
-[![CI](https://github.com/4D-Technologies/responsive_data_grid/actions/workflows/ci.yml/badge.svg)](https://github.com/4D-Technologies/responsive_data_grid/actions/workflows/ci.yml)
+[![CI](https://github.com/Objective-Holdings-Inc/responsive_data_grid/actions/workflows/ci.yml/badge.svg)](https://github.com/Objective-Holdings-Inc/responsive_data_grid/actions/workflows/ci.yml)
 [![pub package](https://img.shields.io/pub/v/responsive_data_grid.svg)](https://pub.dev/packages/responsive_data_grid)
 
 A Flutter data grid inspired by Kendo UI Grid: paging, sorting, filtering, grouping, and a bootstrap-style 12-column layout.
@@ -22,8 +22,8 @@ Companion backends: `client_filtering` (Dart), the `dotnet/` folder (NuGet), and
 
 ```yaml
 dependencies:
-  responsive_data_grid: ^3.0.0
-  client_filtering: ^0.0.30
+  responsive_data_grid: ^4.0.0
+  client_filtering: ^0.1.0
 ```
 
 Add `GridLocalizations.delegate` next to the Flutter delegates.
@@ -335,3 +335,24 @@ The home catalog is grouped into Overview, Data, Paging, Height, and Columns. Ju
 ## Additional packages
 
 For a C# WebAPI that turns `LoadCriteria` into a LINQ / Entity Framework expression tree, see the `dotnet/` folder. TypeScript lives in `javascript/`.
+
+## License
+
+This software is **source-available** under the
+[Objective Holdings Source-Available License 1.0](https://github.com/Objective-Holdings-Inc/responsive_data_grid/blob/main/LICENSE.md) (`LicenseRef-Objective-Holdings-SAL-1.0`). It is not open
+source.
+
+- **Free to use** as a dependency of your own product or service, for individuals and for organizations whose group
+  (the organization plus every company it controls, is controlled by, or shares control with), in its last completed
+  fiscal year, had gross revenue of US$30 million or less **and** raised US$30 million or less in equity or debt
+  financing.
+- **Commercial license required** if either figure is above US$30 million. You have 90 days after the end of the fiscal
+  year in which you crossed it. Contact `licensing@git.objective.holdings`.
+- **No forks, ports or competing libraries**, for anyone, except a temporary fork used only to send us a pull request.
+- **Contributions welcome** under our [Contributor License Agreement](https://github.com/Objective-Holdings-Inc/responsive_data_grid/blob/main/CLA.md). See [CONTRIBUTING.md](https://github.com/Objective-Holdings-Inc/responsive_data_grid/blob/main/CONTRIBUTING.md).
+
+This summary is not the license. [LICENSE.md](https://github.com/Objective-Holdings-Inc/responsive_data_grid/blob/main/LICENSE.md) is the binding text.
+
+Versions published before 2026-12-29 (up to commit
+`0b9def16efaa8eac03c9495c75c875f730a53771`) were released under the Apache License 2.0 and remain under it, for those versions
+only.

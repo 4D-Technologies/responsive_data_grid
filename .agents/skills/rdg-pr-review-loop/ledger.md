@@ -49,7 +49,7 @@ passcodes, PII, keys, or other secret *values* into the ledger, the
 }
 ```
 
-1. `gh api repos/4D-Technologies/responsive_data_grid/pulls/<n>/reviews -X POST --input <file>`
+1. `gh api repos/Objective-Holdings-Inc/responsive_data_grid/pulls/<n>/reviews -X POST --input <file>`
 2. HTTP 422 on a line: fold that comment into the body and retry **once**.
 3. Later rounds: new COMMENT review. Prefix body with outcomes of old
    ids (`S1 fixed`, `S2 still open: …`).
